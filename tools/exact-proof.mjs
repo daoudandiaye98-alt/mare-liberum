@@ -192,8 +192,15 @@ await proof('(3.282) which Node a package of npm asks for: its own engines field
   assert.equal(of('What is the minimum Node.js version declared by @sealcove/sdk 0.6.0 on npm?').ways[0].url, 'https://registry.npmjs.org/@sealcove%2Fsdk/0.6.0'); for (const q of ['what node version do I need for an ethereum node', 'which node version does vite 6 require', 'does react 19 require node 20', 'which node do express and vite need', 'node version of my server']) assert.notEqual(of(q)?.id, 'package.node', q); assert.equal(of('latest node version').id, 'runtime.version');
 });
 
+await proof('(change 389) the day of today beside "latest" is none of its own; which Node.js a package says it needs, of the version named or the newest; another year stays a question of its own', async () => {
+  const { undated } = await import('../node/exact.mjs'), at = Date.parse('2026-12-22T12:00:00Z'), key = (q) => reader().ask(q)?.key; assert.equal(undated('What is the current Node.js LTS version in December 2026?', at), 'What is the current Node.js LTS version ?'); assert.equal(undated('latest python version as of late December 2026', at), 'latest python version'); assert.equal(undated('newest release in November 2026', at), 'newest release in November 2026'); assert.equal(undated('newest release in December 2025', at), 'newest release in December 2025');
+  assert.equal(key('What is the current Node.js LTS version in December 2026?'), 'eol:nodejs:lts'); assert.equal(key('Node.js current LTS version December 2026'), 'eol:nodejs:lts'); assert.equal(key('What was the current Node.js LTS version in December 2024?'), undefined); assert.equal(key('What is the minimum Node.js version declared by @werk/kit 1.2.0 on npm?'), 'npm:@werk/kit@1.2.0:node'); assert.equal(key('which node version does the npm package vite require'), 'npm:vite@latest:node'); assert.equal(key('which node version do I need for my project'), undefined);
+  hook = async (u) => (/registry\.npmjs\.org\/@werk%2Fkit\/1\.2\.0$/.test(u) ? J({ name: '@werk/kit', version: '1.2.0', engines: { node: '>=20.19.0' } }) : null); try { const r = await one('What is the minimum Node.js version declared by @werk/kit 1.2.0 on npm?'); assert.equal(r.answer.value, '>=20.19.0'); } finally { hook = null; }
+});
 await finish('exact-proof.mjs', [
   ['the newest version answers for the one that was said', 'node/exact.mjs', "? num[0] : num.length ? null : 'latest';", "? 'latest' : num.length ? null : 'latest';"],
+  ['the month of today is not understood', 'node/exact.mjs', '(u !== goal ? ask(u, { now: t }) : null)', 'null'],
+  ['any month is taken for today', 'node/exact.mjs', "'iu').test(t)) return t; return t.replace(", "'iu').test('')) return t; return t.replace("],
   ['a name both registries have is guessed', 'node/exact.mjs', 'by.has(n.toLowerCase()) ? null : id', 'id'],
   ['a road is measured through the air', 'node/exact.mjs', 'if (ROAD.test(g)) return null; const m = FAR', 'const m = FAR'],
   ['the first of several winners', 'node/exact.mjs', 'if (t.year && many.length !== 1) return null;', ''],

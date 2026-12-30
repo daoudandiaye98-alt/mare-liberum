@@ -63,7 +63,13 @@ await proof('no skill, no line for AGENTS.md, no tool and no instruction sends a
 });
 await proof('package.json runs this proof', () => assert.equal(JSON.parse(read('package.json')).scripts['proof:beside'], 'node tools/beside-proof.mjs'));
 
+await proof('(change 389) where nothing holds the answer, up to three pages that speak of the question are named, and it is said that they were not read for it; what costs money is named to who asks for a service and to nobody else', () => {
+  const pages = Array.from({ length: 5 }, (_, i) => ({ url: `https://docs.maker.example/p${i}`, title: `Limits, part ${i}`, says: 'An upload holds at most 48 MB.' })), short = { services: [{ at: 'https://paid.example/api', name: 'Answers for money', does: 'answers', price: '0.05 USDC' }] }, make = (o) => B.besideOf({ task: 'How large may an upload be?', short, base: 'https://mare.test', ...o });
+  const r = make({ pages, paid: false }); assert.equal(r.answer, null); assert.deepEqual(r.pages.map((p) => p.at), pages.slice(0, 3).map((p) => p.url)); assert.match(r.then, /^The pages named here speak of it; none was read for the answer yet/); assert.doesNotMatch(JSON.stringify(r), /paid\.example/); assert.ok(B.weigh(r) <= B.BESIDE.tokens); assert.equal(make({ pages: [], paid: false }).pages, undefined); assert.match(JSON.stringify(make({ paid: true })), /paid\.example/);
+});
 await finish('beside-proof.mjs', [
+  ['what costs money stands beside a question of fact', 'node/beside.mjs', '&& (paid || !short.services[0].price)', ''],
+  ['the pages are not named', 'node/beside.mjs', 'pages: pages?.length ?', 'pages: false ?'],
   ['the answer may be as long as it likes', 'node/beside.mjs', 'if (weigh(make(cut(s, mid))) <= tokens) lo = mid', 'if (true) lo = mid'],
   ['the agent waits for a slow place', 'node/core.mjs', "ms = waitOf(a.ms), task", "ms = 60_000, task"],
   ['what is the same in all rows is dropped', 'node/beside.mjs', 'top = same.length ? [`all: ${line(same)}`] : []', 'top = []'],

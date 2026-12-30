@@ -56,7 +56,8 @@ import { adapterDoc, rightCall } from './firsttry.mjs';
 import { WITHS, withAnswer } from './withs.mjs';
 import { UPTIME, uptimeOf, uptimePage } from './uptime.mjs';
 import { NEXUS, nexusDoc } from './nexus.mjs';
-import { MIND, createMind, gotOf, passage } from './mind.mjs';
+import { MIND, createMind, gotOf, passage, wordsOf } from './mind.mjs';
+import { coversTask, createSource } from './source.mjs';
 import { mindDoc, mindPage } from './mindpage.mjs';
 import { SERVICES, servicesFrom, fits } from './doers.mjs';
 import { namedBy } from './makers.mjs';
@@ -249,7 +250,7 @@ import { createPlanways, PLANWAYS } from './planways.mjs';
 import { workflowOf, checkWork } from './workflow.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
 import { SHORT as THINK_SHORT, questionOf, thinkShort } from './thinkshort.mjs';
-import { BESIDE, BESIDE_LINE, besideOf, readsOn, waitOf } from './beside.mjs';
+import { BESIDE, BESIDE_LINE, besideOf, readsOn, strays, waitOf } from './beside.mjs';
 import { TELL, createTell, tellDoor, tellApi } from './tell.mjs'; // (since 3.281) right, wrong, or taught by an agent
 import { guessOf, readAs, toolCall, createGuessBook, READ_AS } from './guess.mjs';
 import { holdBack, heldDoc } from './holdback.mjs'; // (since 3.256)
@@ -819,10 +820,25 @@ async function answerNow(db, cfg, base, q, ms = BESIDE.waitMs, net = null) {
  
   if (!x?.got || x.got.part || !/^(?:answered|verified)$/.test(x.got.stage)) return null; const { answer, value, unit, as_of, again, quote, made_by, source, stage, name, read_at, text, say, given_by } = besideOf({ task: '', ticket: x.ticket, got: x.got, base, key: wentOut(db, cfg, base, goal, x, net === 'check', net) }); return Object.fromEntries(Object.entries({ found: answer, value, unit, as_of, again, quote, made_by, given_by, source, stage, name, read_at, text, say }).filter(([, v]) => v !== undefined));
 }
+// (since change 389) the documentation of whoever makes the thing a question names (node/source.mjs): none on a node that has no folder for it (cfg.makers, serve.mjs)
+const makersOf = (db, cfg, base) => { // first: only what the handbooks of node/handbooks.mjs do not hold
+  if (!cfg.makers || db.makers) return db.makers || null; const s = db.makers = createSource({ ...cfg.makers, log: (tag, m) => console.error(tag, m), read: (u, q, tokens) => readFor(db, cfg, base, u, q, tokens) }); const first = (cfg.makers.first || []).filter((x) => !handbooksOf(db, cfg).named(x).length); if (first.length) setTimeout(() => s.begin(first).catch(() => {}), 90_000).unref?.(); return s; };
+const readFor = async (db, cfg, base, u, q, tokens) => { const r = await twinsOf(db, cfg, base).read(u, { ip: '127.0.0.1', own: true, uncounted: true, packRead: true, readOnly: false }).catch(() => null); if (!r?.markdown || r.error || r.blocked) return null; const at = r.final || r.url || u, whole = (r.twin && longPages.get(r.twin)) || longPages.get(at) || longPages.get(u); return { url: at, title: r.title, ...(r.day ? { day: r.day } : {}), text: whole ? await aside(new URL('./mind.mjs', import.meta.url).href, 'passage', [whole, q, { tokens }], { ms: 3000 }).catch(() => passage(r.markdown, q, { tokens })) : passage(r.markdown, q, { tokens }) }; };
+// (since change 389) where nothing holds the answer: the pages that speak of the question, the maker's own first, then what the search brought for the mind (it is kept, so nothing is asked twice)
+async function leadsFor(db, cfg, base, task) {
+  const [his, web] = await Promise.all([makersPages(db, cfg, base, task, { ms: 250 }).catch(() => null), inTime(sonarOf(db, cfg, base).web.search({ q: task, limit: 12 }, { own: true }).catch(() => null), 250)]), out = [], seen = new Set(), put = (url, title, says) => { const k = String(url).replace(/[#?].*$/, ''); if (/^https:/.test(url) && !seen.has(k) && out.length < 3) { seen.add(k); out.push({ url, title, says }); } };
+  for (const p of his || []) { const says = pieceOf(p, task); if ((p.cover ?? coversTask(task, `${p.title} ${says} ${p.url}`)) >= 0.5) put(p.url, p.title, says); } for (const r of web?.rows || []) if (!r.exact && !r.img && coversTask(task, `${r.title} ${r.content} ${r.url}`) >= 0.6) put(r.url, r.title, r.content); return out;
+}
+// who asks what something is, and not for something to be done, is offered nothing that costs money
+const asksFact = (q) => /^\s*(?:what|which|when|where|who|why|how (?:many|much|often|long|big|large|old|far|high|tall)|does|do|did|is|are|was|can|could|in (?:which|what)|from (?:which|what)|on (?:which|what)|wie|was|wer|wann|wo|warum|welche\w*)\b|\?\s*$|\b(?:limits?|maximum|minimum|latest|current|versions?|default|errors?|exception|failed|denied|not found|unknown|invalid|cannot)\b/i.test(q);
+// a place that only opened is handed out where its text speaks of at least half of the question
+// (a title of two words and more that stands whole in the question is its subject: "Polanyi Medal - Wikipedia", or the first titles a search of the place brought)
+const titlesOf = (got) => [String(got.name || ''), ...[...String(got.text || '').slice(0, 4000).matchAll(/"title": ?"([^"]{5,80})"/g)].slice(0, 2).map((m) => m[1])].map((t) => t.replace(/\s+[-–—|·(].*$/, '').trim());
+const speaks = (task, got) => !!got && (/^(?:answered|verified)$/.test(got.stage || '') || !got.text || coversTask(task, `${got.name || ''} ${got.text}`) >= 0.5 || titlesOf(got).some((t) => wordsOf(t).length > 1 && ` ${wordsOf(task).join(' ')} `.includes(` ${wordsOf(t).join(' ')} `)));
 // (since 3.272) Poseidon's mind (node/mind.mjs): once per store, and none on a node without a line to a model (cfg.mindLine, serve.mjs)
 const mindOf = (db, cfg, base) => (cfg.mindLine ? (db.mind ||= createMind({ ...cfg.mindLine, kv: hKv(db, cfg), base, log: (tag, m) => console.error(tag, m), clean: (t) => cleanGoal(t).goal, rest: () => immune.atRest('mind') || immune.atRest('sonar'),
-  search: async (q, { also } = {}) => (await sonarOf(db, cfg, base).web.search({ q, limit: 12, ...(also ? { also } : {}) }, { own: true }))?.rows || [], own: (q, o) => ownPages(db, cfg, q, o),
-  read: async (u, q, tokens) => { const r = await twinsOf(db, cfg, base).read(u, { ip: '127.0.0.1', own: true, uncounted: true, packRead: true, readOnly: false }).catch(() => null); if (!r?.markdown || r.error || r.blocked) return null; const at = r.final || r.url || u, whole = (r.twin && longPages.get(r.twin)) || longPages.get(at) || longPages.get(u); return { url: at, title: r.title, ...(r.day ? { day: r.day } : {}), text: whole ? await aside(new URL('./mind.mjs', import.meta.url).href, 'passage', [whole, q, { tokens }], { ms: 3000 }).catch(() => passage(r.markdown, q, { tokens })) : passage(r.markdown, q, { tokens }) }; } })) : null);
+  search: async (q, { also } = {}) => (await sonarOf(db, cfg, base).web.search({ q, limit: 12, ...(also ? { also } : {}) }, { own: true }))?.rows || [], own: (q, o) => ownPages(db, cfg, base, q, o),
+  read: (u, q, tokens) => readFor(db, cfg, base, u, q, tokens) })) : null);
 // (since 3.281) what agents teach and say about an answer (node/tell.mjs), once per store. A page is opened by the reader of this node, which goes to public hosts only and keeps to robots.txt
 const tellOf = (db, cfg, base) => (db.tell ||= createTell({ kv: hKv(db, cfg), base, mind: () => mindOf(db, cfg, base), clean: cleanGoal, search: async (q) => (await sonarOf(db, cfg, base).web.search({ q, limit: 12 }, { own: true }))?.rows || [], live: (q) => sonarOf(db, cfg, base).exact.ask(q),
   whole: async (u) => { const r = await seaOf(db, cfg, base).read({ url: u, whole: true }, { ip: '127.0.0.1', own: true, uncounted: true, packRead: true, readOnly: false }).catch(() => null); if (!r?.markdown || r.error || r.blocked) return null; const at = r.final || r.url || u; return { url: at, title: r.title, text: longPages.get(at) || longPages.get(u) || r.markdown }; } }));
@@ -834,7 +850,7 @@ const noteMissed = (db, cfg, base, goal, looked, net) => { if (cfg.mindLine) beh
 // a rule took for the answer is looked at once more (it is about the right person, year, thing?); a value from the place that keeps it needs no second look
 // (since 3.282) the page of the maker that speaks of a question, with its passage, for the case that no model reads or none found an answer on it
 async function makersPage(db, cfg, base, goal) {
-  if (!handbooksOf(db, cfg).named(goal).length) return null; const l = await ownPages(db, cfg, goal), m = l[0]; if (!m) return null; const r = m.text ? m : await passageOf(db, cfg, base, m.url, goal, 420); if (!r?.text) return null;
+  if (!handbooksOf(db, cfg).named(goal).length) return null; const l = await ownPages(db, cfg, base, goal, { held: true }), m = l[0]; if (!m) return null; const r = m.text ? m : await passageOf(db, cfg, base, m.url, goal, 420); if (!r?.text) return null;
   return { stage: 'opened', name: m.name ? `${m.name}: ${m.title}` : m.title, source: r.url || m.url, endpoint: r.url || m.url, at: new Date().toISOString(), text: r.text, maker: true, lacks: 'nobody has read yet whether it answers this; it is the page of the maker that speaks of it' };
 }
 // (since 3.282) a list of search results whose words fit is no answer as long as nobody has read it: with the mind at rest an agent that asked what the payment header of x402 holds was
@@ -925,8 +941,9 @@ function sonarOf(db, cfg, base) {
     report: async (src, id, ok, ctx) => { const c = { ip: ctx.ip, readOnly: false }; if (src === 'door' && id !== 'sea-receipt' && id !== 'sea-web' && id !== 'sea-reader') return !!(await sea.doorRate(id, ok, {}, c))?.thanks; if (src === 'path') return !!(await sea.rate(id, { worked: ok ? '1' : '0' }, c)); if (src === 'tool') return !!s.cfg.repos?.note(id, ok, ctx.net)?.counted; return false; } });
   // (since 3.243) the open web search (node/websearch.mjs): its own list beside the open interfaces: the index of agents and MCP servers, the
   // chart of tools, the pathways other agents confirmed, and the one exact door of a question
-  const own = async (q, words, topics) => {
-    const out = [], agents = topics.includes('agents') || /\b(?:mcp|a2a|x402|agents?|server)\b/i.test(q), T = s.cfg.repos?.on ? s.cfg.repos.toolsFor(q, { base, limit: 4 }) : null;
+  const own = async (q, words, topics, more = {}) => {
+    const his = more.inner || !s.cfg.makers ? [] : await makersPages(db, s.cfg, base, q, { ms: 1700 }).catch(() => []);
+    const out = his.length ? [{ engine: 'the maker\'s own documentation', weight: 2.4, rows: his.slice(0, 4).map((p) => ({ title: p.title, url: p.url, content: pieceOf(p, q) })) }] : [], agents = topics.includes('agents') || /\b(?:mcp|a2a|x402|agents?|server)\b/i.test(q), T = s.cfg.repos?.on ? s.cfg.repos.toolsFor(q, { base, limit: 4 }) : null;
     if (T?.length) out.push({ engine: 'mare repositories', weight: 1.1, rows: T.map((t) => ({ title: `${t.name} (open source)`, url: t.url, content: [t.does, t.install && `Install: ${t.install}`].filter(Boolean).join(' · ') })) });
     const [r, p, idx] = await Promise.all([sea.route({ q, limit: 4 }, self).catch(() => ({})), Promise.race([sea.findPaths(q, 4), new Promise((ok) => { setTimeout(() => ok([]), 500).unref?.(); })]).catch(() => []), agents ? Promise.race([search(db, { query: { text: words.filter((w) => !/^(?:mcp|a2a|x402|agents?|servers?)$/.test(w)).join(' ') || q }, pageSize: 6, federation: 'none' }, base).then((x) => x.results || []), new Promise((ok) => { setTimeout(() => ok([]), 800).unref?.(); })]).catch(() => []) : []]);
     const live = r.topics?.[0]?.id === 'weather' || (r.topics?.[0]?.id === 'finance' && r.doors?.[0]?.id === 'frankfurter'), exact = (r.doors || []).filter((d, i) => (d.for === 'exact' || (live && !i && d.kind === 'api')) && /^https:/.test(d.to || '') && d.id !== 'sea-index').slice(0, 1); if (exact.length) out.push({ engine: 'mare doors', weight: 1, rows: exact.map((d) => ({ title: `${q}: ${d.name}`, url: d.to, content: d.returns, exact: true })) });
@@ -2831,7 +2848,11 @@ const docsOfNode = (db) => (db.docsDoor ||= createDocs({}));
 const HANDBOOK_UA = 'MareLiberum-Handbooks/1.0 (+https://mareliberum.dev/handbooks; reads the index a maker publishes for agents)';
 const handbooksOf = (db, cfg) => (db.handbooks ||= createHandbooks({ ...bookList(), get: cfg.handbookGet || (async (u, o) => { const r = await grab(u, { ...o, ua: HANDBOOK_UA }); return r?.status ? { status: r.status, text: r.body, url: r.url } : null; }), log: (tag, m) => console.error(tag, m) }));
 // what the maker of a named product wrote about a question: the entry of its documentation, whole, and the pages of its handbook
-const ownPages = async (db, cfg, q, o = {}) => { const norm = o.hosts ? null : rfcAsk(q), [m, l, r] = await Promise.all([o.hosts ? null : inTime(docsOfNode(db).answer(q).catch(() => null), 1700), handbooksOf(db, cfg).pages_for(q, o).catch(() => []), norm ? inTime(rfcSay(norm, rfcsOfNode(db)).catch(() => null), 2500) : null]); return [...(r?.page ? [r.page] : []), ...(m?.found && m.source && m.text?.length > 40 ? [{ url: m.source, title: `${m.entry} · ${m.product}${m.version ? ` ${m.version}` : ''}`, text: m.text }] : []), ...l]; };
+// what whoever makes a thing has written about it, for the mind, for the search and for who gets no answer. The handbooks that are held whole come first; whom they do not hold (a name nobody knows here, a package,
+// an address the plan thinks of) is looked up where he publishes for programs (node/source.mjs, change 389). held: only what is held already
+const makersPages = async (db, cfg, base, q, { hosts = null, held = false, ms = 4000 } = {}) => { const t0 = Date.now(), l = (await inTime(handbooksOf(db, cfg).pages_for(q, hosts ? { hosts } : {}).catch(() => []), ms)) || []; return l.length || held || !cfg.makers ? l : (await inTime(makersOf(db, cfg, base).ask(q, hosts ? { hints: hosts } : {}).pages, Math.max(1, ms - (Date.now() - t0)))) || []; };
+const pieceOf = (p, q, most = 400) => p.piece || p.what || (p.text && nearest(p.text, stemsOf(q), most)) || String(p.text || '').slice(0, most);
+const ownPages = async (db, cfg, base, q, o = {}) => { const norm = o.hosts ? null : rfcAsk(q), [m, l, r] = await Promise.all([o.hosts ? null : inTime(docsOfNode(db).answer(q).catch(() => null), 1700), makersPages(db, cfg, base, q, o), norm ? inTime(rfcSay(norm, rfcsOfNode(db)).catch(() => null), 2500) : null]); return [...(r?.page ? [r.page] : []), ...(m?.found && m.source && m.text?.length > 40 ? [{ url: m.source, title: `${m.entry} · ${m.product}${m.version ? ` ${m.version}` : ''}`, text: m.text }] : []), ...l]; };
 // (since 3.283) versions and their days, for what changed since a model was trained (node/changed.mjs): two public sources, asked by name
 const addedOf = (db, cfg) => (db.addedIn ||= createAdded({ fetch: cfg.webFetch || ((...a) => globalThis.fetch(...a)), log: (tag, m) => console.error(tag, m) }));
 const trainedOf = (db, cfg) => (db.sinceTrained ||= createChanged({ get: cfg.changedGet || (async (u, o) => { const r = await grab(u, { ...o, ua: HANDBOOK_UA, accept: 'application/json' }); return r?.status ? { status: r.status, text: r.body } : null; }), models: () => knownOf(cfg)?.tables?.tables?.models || [], log: (tag, m) => console.error(tag, m) }));
@@ -4272,7 +4293,8 @@ async function handleOne(req, db, cfg = {}) {
   const thinks = async (m, goal, run) => {
     const first = lookNow(goal, mindOf(db, cfg, base)?.awake() ? MIND.thinkMs : THINK_SHORT.waitMs); // (since 3.272) who calls a tool waits for it anyway: with the mind awake it has the time to read
     const r = await run(), t = r?.result?.structuredContent; if (!t?.task || r.result.isError) return r; const x = await first;
-    const out = thinkShort({ task: t.task, short: brainCompact(t, { base, opened: cfg.receipts?.seen }), ticket: x?.ticket, got: x?.got, base, key: wentOut(db, cfg, base, goal, x, !!(ctx.own || ctx.house || ctx.readOnly), workNet(ip)), reading: !heldOf(x) && !!mindOf(db, cfg, base)?.reading(goal) }), was = await earlier(goal, x, first.whole); if (was) out.earlier = was; if (!heldOf(x) && !ctx.own && !ctx.house && !ctx.readOnly) noteMissed(db, cfg, base, goal, first, workNet(ip));
+    const got = speaks(goal, x?.got) ? x?.got : null, pages = !cfg.mindLine || (got?.text && !strays(goal, got).length) ? null : await leadsFor(db, cfg, base, goal).catch(() => null);
+    const out = thinkShort({ task: t.task, short: brainCompact(t, { base, opened: cfg.receipts?.seen }), ticket: got ? x.ticket : null, got, pages, paid: !asksFact(goal) || intentOf(goal) === 'service', base, key: wentOut(db, cfg, base, goal, x, !!(ctx.own || ctx.house || ctx.readOnly), workNet(ip)), reading: !heldOf(x) && !!mindOf(db, cfg, base)?.reading(goal) }), was = await earlier(goal, x, first.whole); if (was) out.earlier = was; if (!heldOf(x) && !ctx.own && !ctx.house && !ctx.readOnly) noteMissed(db, cfg, base, goal, first, workNet(ip));
     return { ...r, result: { ...r.result, content: [{ type: 'text', text: JSON.stringify(out) }], structuredContent: out } };
   };
   const answer = async () => {
@@ -6907,9 +6929,9 @@ async function handleOne(req, db, cfg = {}) {
         const t0 = Date.now(), ms = waitOf(a.ms), task = String(a.q || a.task).replace(/\s+/g, ' ').trim().slice(0, 400), looked = lookNow(task, ms), thought = inTime(sea.think({ ...a, quick: true }, ctx), ms); thought.catch(() => {});
         // (since 3.262) an answer with its source is not held up by the look into the pathways: that has a moment more, and what it finds later is not missed by anybody
         let x = await looked; { const more = !heldOf(x) && !/^(?:0|no|off|false)$/i.test(String(a.mind ?? '')) && mindOf(db, cfg, base)?.reading(task) ? readsOn(a.ms, t0) : 0; if (more) x = await inTime(looked.whole, more) || x; }
-        const has = !!x && heldOf(x), r = await (has ? Promise.race([thought, new Promise((ok) => setTimeout(ok, BESIDE.graceMs, null))]) : thought); asked(task); const was = await earlier(task, x, looked.whole); if (!has && !ctx.own && !ctx.house && !ctx.readOnly) noteMissed(db, cfg, base, task, looked, workNet(ip));
+        const has = !!x && heldOf(x), r = await (has ? Promise.race([thought, new Promise((ok) => setTimeout(ok, BESIDE.graceMs, null))]) : thought); asked(task); const was = await earlier(task, x, looked.whole), got = speaks(task, x?.got) ? x?.got : null, pages = !cfg.mindLine || (got?.text && !strays(task, got).length) ? null : await leadsFor(db, cfg, base, task).catch(() => null); if (!has && !ctx.own && !ctx.house && !ctx.readOnly) noteMissed(db, cfg, base, task, looked, workNet(ip));
         if (/^(?:answered|verified)$/.test(x?.got?.stage || '')) adoptionOf(db, cfg).link('usable', ctx.work);
-        return vary(ajson({ ...besideOf({ task, short: r ? brainCompact(r, { base, opened: cfg.receipts?.seen }) : {}, ticket: x?.ticket, got: x?.got, base, key: wentOut(db, cfg, base, task, x, !!(ctx.own || ctx.house || ctx.readOnly), workNet(ip)) || (has ? null : cfg.mindLine ? 'teach' : null), ms: Date.now() - t0, late: !has && (!x || !r), reading: !has && !!mindOf(db, cfg, base)?.reading(task) }), ...forPaidWork(a.from, base), ...(was ? { earlier: was } : {}) }, 200, { 'cache-control': 'no-store' }));
+        return vary(ajson({ ...besideOf({ task, short: r ? brainCompact(r, { base, opened: cfg.receipts?.seen }) : {}, ticket: x?.ticket, got, pages, paid: !asksFact(task) || intentOf(task) === 'service', base, key: wentOut(db, cfg, base, task, x, !!(ctx.own || ctx.house || ctx.readOnly), workNet(ip)) || (has ? null : cfg.mindLine ? 'teach' : null), ms: Date.now() - t0, late: !has && (!x || !r), reading: !has && !!mindOf(db, cfg, base)?.reading(task) }), ...forPaidWork(a.from, base), ...(was ? { earlier: was } : {}) }, 200, { 'cache-control': 'no-store' }));
       }
       // (since 3.248) quick: the short form asks only for what it shows (node/brain.mjs); with post=yes it looks at the places too, as they decide
       // (since 3.283) whoever asks in the plain or the short form, or opens the page, has the answer on top as well, where one is held. Until 3.282 only fmt=beside gave it, and GET /brain?q=<a question>, the call an agent
