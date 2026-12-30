@@ -1,6 +1,6 @@
 {
  "format": "mare.reef/1",
- "at": "2026-12-29",
+ "at": "2026-12-30",
  "tried_on": {
   "node": "v22.24.0",
   "npm": "10.9.9",
@@ -2988,7 +2988,7 @@
   {
    "id": "py-client-index",
    "area": "python",
-   "match": "ValueError: Client C(\\d+) is not understood",
+   "match": "(?:ValueError: )?Client C(\\d+) is not understood",
    "cause": "PyVRP counts clients from 0 and without the depots; {1} is a number of the file, where the depot is counted too.",
    "ways": [
     "with one depot: client index = number of the location minus the number of depots",
@@ -2996,7 +2996,7 @@
     "a route of a .sol file is numbered as the clients of the .vrp file: read it with the reader of the library"
    ],
    "source": "https://pyvrp.org/stable/api/pyvrp.html",
-   "read": "2026-12-29"
+   "read": "2026-12-30"
   },
   {
    "id": "node-json-rest",
@@ -3260,6 +3260,177 @@
    ],
    "source": "https://docs.taskmarket.dev/reference/raw-api",
    "read": "2026-12-29"
+  },
+  {
+   "id": "sh-dev-null",
+   "area": "shell",
+   "match": "/dev/null'?: Permission denied",
+   "cause": "/dev/null is no longer the device it should be: something put a plain file in its place (a rm or a mv that ran as root), or took its rights away.",
+   "ways": [
+    "ls -l /dev/null   has to begin with crw-rw-rw- and to name 1, 3",
+    "as root: rm -f /dev/null && mknod -m 666 /dev/null c 1 3",
+    "a container or a sandbox you do not own: start it again; until then write to a file in $(mktemp -d)"
+   ],
+   "avoid": "chmod +x /dev/null: it is no program.",
+   "source": "https://www.kernel.org/doc/Documentation/admin-guide/devices.txt",
+   "read": "2026-12-30"
+  },
+  {
+   "id": "sh-zsh-not-found",
+   "area": "shell",
+   "match": "zsh: command not found: ([\\w.-]+)",
+   "cause": "zsh finds no program {1} in the folders of PATH.",
+   "ways": [
+    "command -v {1}; echo $PATH",
+    "even sh or ls is not found? A variable called path was set: in zsh path and PATH are one and the same, so give yours another name",
+    "a tool of the project: npx {1} or .venv/bin/{1}"
+   ],
+   "source": "https://manpages.debian.org/bookworm/zsh-common/zshparam.1.en.html",
+   "read": "2026-12-30"
+  },
+  {
+   "id": "py-concat",
+   "area": "python",
+   "match": "can only concatenate (str|list|tuple) \\(not \"?(\\w+)\"?\\) to",
+   "cause": "A {1} and a {2} are joined with +, and Python does not turn one into the other by itself.",
+   "ways": [
+    "into a text: f\"since={x}\", or \"since=\" + str(x)",
+    "a number was meant and came as text: int(left) + x",
+    "one more member of a list: l + [x], or l.append(x)"
+   ],
+   "tried": {
+    "at": "2026-12-30",
+    "on": "Python 3.13.18"
+   },
+   "example": "TypeError: can only concatenate str (not \"int\") to str"
+  },
+  {
+   "id": "py-json-extra",
+   "area": "python",
+   "match": "JSONDecodeError: Extra data: line (\\d+) column (\\d+)",
+   "cause": "The text holds more than one JSON value: an object on each line, or a second answer behind the first. The first one ends at line {1}, column {2}.",
+   "ways": [
+    "an object on each line: [json.loads(l) for l in text.splitlines() if l.strip()]",
+    "one behind the other: value, end = json.JSONDecoder().raw_decode(text); the rest begins at text[end:]",
+    "out of curl with --retry? The body of the failed try is written too: add --fail"
+   ],
+   "tried": {
+    "at": "2026-12-30",
+    "on": "Python 3.13.18"
+   },
+   "example": "json.decoder.JSONDecodeError: Extra data: line 1 column 9 (char 8)"
+  },
+  {
+   "id": "py-in-text",
+   "area": "python",
+   "match": "'in <string>' requires string as left operand, not (\\w+)",
+   "cause": "On the right of in stands a text, on the left a {1}.",
+   "ways": [
+    "bytes: b'x'.decode() in text, or both as bytes: b'x' in text.encode()",
+    "a number: str(n) in text",
+    "None: the value was missing; ask for that first: x is not None and x in text"
+   ],
+   "tried": {
+    "at": "2026-12-30",
+    "on": "Python 3.13.18"
+   },
+   "example": "TypeError: 'in <string>' requires string as left operand, not bytes"
+  },
+  {
+   "id": "py-file-missing",
+   "area": "python",
+   "match": "FileNotFoundError: \\[Errno 2\\] No such file or directory: '([^']+)'",
+   "cause": "Nothing lies under {1}. A relative name begins at the folder the program was started in, and not at the script.",
+   "ways": [
+    "look: import os; print(os.getcwd(), os.listdir(\".\"))",
+    "beside the script: pathlib.Path(__file__).parent / {1:key}",
+    "while writing, the folder is missing: pathlib.Path({1:key}).parent.mkdir(parents=True, exist_ok=True)",
+    "out of subprocess, the program is missing: shutil.which({1:key})"
+   ],
+   "tried": {
+    "at": "2026-12-30",
+    "on": "Python 3.13.18"
+   },
+   "example": "FileNotFoundError: [Errno 2] No such file or directory: 'export.csv'"
+  },
+  {
+   "id": "js-json-other-text",
+   "area": "javascript",
+   "match": "Unexpected token '?[^<'\\s]'?, \\.{0,3}\"([^\"]{1,24})\"(?:\\.\\.\\.)? is not valid JSON",
+   "cause": "What was parsed begins with “{1}” and is no JSON: a program wrote its progress or a warning into the same output, or a sentence came where data was expected.",
+   "ways": [
+    "look first: console.log(JSON.stringify(text.slice(0, 300)))",
+    "read stdout alone (progress belongs on stderr), or ask the program for data only: --json, --silent",
+    "the data stands in the last line: JSON.parse(text.trim().split(\"\\n\").at(-1))"
+   ],
+   "avoid": "sending the request again only because the answer did not parse: the work may be done already.",
+   "tried": {
+    "at": "2026-12-30",
+    "on": "bash 5.2.21(1)-release"
+   },
+   "example": "SyntaxError: Unexpected token 'U', \"Uploading \"... is not valid JSON"
+  },
+  {
+   "id": "node-file-missing",
+   "area": "node",
+   "match": "Cannot find module '/([^']+\\.(?:[cm]?js|ts))'",
+   "cause": "No package is missing: node was given the file /{1}, and nothing lies there.",
+   "ways": [
+    "ls \"$(dirname \"/{1}\")\"   mostly the name or the folder is another one",
+    "node <file> begins at the folder you stand in: pwd",
+    "a file in dist/ or build/ has to be built first: npm run build"
+   ],
+   "avoid": "npm install: it brings packages, not this file.",
+   "tried": {
+    "at": "2026-12-30",
+    "on": "Node v22.24.0"
+   },
+   "example": "Error: Cannot find module '/work/a/missing.js'"
+  },
+  {
+   "id": "sql-no-column",
+   "area": "database",
+   "match": "no such column: ([\\w.]+)",
+   "cause": "None of the tables in this query has a column {1}: it is called differently, or a text stands in double quotes, which SQLite takes for the name of a column.",
+   "ways": [
+    "PRAGMA table_info(<table>);   lists the columns there are",
+    "a text belongs in single quotes: WHERE name = 'x'",
+    "an older file: ALTER TABLE <table> ADD COLUMN …"
+   ],
+   "tried": {
+    "at": "2026-12-30",
+    "on": "bash 5.2.21(1)-release"
+   },
+   "example": "sqlite3.OperationalError: no such column: last_active"
+  },
+  {
+   "id": "win-python-alias",
+   "area": "windows",
+   "match": "Python was not found; run without arguments to install from the Microsoft Store",
+   "cause": "Windows answers here and not Python: the name python leads to a shortcut of the Microsoft Store. A Python can be installed all the same.",
+   "ways": [
+    "what is there: py --version, or in PowerShell Get-Command python -All",
+    "switch the shortcut off: Start › Manage app execution aliases › python.exe and python3.exe",
+    "or call it by its whole path"
+   ],
+   "source": "https://docs.python.org/3/using/windows.html",
+   "read": "2026-12-30"
+  },
+  {
+   "id": "eth-keccak",
+   "area": "python",
+   "match": "sha3_256.{0,80}(?:keccak|ethereum)|(?:keccak|ethereum).{0,80}(?:sha3_256|hashlib)",
+   "cause": "hashlib.sha3_256 is SHA-3 as NIST published it in 2015. Ethereum uses the Keccak-256 from before, which fills up its last block differently, so the same bytes give another hash.",
+   "ways": [
+    "from Crypto.Hash import keccak; keccak.new(digest_bits=256, data=b).digest()   (pip install pycryptodome)",
+    "or from eth_utils import keccak   (pip install \"eth-utils[pycryptodome]\", in a virtual environment)",
+    "check: the Keccak-256 of nothing begins with c5d24601, the SHA3-256 of nothing with a7ffc6f8"
+   ],
+   "tried": {
+    "at": "2026-12-30",
+    "on": "Python 3.13.18"
+   },
+   "example": "sha3_256 is not the keccak of Ethereum: a7ffc6f8 c5d24601"
   },
   {
    "id": "jina-reader-401",
