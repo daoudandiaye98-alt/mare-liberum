@@ -25,7 +25,7 @@ nuxt | Nuxt | https://nuxt.com/llms.txt | nuxt, nuxt.js
 shadcn | shadcn/ui | https://ui.shadcn.com/llms.txt | shadcn, shadcn/ui
 supabase | Supabase | https://supabase.com/llms.txt | supabase
 firebase | Firebase | https://firebase.google.com/docs/llms.txt | firebase, firestore, fcm
-neon | Neon | https://neon.com/docs/llms.txt | neon | postgres, postgresql, database, branch, branching, serverless, sql
+neon | Neon | https://neon.com/docs/llms.txt | neon | postgres, postgresql, database, branch, branching, serverless, sql, project, projects, plan, plans, pricing, compute, connection, connections, pooling, limit, limits, free tier, endpoint, autoscaling
 planetscale | PlanetScale | https://planetscale.com/docs/llms.txt | planetscale, vitess
 turso | Turso | https://docs.turso.tech/llms.txt | turso, libsql
 convex | Convex | https://docs.convex.dev/llms.txt | convex | backend, database, query, mutation, mutations, functions, function, schema, react, realtime, limits
@@ -140,7 +140,7 @@ gradio | Gradio | https://gradio.app/llms.txt | gradio
 uv | uv | https://docs.astral.sh/uv/llms.txt | uv, uvx | python, pip, venv, lock, install, project, package, pyproject, sync, tool, astral
 ruff | Ruff | https://docs.astral.sh/ruff/llms.txt | ruff
 angular | Angular | https://angular.dev/llms.txt | angular
-aws | AWS | https://docs.aws.amazon.com/llms.txt | aws, amazon web services, lambda, dynamodb, cloudfront, amazon s3, s3 bucket, ec2, eks, fargate, bedrock | aws, amazon, function, functions, timeout, memory, layer, limit, limits, quota, quotas, bucket, instance, runtime, table, item, model, models, cluster, region
+aws | AWS | https://docs.aws.amazon.com/llms.txt | aws, amazon web services
 plaid | Plaid | https://plaid.com/docs/llms.txt | plaid | link, api, bank, account, accounts, token, transactions, webhook
 square | Square | https://developer.squareup.com/llms.txt | square api, square payments, squareup, square | api, payment, payments, pos, catalog, orders, terminal, sandbox, webhook
 zapier | Zapier | https://docs.zapier.com/llms.txt | zapier
@@ -537,10 +537,101 @@ predicted | predicted.gg | https://predicted.gg/skill.md | predicted.gg
 predicted-guide | predicted.gg, the guide | https://predicted.gg/llms-full.txt | predicted.gg
 aisdk | AI SDK by Vercel | https://ai-sdk.dev/llms.txt | ai sdk, ai-sdk, vercel ai sdk, generatetext, streamtext, generateobject, usechat
 `;
+// (since 3.283) AWS keeps an index and a Markdown page for every page of every guide. One index of 996 guides did not lead to them: the word that names the service was taken for the name of the maker, and what was
+// left ("maximum number of items in a transaction") found no guide. So the guides agents ask about most stand here as makers of their own
+const AWS = `
+aws-dynamodb | Amazon DynamoDB | https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/llms.txt | dynamodb, dynamo db, transactwriteitems, batchwriteitem, partiql
+aws-lambda | AWS Lambda | https://docs.aws.amazon.com/lambda/latest/dg/llms.txt | aws lambda, lambda function, lambda functions, lambda layer, lambda layers, lambda@edge, lambda | aws, amazon, function, functions, timeout, memory, layer, layers, limit, limits, quota, runtime, runtimes, cold, concurrency, invoke, invocation, payload, handler, vpc, sqs, trigger, deployment, zip
+aws-s3 | Amazon S3 | https://docs.aws.amazon.com/AmazonS3/latest/userguide/llms.txt | amazon s3, aws s3, s3 bucket, s3 buckets, s3 object, s3 lifecycle, presigned url, s3 glacier, s3 express, s3 | aws, amazon, bucket, buckets, object, objects, upload, multipart, key, storage, policy, presigned, lifecycle, versioning, prefix, cors, acl, class
+aws-ec2 | Amazon EC2 | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/llms.txt | amazon ec2, aws ec2, ec2, spot instance, spot instances, ebs volume, amazon ebs, gp3
+aws-sqs | Amazon SQS | https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/llms.txt | sqs, amazon sqs, fifo queue, dead-letter queue, visibility timeout
+aws-sns | Amazon SNS | https://docs.aws.amazon.com/sns/latest/dg/llms.txt | amazon sns, aws sns, sns topic, sns topics, sns | aws, amazon, topic, topics, sqs, subscription, message, messages, publish, sms, notification
+aws-ecs | Amazon ECS | https://docs.aws.amazon.com/AmazonECS/latest/developerguide/llms.txt | amazon ecs, aws ecs, ecs task, ecs tasks, ecs service, fargate, ecs | aws, amazon, task, tasks, container, containers, cluster, service, fargate, definition
+aws-eks | Amazon EKS | https://docs.aws.amazon.com/eks/latest/userguide/llms.txt | amazon eks, aws eks, eks
+aws-rds | Amazon RDS | https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/llms.txt | amazon rds, aws rds, rds instance, rds proxy, rds | aws, amazon, database, instance, instances, postgres, postgresql, mysql, backup, snapshot, connections, storage
+aws-aurora | Amazon Aurora | https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/llms.txt | amazon aurora, aurora serverless, aurora mysql, aurora postgresql, aurora | aws, amazon, database, serverless, cluster, postgres, mysql, replica, acu
+aws-dsql | Amazon Aurora DSQL | https://docs.aws.amazon.com/aurora-dsql/latest/userguide/llms.txt | aurora dsql, dsql
+aws-cloudfront | Amazon CloudFront | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/llms.txt | cloudfront
+aws-cloudwatch | Amazon CloudWatch | https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/llms.txt | cloudwatch, cloudwatch metrics, cloudwatch alarm
+aws-cloudwatch-logs | Amazon CloudWatch Logs | https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/llms.txt | cloudwatch logs, cloudwatch log, logs insights, log group, log groups
+aws-cloudformation | AWS CloudFormation | https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/llms.txt | cloudformation
+aws-cloudtrail | AWS CloudTrail | https://docs.aws.amazon.com/awscloudtrail/latest/userguide/llms.txt | cloudtrail
+aws-apigateway | Amazon API Gateway | https://docs.aws.amazon.com/apigateway/latest/developerguide/llms.txt | api gateway, amazon api gateway, aws api gateway | aws, amazon, lambda, rest, websocket, integration, timeout, stage, authorizer, throttling, quota, payload, 504, 429, status
+aws-stepfunctions | AWS Step Functions | https://docs.aws.amazon.com/step-functions/latest/dg/llms.txt | step functions, aws step functions, amazon states language
+aws-eventbridge | Amazon EventBridge | https://docs.aws.amazon.com/eventbridge/latest/userguide/llms.txt | eventbridge
+aws-bedrock | Amazon Bedrock | https://docs.aws.amazon.com/bedrock/latest/userguide/llms.txt | amazon bedrock, aws bedrock, bedrock | aws, amazon, model, models, claude, inference, guardrail, guardrails, knowledge, agent, agents, api, region, token, tokens, converse, invokemodel
+aws-agentcore | Amazon Bedrock AgentCore | https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/llms.txt | agentcore, bedrock agentcore
+aws-sagemaker | Amazon SageMaker AI | https://docs.aws.amazon.com/sagemaker/latest/dg/llms.txt | sagemaker
+aws-cognito | Amazon Cognito | https://docs.aws.amazon.com/cognito/latest/developerguide/llms.txt | cognito
+aws-iam | AWS IAM | https://docs.aws.amazon.com/IAM/latest/UserGuide/llms.txt | aws iam, iam role, iam roles, iam policy, iam policies, iam user, assumerole, iam | aws, amazon, role, roles, policy, policies, user, users, permission, permissions, sts, access, trust, arn, principal
+aws-kms | AWS KMS | https://docs.aws.amazon.com/kms/latest/developerguide/llms.txt | aws kms, kms key, kms keys, kms | aws, amazon, key, keys, encrypt, encryption, decrypt, rotation
+aws-secretsmanager | AWS Secrets Manager | https://docs.aws.amazon.com/secretsmanager/latest/userguide/llms.txt | secrets manager, aws secrets manager | aws, amazon, secret, secrets, rotation, lambda, rds, password
+aws-route53 | Amazon Route 53 | https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/llms.txt | route 53, route53, hosted zone
+aws-vpc | Amazon VPC | https://docs.aws.amazon.com/vpc/latest/userguide/llms.txt | aws vpc, amazon vpc, nat gateway, vpc peering, security group, security groups, vpc | aws, amazon, subnet, subnets, nat, gateway, cidr, ec2, peering, endpoint, endpoints, inbound, outbound, rules
+aws-elasticache | Amazon ElastiCache | https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/llms.txt | elasticache
+aws-kinesis | Amazon Kinesis Data Streams | https://docs.aws.amazon.com/streams/latest/dev/llms.txt | kinesis data streams, kinesis stream, kinesis streams, kinesis shard, kinesis
+aws-firehose | Amazon Data Firehose | https://docs.aws.amazon.com/firehose/latest/dev/llms.txt | data firehose, kinesis firehose, firehose | aws, amazon, kinesis, s3, delivery, stream, streams, record, records, buffer
+aws-athena | Amazon Athena | https://docs.aws.amazon.com/athena/latest/ug/llms.txt | amazon athena, aws athena, athena | aws, amazon, sql, query, queries, s3, partition, table, workgroup, dml, ddl, timeout
+aws-redshift | Amazon Redshift | https://docs.aws.amazon.com/redshift/latest/dg/llms.txt | redshift
+aws-msk | Amazon MSK | https://docs.aws.amazon.com/msk/latest/developerguide/llms.txt | amazon msk, aws msk, msk | aws, amazon, kafka, broker, brokers, cluster
+aws-opensearch | Amazon OpenSearch Service | https://docs.aws.amazon.com/opensearch-service/latest/developerguide/llms.txt | opensearch service, amazon opensearch, aws opensearch, opensearch serverless
+aws-apprunner | AWS App Runner | https://docs.aws.amazon.com/apprunner/latest/dg/llms.txt | app runner, aws app runner | aws, amazon, service, container, source, autoscaling, scaling, deploy
+aws-amplify | AWS Amplify | https://docs.aws.amazon.com/amplify/latest/userguide/llms.txt | aws amplify, amplify hosting, amplify | aws, amazon, hosting, deploy, build, app, domain, nextjs, next.js, branch
+aws-appsync | AWS AppSync | https://docs.aws.amazon.com/appsync/latest/devguide/llms.txt | appsync
+aws-cdk | AWS CDK | https://docs.aws.amazon.com/cdk/v2/guide/llms.txt | aws cdk, cdk bootstrap, cdk deploy, cdk synth, cdk | aws, amazon, stack, stacks, construct, constructs, deploy, bootstrap, synth, cloudformation, app
+aws-sam | AWS SAM | https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/llms.txt | aws sam, sam cli, sam template, sam local, sam build, sam deploy
+aws-ses | Amazon SES | https://docs.aws.amazon.com/ses/latest/dg/llms.txt | amazon ses, aws ses, ses | aws, amazon, email, emails, sandbox, sending, smtp, dkim, bounce, quota, domain
+aws-waf | AWS WAF | https://docs.aws.amazon.com/waf/latest/developerguide/llms.txt | aws waf, web acl, aws shield
+aws-codebuild | AWS CodeBuild | https://docs.aws.amazon.com/codebuild/latest/userguide/llms.txt | codebuild, buildspec
+aws-codepipeline | AWS CodePipeline | https://docs.aws.amazon.com/codepipeline/latest/userguide/llms.txt | codepipeline
+aws-beanstalk | AWS Elastic Beanstalk | https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/llms.txt | elastic beanstalk, beanstalk, ebextensions
+aws-lightsail | Amazon Lightsail | https://docs.aws.amazon.com/lightsail/latest/userguide/llms.txt | lightsail
+aws-efs | Amazon EFS | https://docs.aws.amazon.com/efs/latest/ug/llms.txt | amazon efs, aws efs, efs | aws, amazon, file, mount, throughput, ec2, lambda, nfs, storage
+aws-glue | AWS Glue | https://docs.aws.amazon.com/glue/latest/dg/llms.txt | aws glue, glue job, glue crawler, glue catalog, glue studio
+aws-emr | Amazon EMR | https://docs.aws.amazon.com/emr/latest/ManagementGuide/llms.txt | amazon emr, aws emr, emr cluster, emr serverless
+aws-alb | Application Load Balancer | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/llms.txt | application load balancer, aws alb, elastic load balancing, target group, alb | aws, amazon, target, targets, listener, rule, idle, timeout, health, 502, 503, 504, sticky
+aws-nlb | Network Load Balancer | https://docs.aws.amazon.com/elasticloadbalancing/latest/network/llms.txt | network load balancer, aws nlb, nlb | aws, amazon, target, listener, tcp, udp, idle, timeout, static
+aws-cli | AWS CLI | https://docs.aws.amazon.com/cli/latest/userguide/llms.txt | aws cli, aws configure, awscli, aws sso login
+aws-ssm | AWS Systems Manager | https://docs.aws.amazon.com/systems-manager/latest/userguide/llms.txt | systems manager, parameter store, session manager, aws ssm, ssm parameter
+aws-acm | AWS Certificate Manager | https://docs.aws.amazon.com/acm/latest/userguide/llms.txt | aws certificate manager, acm certificate, amazon acm, aws acm
+aws-batch | AWS Batch | https://docs.aws.amazon.com/batch/latest/userguide/llms.txt | aws batch
+aws-organizations | AWS Organizations | https://docs.aws.amazon.com/organizations/latest/userguide/llms.txt | aws organizations, service control policy, scp policy
+aws-identitycenter | AWS IAM Identity Center | https://docs.aws.amazon.com/singlesignon/latest/userguide/llms.txt | iam identity center, aws sso, identity center | aws, amazon, iam, sso, permission, account
+aws-q | Amazon Q Developer | https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/llms.txt | amazon q developer, amazon q, codewhisperer
+aws-textract | Amazon Textract | https://docs.aws.amazon.com/textract/latest/dg/llms.txt | textract
+aws-rekognition | Amazon Rekognition | https://docs.aws.amazon.com/rekognition/latest/dg/llms.txt | rekognition
+aws-transcribe | Amazon Transcribe | https://docs.aws.amazon.com/transcribe/latest/dg/llms.txt | amazon transcribe, aws transcribe
+aws-polly | Amazon Polly | https://docs.aws.amazon.com/polly/latest/dg/llms.txt | amazon polly, aws polly
+aws-sdk-js | AWS SDK for JavaScript | https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/llms.txt | aws sdk for javascript, aws-sdk v3, aws sdk v3, @aws-sdk
+aws-iot | AWS IoT Core | https://docs.aws.amazon.com/iot/latest/developerguide/llms.txt | aws iot, aws iot core
+aws-mq | Amazon MQ | https://docs.aws.amazon.com/amazon-mq/latest/developer-guide/llms.txt | amazon mq
+aws-dms | AWS DMS | https://docs.aws.amazon.com/dms/latest/userguide/llms.txt | aws dms, database migration service
+aws-backup | AWS Backup | https://docs.aws.amazon.com/aws-backup/latest/devguide/llms.txt | aws backup
+aws-config | AWS Config | https://docs.aws.amazon.com/config/latest/developerguide/llms.txt | aws config rule, aws config rules, aws config
+aws-guardduty | Amazon GuardDuty | https://docs.aws.amazon.com/guardduty/latest/ug/llms.txt | guardduty
+aws-xray | AWS X-Ray | https://docs.aws.amazon.com/xray/latest/devguide/llms.txt | aws x-ray, x-ray daemon
+aws-billing | AWS Billing | https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/llms.txt | aws billing, aws free tier, aws bill, aws invoice
+aws-marketplace | AWS Marketplace | https://docs.aws.amazon.com/marketplace/latest/userguide/llms.txt | aws marketplace
+`, LATER = `
+nestjs | NestJS | https://docs.nestjs.com/llms.txt | nestjs, nest.js
+laravel | Laravel | https://laravel.com/llms.txt | laravel
+tauri | Tauri | https://v2.tauri.app/llms.txt | tauri
+neo4j | Neo4j | https://neo4j.com/docs/llms.txt | neo4j, cypher query, cypher queries
+confluent | Confluent (Apache Kafka) | https://docs.confluent.io/llms.txt | confluent, apache kafka, kafka, ksqldb, schema registry
+webpack | webpack | https://webpack.js.org/llms.txt | webpack
+fastify | Fastify | https://fastify.dev/llms.txt | fastify
+express | Express.js | https://expressjs.com/llms.txt | express.js, expressjs, express | node, node.js, middleware, router, route, routes, app, req, res, server, body
+selenium | Selenium | https://www.selenium.dev/llms.txt | selenium, chromedriver, webdriver
+mariadb | MariaDB | https://mariadb.com/docs/llms.txt | mariadb
+opentelemetry | OpenTelemetry | https://opentelemetry.io/llms.txt | opentelemetry, otel, otlp
+prettier | Prettier | https://prettier.io/llms.txt | prettier
+salesforce | Salesforce | https://docs.salesforce.com/llms.txt | salesforce, apex class, soql
+docsrs | docs.rs | https://docs.rs/llms.txt | docs.rs
+`;
 export const WHOLE = { uv: 'https://docs.astral.sh/uv/search/search_index.json', ruff: 'https://docs.astral.sh/ruff/search/search_index.json' };
 // a whole text is one when it has at least 500 letters for every page of the index; Cloudflare's stands beside the index of each product (fulls), its one file of everything is too large
 export const wholeOf = (size, pages) => size >= 40_000 && size < 16_900_000 && size / Math.max(1, pages) >= 500;
 // how a site writes the address of an older edition: the segment of the newest, then that of the edition ({v}: 0.61.2, {xy}: 4.5)
 const EDITIONS = { python: '3>{xy}', numpy: 'stable>{xy}', pytorch: 'stable>{xy}', blender: 'latest>{xy}', cmake: 'latest>v{xy}', godot: 'stable>{xy}', sklearn: 'stable>{xy}', numba: 'stable>{v}', matplotlib: 'stable>{v}', solidity: 'latest>v{v}', vyper: 'stable>v{v}', airflow: 'stable>{v}', discordpy: 'stable>v{v}' };
 const cut = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim())).map(([id, name, at, says, near]) => ({ id, name, at, says: says.split(',').map((x) => x.trim()).filter(Boolean), ...(near ? { near: near.split(',').map((x) => x.trim()).filter(Boolean) } : {}) }));
-export const lines = () => [...cut(SEED).map((b) => ({ ...b, ...(EXTRA[b.id] || {}), ...(WHOLE[b.id] ? { full: WHOLE[b.id] } : {}) })), ...cut(SPHINX).map((b) => ({ ...b, sphinx: true, ...(EDITIONS[b.id] ? { ed: EDITIONS[b.id] } : {}), ...(b.id === 'mdn' ? { file: 'https://developer.mozilla.org/en-US/search-index.json', compat: true } : {}) })), ...cut(SECTIONS).map((b) => ({ ...b, at: b.at.replace(/search(?:\/search_index)?\.json$/, ''), full: b.at, bare: true })), ...cut(BOARDS).map((b) => ({ ...b, full: b.at, alone: true, rows: [[`${b.name}: its rules for agents`, b.at, 'how an agent begins, what it hands in, what is paid and when, fees, limits, errors']] }))];
+export const lines = () => [...cut(SEED + AWS + LATER).map((b) => ({ ...b, ...(EXTRA[b.id] || {}), ...(WHOLE[b.id] ? { full: WHOLE[b.id] } : {}) })), ...cut(SPHINX).map((b) => ({ ...b, sphinx: true, ...(EDITIONS[b.id] ? { ed: EDITIONS[b.id] } : {}), ...(b.id === 'mdn' ? { file: 'https://developer.mozilla.org/en-US/search-index.json', compat: true } : {}) })), ...cut(SECTIONS).map((b) => ({ ...b, at: b.at.replace(/search(?:\/search_index)?\.json$/, ''), full: b.at, bare: true })), ...cut(BOARDS).map((b) => ({ ...b, full: b.at, alone: true, rows: [[`${b.name}: its rules for agents`, b.at, 'how an agent begins, what it hands in, what is paid and when, fees, limits, errors']] }))];
