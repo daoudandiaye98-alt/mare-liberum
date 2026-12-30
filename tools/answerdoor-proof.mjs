@@ -272,7 +272,7 @@ await finish('answerdoor-proof.mjs', [
   ['Germany is not meant', 'node/mind.mjs', ": languageOf(task) === 'German' ? '\\nIt was asked in German", ": false ? '\\nIt was asked in German"],
   ['three pages that came first are enough', 'node/mind.mjs', 'have = right.filter(text).length;', 'have = [...jobs.keys()].filter(text).length;'],
   ['what came late is lost', 'node/mind.mjs', 'passages.push(...late, ...fresh);', 'passages.push(...fresh);'],
-  ['half an answer passes everywhere', 'node/mind.mjs', '(brisk ? aloud(task, { keeps, home, tongue, english }) : look(task))', 'aloud(task, { keeps, home, tongue, english })'],
+  ['half an answer passes everywhere', 'node/mind.mjs', '(brisk ? aloud(task, { keeps, home, tongue, english, net }) : look(task, false, net))', 'aloud(task, { keeps, home, tongue, english, net })'],
   ['degrees of one kind pass for the other', 'node/mind.mjs', '.some((m) => !UNIT.has(m[1]) || m[1] === w[i + 1]))) return false;', '.some(() => true))) return false;'],
   ['a rounded value may be any', 'node/mind.mjs', 'Math.trunc(Number(x[1])) === n || Math.round(Number(x[1])) === n', 'Math.abs(Number(x[1]) - n) < 2'],
   ['the names of languages fill the page', 'node/mind.mjs', "return noTongues(t).replace(", 'return t.replace('],

@@ -155,6 +155,7 @@ await proof('a large index of the web is asked once, and only for what neither t
   const a = broad(); await a.m.wake(); const c = await a.m.answer(TASK); assert.equal(c.value, 'Horst Hippler', JSON.stringify(c)); assert.equal(c.quotes[0].url, WIDE.url); assert.deepEqual(a.log.wide, [[TASK, 'en']]); assert.equal(a.m.stats().wide, 1); assert.ok(!JSON.stringify([c, a.log.say]).includes('A line of the index'));
   const near = broad({ rows: () => [{ url: PAGE.url, title: PAGE.title, content: 'who won the Polanyi Medal for gas kinetics in 2006' }] }); await near.m.wake(); assert.equal((await near.m.answer(TASK)).quotes[0].url, PAGE.url); assert.equal(near.log.wide.length, 0, 'the open engines had it');
   const EMPTY = { url: 'https://thin.example/polanyi-medal', title: 'Polanyi Medal', text: 'The Polanyi Medal for gas kinetics was won by many in the years up to 2006, and this page names nobody.' }, second = broad({ pages: [EMPTY], rows: () => [{ url: EMPTY.url, title: 'who won the Polanyi Medal for gas kinetics in 2006', content: 'x' }] }); await second.m.wake(); assert.equal((await second.m.answer(TASK)).quotes[0].url, WIDE.url, 'the first look found nothing'); assert.equal(second.log.wide.length, 1); assert.equal(second.log.read[0], EMPTY.url);
+  const LONG = `${TASK}, and before you answer please consider that ${'I have been looking for it in several places without any luck '.repeat(4)}`.slice(0, 390), told = broad({ pages: [EMPTY], rows: () => [{ url: EMPTY.url, title: LONG, content: LONG }] }); await told.m.wake(); await told.m.answer(LONG); assert.equal(told.log.wide[0][0], 'winner of the Polanyi Medal 2006', 'a long story goes out in the short words of the plan');
   const maker = broad({ own: [{ url: 'https://docs.rsc.example/polanyi#2006', title: 'Winners', text: WIDE.text }] }); await maker.m.wake(); assert.equal((await maker.m.answer(TASK)).quotes[0].url, 'https://docs.rsc.example/polanyi#2006'); assert.equal(maker.log.wide.length, 0, 'the maker had it');
   const LINE = '2006 – Horst Hippler, Karlsruhe, for gas kinetics. '.repeat(5), shut = broad({ line: LINE, shut: [WIDE.url] }); await shut.m.wake(); assert.equal((await shut.m.answer(TASK)).none, 'not found', 'a page that does not open is not quoted from the line of the index'); assert.equal(shut.log.wide.length, 1);
   const gone = broad({ broken: true }); await gone.m.wake(); assert.equal((await gone.m.answer(TASK)).none, 'not found'); const old = broad({ none: true }); await old.m.wake(); assert.equal((await old.m.answer(TASK)).none, 'not found', 'a node without that way works as before');
@@ -295,14 +296,15 @@ await finish('mind-proof.mjs', [
   ['nobody says that a model read', 'node/beside.mjs', "made_by: got.by === 'mind' && !lead ? got.made_by : undefined, ", ''],
   ['the index is asked although the engines had it', 'node/mind.mjs', '|| (rows || []).some((r) => speaksOf(r, task))', ''],
   ['the index is asked although the maker had it', 'node/mind.mjs', '|| (await inTime(ownFirst, L.wideAfterMs))?.length) return rows;', ') return rows;'],
-  ['after a first look in vain nobody asks the index', 'node/mind.mjs', '...(round ? [wide()] : []), ', ''],
+  ['after a first look in vain nobody asks the index', 'node/mind.mjs', '...(round ? [wide(ask1)] : []), ', ''],
   ['the line of the index is taken for the page', 'node/mind.mjs', 'p.content.length > 160 && !wideAt.has(p.url) ?', 'p.content.length > 160 ?'],
   ['the title of the index is shown', 'node/mind.mjs', "(wideAt.has(p.url) ? '' : p.title)", 'p.title'],
   ['what my doctor wrote goes to the index', 'node/mind.mjs', 'return !exam && !(OWN.test(task) && noWeb(await planned)) && !done;', 'return !exam && !done;'],
   ['the examination empties the purse', 'node/mind.mjs', 'return !exam && !(OWN', 'return !(OWN'],
   ['one network empties the purse', 'node/mind.mjs', 'if (n >= L.widePerNet) return [];', ''],
   ['an empty purse is knocked at again and again', 'node/mindline.mjs', 'if (r.status === 429) return rest(900);', 'if (r.status === 429) return [];'],
-  ['nobody at home gets the index', 'node/mind.mjs', '...(round ? [large.go()] : []), ', ''],
+  ['a long story goes out whole', 'node/mind.mjs', 'task.length > 220 ? q : task', 'task'],
+  ['nobody at home gets the index', 'node/mind.mjs', '...(round ? [large.go(ask1)] : []), ', ''],
   ['the line number of a program is a year', 'node/mind.mjs', '(?<![:#\\w]|', '(?<![#\\w]|'],
   ['half a cure counts for an error', 'node/mind.mjs', '&& !FAULT.test(String(task)) ', ''],
   ['the cure is lost with the example', 'node/mind.mjs', 'if (only) { answer = noExample(', 'if (false) { answer = noExample('],
