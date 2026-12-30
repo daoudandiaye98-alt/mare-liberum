@@ -8,10 +8,11 @@
 // Kept: the texts of the last RFCs asked for, a day, in memory; never who asked and never the question.
 import { grab } from './check.mjs';
 import { hedged } from './hedge.mjs';
+import { askWords, bits, stem } from './rfcwords.mjs';
+export { askWords } from './rfcwords.mjs';
 
 export const RFC = Object.freeze({ path: '/rfc', files: 'https://www.rfc-editor.org/rfc', dayMs: 24 * 3600e3, keep: 12, flight: 4, perDay: 3000, text: 4200, qMax: 300, max: 1_600_000,
   ua: 'MareLiberum-RFC/1.0 (+https://mareliberum.dev/rfc; reads one RFC for an agent)' });
-const STOP = new Set(`a an and are as ask asks at be by can code define defines definition do does for from header how i if in into is it its many mean means much must of on or rfc say says section should status that the their this to use used uses value values what when where which who why with`.split(/\s+/));
 const HEAD = /^((?:\d+|Appendix [A-Z]|[A-Z](?=\.\d))(?:\.\d+)*)\.?\s+(\S.*)$/;
 
 // the text without page breaks, running heads and the blank lines they leave
@@ -30,17 +31,14 @@ export function sectionsOf(txt) {
   }
   return out.map(({ lines, ...s }) => ({ ...s, text: lines.map((l) => l.replace(/^ {1,3}/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim() }));
 }
-const bits = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), stem = (w) => (/^\d/.test(w) ? w : w.replace(/ies$/, 'y').replace(/(?<=[a-z]{3})(?:ing|ed|es|s)$/, ''));
-// (MUST, SHOULD and MAY in capitals are words of a standard, in small letters they are words of the question)
-export const askWords = (q, n) => { const t = String(q || '').replace(new RegExp(`\\brfc[\\s-]?0*${n}\\b`, 'gi'), ' '), big = new Set((t.match(/\b(?:MUST|SHOULD|MAY|SHALL|DEFINE)\b/g) || []).map((w) => w.toLowerCase())); return [...new Set(bits(t).filter((w) => big.has(w) || (!STOP.has(w) && (w.length > 1 || /\d/.test(w)))).map(stem))].slice(0, 14); };
 // the sections that answer the words best first: a word in the title counts most, a rare word more than one that stands everywhere
-// (since 3.283) a heading that stands whole in the question is what was asked for: "Too Many Requests" is 4. 429 Too Many Requests, not 5. 431 Request Header Fields Too Large (found by a stranger's agent on 30 December 2026)
+// (since 30 December 2026, found by an agent that was paid to look) a heading the question says in full, "too many requests", stands before one that shares a word of it with a long text
 export function rankSections(list, words, q = '') {
-  if (!words.length) return []; const said = ` ${bits(q).join(' ')} `, whole = (t) => { const b = bits(t).filter((w) => !/^\d+$/.test(w)); return b.length > 1 && said.includes(` ${b.join(' ')} `) ? b.length : 0; };
+  if (!words.length) return []; const said = new Set(bits(q).map(stem)), named = (title) => { const t = bits(title).filter((w) => !/^\d/.test(w)).map(stem); return t.length > 1 ? t.filter((w) => said.has(w)).length / t.length : 0; };
   const rows = list.map((s, i) => { const t = new Set(bits(s.title).map(stem)), body = bits(s.text).map(stem), f = new Map(); for (const w of body) f.set(w, (f.get(w) || 0) + 1); return { s, i, t, f, len: body.length }; });
   const idf = new Map(words.map((w) => [w, Math.log2(1 + rows.length / (1 + rows.filter((r) => r.t.has(w) || r.f.has(w)).length))]));
   const avg = rows.reduce((n, r) => n + r.len, 0) / Math.max(1, rows.length) || 1;
-  for (const r of rows) { r.got = 0; r.score = 0; for (const w of words) { const tf = r.f.get(w) || 0, k = idf.get(w); if (r.t.has(w)) r.score += 3.2 * k; if (tf) r.score += k * (tf * 2.2) / (tf + 1.2 * (0.4 + 0.6 * (r.len / avg))); if (tf || r.t.has(w)) r.got++; } r.score *= 0.5 + r.got / (2 * words.length); if (!r.len) r.score *= 0.3; const w = whole(r.s.title); if (w && r.len) r.score += 6 * w; }
+  for (const r of rows) { r.got = 0; r.score = 0; for (const w of words) { const tf = r.f.get(w) || 0, k = idf.get(w); if (r.t.has(w)) r.score += 3.2 * k; if (tf) r.score += k * (tf * 2.2) / (tf + 1.2 * (0.4 + 0.6 * (r.len / avg))); if (tf || r.t.has(w)) r.got++; } r.score *= (0.5 + r.got / (2 * words.length)) * (1 + named(r.s.title)); if (!r.len) r.score *= 0.3; }
   return rows.filter((r) => r.score > 0).sort((a, b) => b.score - a.score || a.i - b.i);
 }
 // at most `max` characters of a section: whole when it fits, else the paragraphs that hold the words, in their order, or its start

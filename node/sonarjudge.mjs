@@ -18,6 +18,7 @@ import { sameText } from './family.mjs';
 import { doubtOf } from './doubt.mjs';
 import { askFor, pickFrom, strict, lacking } from './asked.mjs';
 import { troubled, remedies, laments, votedOf } from './remedy.mjs';
+import { askWords as lawWords, bits, stem } from './rfcwords.mjs';
 
 export const STAGES = Object.freeze(['opened', 'answered', 'verified']);
 export const better = (a, b) => STAGES.indexOf(a) > STAGES.indexOf(b);
@@ -302,7 +303,18 @@ const ADDRESS = /(?<![\p{L}])(?:address(?:es)?|adressen?|program ids?|\p{L}+adre
 const WRITTEN = /0x[0-9a-fA-F]{40}(?![0-9a-fA-F])|(?<![\p{L}\p{N}])(?=[1-9A-HJ-NP-Za-km-z]*\d)[1-9A-HJ-NP-Za-km-z]{32,44}(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])bc1[a-z0-9]{20,}/u;
 export const unaddressed = (goal, said) => { const g = String(goal ?? ''); return ADDRESS.test(g) && ONCHAIN.test(g) && !OTHERWISE.test(g) && !/^\s*(?:how|why|wie|warum)(?![\p{L}])/iu.test(g) && !WRITTEN.test(String(said ?? '')); };
 export function judge(kind, goal, text, from = {}) { const r = judged(kind, goal, text, from); return /^(?:answered|verified)$/.test(r.stage) && unaddressed(cut(goal), `${r.raw || ''} ${r.line || ''}`) ? { stage: 'opened', lacks: ['an address as a chain writes it'] } : r; }
+// (since 30 December 2026, found by two agents that were paid to look) a section of a standard is its own answer: what it is called and the paragraph that holds the words of the question, from the RFC Editor's own
+// address. Until then the small print of our door (its notice, what stands near the section) was handed out in its place, as verified
+const STANDARD = /^# RFC (\d+), Section ([\w.]+): ([^\n]+)\n+([\s\S]*?)\n+Source: (https:\/\/www\.rfc-editor\.org\/\S+) \(RFC /;
+function standardIn(goal, text, endpoint) {
+  if (!/\/rfc\/\d+(?:[/?#]|$)/.test(endpoint)) return null; const m = STANDARD.exec(String(text || '')); if (!m) return { stage: 'opened', lacks: ['one section that answers it'] };
+  const title = m[3].trim(), paras = m[4].split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter((p) => p && !/^(?:Replaced: a newer standard|Note: whether|\[…\]$)/.test(p)), words = lawWords(goal, Number(m[1])).filter((w) => w !== 'http'), holds = (p) => { const b = new Set(bits(p).map(stem)); return words.filter((w) => b.has(w)).length; };
+  if (!paras.length || (words.length && holds(`${title} ${paras.join(' ')}`) * 2 < words.length)) return { stage: 'opened', lacks: ['a section that holds the words of the question'] };
+  const best = paras.reduce((a, p) => { const n = holds(p); return n > a.n ? { n, p } : a; }, { n: -1, p: '' }).p, end = best.length > JUDGE.line ? Math.max(best.lastIndexOf('. ', JUDGE.line - 1) + 1, 0) : 0, say = best.length <= JUDGE.line ? best : end > 60 ? best.slice(0, end) : `${best.slice(0, JUDGE.line - 1)}…`;
+  return { stage: 'verified', line: `${title}: ${say}`, raw: best, source: m[5], by: 'the RFC Editor, whose text it is' };
+}
 function judged(kind, goal, text, from = {}) {
+  const law = standardIn(goal, text, String(from.endpoint || '')); if (law) return law;
   const ask = askedOf(kind, goal), endpoint = String(from.endpoint || ''); if (ask && !(WON.test(String(goal)) && /\/search\?|\/brief\?/.test(endpoint))) { const t = String(text || ''), list = /^\s*(?:# Results for:|\d{1,2}\. \[)/.test(t) ? searchRows(t, goal).map((x) => ({ ...x, title: bare(x.title) })) : null, p = pickFrom(ask, t, list); if (p) { const l = p.line.replace(/\s+/g, ' ').trim(), i = l.length > JUDGE.line + 60 ? Math.max(0, fold(l).indexOf(fold(p.said[0]))) : 0, a = i > 170 ? l.lastIndexOf(' ', i - 150) + 1 : 0; return { stage: 'answered', raw: p.raw.replace(/\s+/g, ' ').trim(), line: l.length > JUDGE.line + 60 ? `${a ? '…' : ''}${l.slice(a, a + JUDGE.line + 40).trim()}…` : l, ...(p.at !== undefined ? { at: p.at } : {}), ...(p.source ? { source: p.source } : p.key && /\.wikipedia\.org\//.test(endpoint) ? { source: `${new URL(endpoint).origin}/wiki/${encodeURIComponent(p.key)}` } : {}) }; } }
   // (since 3.283) the name of a site, or the head of a list of hits, holds nothing: "What is the default temperature in the Anthropic Messages API" was answered with "docs.neuralwatt.com"
   const r = weighed(kind, goal, text, from); if (/^(?:answered|verified)$/.test(r.stage) && hollow(r.line, goal)) return { stage: 'opened', lacks: ['an answer: the place opened, and says only its name'] }; if (r.stage !== 'answered') return r; if (strict(ask) && !C[kind]?.made?.test(endpoint) && !/votes\)/.test(r.by || '')) return { stage: 'opened', lacks: [lacking(ask)] };

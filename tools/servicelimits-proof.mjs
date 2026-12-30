@@ -6,11 +6,13 @@
 //   doors    the answer comes first and verified, with a line that looks for the number on the maker's page; the table is a page for people
 // Runs without the network: node tools/servicelimits-proof.mjs   (exit code 1 when a proof or a control fails)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { proof, say, finish, noNetwork, nodeOf, ROOT } from './omega-kit.mjs';
 noNetwork(() => null);
-const { LIMITS, LIMITPAGES, LIMITSOURCES, findLimit, readLimits, textOf, pieceOf, saysOf } = await import('../node/limits.mjs'), { createKnown, KNOWN } = await import('../node/known.mjs'), { MOREIDS } = await import('../node/limits-more.mjs'), { readKnown, sources } = await import('../node/knownread.mjs'), { againOf } = await import('../node/reuse.mjs');
+const { LIMITS, LIMITPAGES, LIMITSOURCES, findLimit, readLimits, textOf, pieceOf, saysOf, lineOf, LINECUT } = await import('../node/limits.mjs'), { createKnown, KNOWN } = await import('../node/known.mjs'), { MOREIDS } = await import('../node/limits-more.mjs'), { readKnown, sources } = await import('../node/knownread.mjs'), { againOf } = await import('../node/reuse.mjs');
 const T = JSON.parse(readFileSync(join(ROOT, KNOWN.file), 'utf8')), now = Date.parse('2026-12-26T10:00:00Z'), known = createKnown({ tables: T, now: () => now, pause: false }); await known.ready();
 
 say('rows');
@@ -35,6 +37,13 @@ say('moves');
 const html = (n, script = '9 seconds') => `<html><head><script>var a = "Function timeout ${script}"</script></head><body><h1>Quotas</h1><table><tr><td>Function memory allocation</td><td>128&nbsp;MB to 10,240 MB</td></tr><tr><td>Function <b>timeout</b></td><td>${n}</td></tr></table>${'<p>words enough to be a page</p>'.repeat(60)}</body></html>`, page = LIMITPAGES.get(LIMITS.find((r) => r.id === 'lambda-time').page);
 await proof('a page is read as its text: tags, entities and scripts gone; the piece to look for stands in its source as it is', () => {
   const h = html('1,800 seconds (30 minutes)'), o = readLimits(page, h); assert.deepEqual(Object.keys(o).sort(), ['lambda-memory', 'lambda-time']); assert.equal(o['lambda-time'][0], '1,800 seconds (30 minutes)'); assert.ok(h.includes(o['lambda-memory'][0]) && /10,240/.test(o['lambda-memory'][0])); assert.match(textOf('a&nbsp;&amp;&#39;b<br>c'), /^a &'b c$/); assert.equal(pieceOf('no number here', '<p>no number here</p>'), null); assert.throws(() => readLimits(page, '<html>please wait</html>'), /without text/);
+});
+// agents that were paid a cent each to look at an answer said it (29 December 2026): a line that looks for the first "100" of a page proves nothing, and does not say of what the 100 is
+await proof('a number alone in a cell is no check: the line then takes the tags out and looks for the row with its heading; run in a shell it prints that row, and nothing once the number is another one', async () => {
+  const vp = LIMITPAGES.get(LIMITS.find((r) => r.id === 'vercel-deploys').page), h = (n) => `<html><body>\n<p>100 good reasons</p><table>\n<tr><td>Deployments Created per Day</td>\n<td class="x">${n}</td>\n<td>6000</td></tr></table>${'<p>words enough to be a page</p>'.repeat(60)}</body></html>`, o = readLimits(vp, h('100'))['vercel-deploys']; assert.equal(o[2], 'Deployments Created per Day 100 6000');
+  const k = createKnown({ tables: { ...T, tables: { ...T.tables, [vp.key]: { ...T.tables[vp.key], 'vercel-deploys': o } } }, now: () => now, pause: false }); await k.ready(); const line = againOf(k.row('limit:vercel-deploys')); assert.match(line, /^curl -s 'https:\/\/vercel\.com\/docs\/limits' \| tr /);
+  const dir = mkdtempSync(join(tmpdir(), 'mare-line-')), run = (n) => { writeFileSync(join(dir, 'page.html'), h(n)); return spawnSync('sh', ['-c', line.replace("curl -s 'https://vercel.com/docs/limits'", `cat '${join(dir, 'page.html')}'`)], { encoding: 'utf8' }).stdout.trim(); }; try { assert.equal(run('100'), 'Deployments Created per Day 100 6000'); assert.equal(run('200'), ''); } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.equal(readLimits(page, html('1,800 seconds (30 minutes)'))['lambda-time'].length, 2, 'a piece that says enough stays as it is'); assert.equal(lineOf("it's 5 of \"these\" now", "it's 5 of \"these\" now"), null, 'no quote gets into the line'); assert.equal((await readKnown({ was: { ...T, tables: {}, sources: {} }, only: (n) => n === 'limits:' || n === vp.key, gapMs: 0, now: () => now, fetchFn: async () => new Response(h('100')) })).book.linecut, LINECUT); assert.equal((await readKnown({ was: { ...T, tables: {}, sources: {} }, only: (n) => n === vp.key, gapMs: 0, now: () => now, fetchFn: async () => new Response(h('100')) })).book.linecut, 1, 'one page read is not all of them');
 });
 await proof('another number on the page: the row leaves the book and is written down as lost; a page that does not answer leaves it; found again, it is no longer lost', async () => {
   const only = (n) => n === page.key, was = { ...T, tables: { [page.key]: T.tables[page.key] }, sources: { [page.key]: T.sources[page.key] } }, read = (o, body, status = 200) => readKnown({ was: o, only, gapMs: 0, now: () => now, fetchFn: async (u, x) => { assert.equal(x.headers['accept-language'], 'en'); return new Response(body, { status }); } });
@@ -73,4 +82,6 @@ await finish('servicelimits-proof.mjs', [
   ['a strange word does not matter', 'node/limits.mjs', '!w.every((x) => own.has(x) || FREE.has(x)', '!w.some((x) => own.has(x) || FREE.has(x)'],
   ['one word of a name is enough', 'node/limits.mjs', 'a.every((x) => w.includes(x))', 'a.some((x) => w.includes(x))'],
   ['the line looks for nothing', 'node/reuse.mjs', "r.o ? ` | grep -o -m1 ${quote(r.o)} | head -1` : ''", "''"],
+  ['a number alone in a cell is check enough', 'node/limits.mjs', '...(l && l.length > (p?.length || 0) ? [l] : [])', ''],
+  ['the row is looked for with its tags', 'node/reuse.mjs', " | sed 's/<[^>]*>/ /g' | tr -s ' '", ''],
 ]);
