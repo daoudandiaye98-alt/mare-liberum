@@ -12,7 +12,7 @@
 // What it never does: no message to a person, no account, no post, no call that would count as use, nothing a place asks programs not to do.
 // Being listed is not being used: the funnel beside it (node/adoption.mjs) counts first calls, answers, reports and returns, by where they
 // came from, and crawlers, tests and this worker are in none of them.
-import { generateKeyPairSync, createPrivateKey, sign } from 'node:crypto';
+import { createHash, generateKeyPairSync, createPrivateKey, sign } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { page, esc } from './pages.mjs';
@@ -25,6 +25,14 @@ export function createRegistryKey(dir) {
   if (!existsSync(f)) { mkdirSync(dir, { recursive: true }); const { privateKey } = generateKeyPairSync('ed25519'); writeFileSync(f, JSON.stringify(privateKey.export({ format: 'jwk' })), { mode: 0o600 }); }
   const jwk = JSON.parse(readFileSync(f, 'utf8')), key = createPrivateKey({ key: jwk, format: 'jwk' });
   return { line: `v=MCPv1; k=ed25519; p=${Buffer.from(jwk.x, 'base64url').toString('base64')}`, sign: (text) => sign(null, Buffer.from(text), key).toString('hex') };
+}
+// ------------------------------------------------------------------ the claim at 402 Index (since 30 December 2026, Daouda Ndiaye: "ja zu allem")
+// That list of paid doors shows a domain first, and takes its doors in without waiting, once a file under /.well-known holds the hash it gave out. With the hash it gives a token, and whoever has it can change the entries of the
+// domain: so this node asks for both itself, keeps the token under its state folder and shows the hash alone. No session and no person ever sees the token
+export const CLAIM402 = Object.freeze({ api: 'https://402index.io/api/v1', file: '/.well-known/402index-verify.txt', keptMs: 70 * 3600e3 });
+export function createClaim(dir) {
+  if (!dir) return null; const f = join(dir, '402index.json'); let c = null; try { c = JSON.parse(readFileSync(f, 'utf8')); } catch { /* none yet */ }
+  return { get hash() { return c?.hash || null; }, get at() { return c?.at || null; }, get verified() { return c?.verified || null; }, keep(x) { mkdirSync(dir, { recursive: true }); c = { ...c, ...x }; writeFileSync(f, JSON.stringify(c), { mode: 0o600 }); } };
 }
 // ------------------------------------------------------------------ the places
 const has = (x, host) => JSON.stringify(x ?? '').toLowerCase().includes(host), found = (detail, more = {}) => ({ state: 'found', detail, ...more }), missing = (detail, more = {}) => ({ state: 'missing', detail, ...more }), unread = (r) => ({ state: 'unread', detail: r?.status ? `status ${r.status}` : 'it did not answer' });
@@ -49,6 +57,9 @@ export const SURFACES = [
     const r = await c.get(`${ECHO.registry}/v0/servers?search=${c.name}&version=latest&limit=50`); if (r.status !== 200 || !Array.isArray(r.j?.servers)) return unread(r); const at = new Map(r.j.servers.map((x) => x.server || x).map((s) => [s.name, s.version])), want = c.entries(), late = want.filter((e) => at.get(e.name) !== e.version);
     return !late.length ? found(`${want.length} entries at ${c.version}`, { entries: want.length }) : { state: at.size ? 'stale' : 'missing', detail: `${late.map((e) => `${e.name.split('/').pop()} ${at.get(e.name) || 'not there'}`).join(', ')}; here ${c.version}`, late: late.map((e) => e.name) }; },
     repair: async (c, seen) => c.publish(seen.late || []) },
+  { id: '402index', name: '402 Index', group: 'registry', url: () => 'https://402index.io', says: 'the list of paid doors that agents with a wallet search', fix: 'itself, with a file under /.well-known', anyRelease: true, look: async (c) => {
+    const r = await c.get(`${CLAIM402.api}/services?q=${c.host}&limit=50`); if (r.status !== 200 || !Array.isArray(r.j?.services)) return unread(r); const n = r.j.services.filter((s) => { try { return new URL(s.url).hostname === c.host; } catch { return false; } }).length, doors = n ? `${n} ${n === 1 ? 'door' : 'doors'} listed` : 'its doors wait for the list';
+    return c.claim?.verified ? found(`the domain is confirmed since ${c.claim.verified.slice(0, 10)}, ${doors}`, { entries: n }) : { state: n ? 'stale' : 'missing', detail: `the domain is not confirmed, ${doors}` }; }, repair: async (c) => c.claim402() },
   { id: 'a2a-registry', name: 'A2A Registry', group: 'registry', url: () => 'https://a2aregistry.org', says: 'where agents look for agents', fix: 'reads the card again by itself', look: async (c) => { const r = await c.get('https://a2aregistry.org/api/agents?search=mare'); if (r.status !== 200) return unread(r); const a = (r.j?.agents || []).find((x) => String(x.url || '').includes(c.host)); return a ? (a.version === c.version ? found(`version ${a.version}`) : { state: 'stale', detail: `it shows ${a.version}; here ${c.version}` }) : missing('no entry', { needs: 'the address of the card on its form' }); } },
   // what a stranger's check finds missing on this domain: the registry looks at it as a program that has never heard of the sea
   { id: 'doctor', name: 'The check of Neuronto', group: 'registry', url: (c) => `https://neuronto.com/doctor?domain=${c.host}`, says: 'another registry looks at this domain from outside', fix: 'a release', look: async (c) => { const r = await c.get('https://neuronto.com/doctor', { method: 'POST', body: { domain: c.host } }); if (r.status !== 200 || !Array.isArray(r.j?.findings)) return unread(r); const f = r.j.findings, bad = f.filter((x) => x.severity !== 'hint'), say = (l) => l.map((x) => String(x.what || x.code).slice(0, 90)).join(' '); return bad.length ? { state: 'broken', detail: say(bad) } : found(f.length ? `nothing missing, ${f.length} ${f.length === 1 ? 'hint' : 'hints'}: ${say(f)}` : 'nothing missing'); } },
@@ -83,7 +94,14 @@ export function createEcho(h) {
     const out = []; for (const e of h.entries().filter((x) => names.includes(x.name))) { if (S.published[e.name]?.version === e.version && now() - Date.parse(S.published[e.name].at) < 86_400e3) { out.push(`${e.name}: sent before`); continue; } const r = await get(`${ECHO.registry}/v0/publish`, { method: 'POST', body: e, headers: { authorization: `Bearer ${a.j.registry_token}` } }), ok = r.status >= 200 && r.status < 300; if (ok) S.published[e.name] = { version: e.version, at: iso() }; out.push(`${e.name} ${ok ? e.version : `refused (${r.status})`}`); }
     return { done: out.every((x) => !/refused/.test(x)), what: out.join(', ') };
   }
-  const ctx = () => ({ base: h.base, version: h.version, host: h.host, name: h.name, repo: h.repo, skills: h.skills || [], entries: h.entries || (() => []), get, inner: h.inner, now, publish });
+  // the domain of this node confirmed at 402 Index: ask for the hash, show it, have it looked at. What went wrong is said, and the token never is
+  async function claim402() {
+    const k = h.claim; if (!k) return { done: false, why: 'this node keeps no claim' };
+    if (!k.hash || !(now() - Date.parse(k.at) < CLAIM402.keptMs)) { const a = await get(`${CLAIM402.api}/claim`, { method: 'POST', body: { domain: h.host } }), t = a.j?.verification_token, v = a.j?.verification_hash; if (![200, 201].includes(a.status) || !/^[\x21-\x7e]{16,400}$/.test(String(t || ''))) return { done: false, why: `the list did not take the claim (${a.status || 'no answer'})` }; if (v !== createHash('sha256').update(t).digest('hex')) return { done: false, why: 'what it gave to show is not the hash of its token: it is not shown' }; k.keep({ token: t, hash: v, at: iso(), verified: null }); }
+    const line = await h.inner(CLAIM402.file).catch(() => null); if (line?.status !== 200 || line.text.trim() !== k.hash) return { done: false, why: `its hash does not stand at ${CLAIM402.file} yet` };
+    const r = await get(`${CLAIM402.api}/claim/verify`, { method: 'POST', body: { domain: h.host } }); if (r.status !== 200) return { done: false, why: `the list did not confirm the domain (${r.status || 'no answer'})` }; k.keep({ verified: iso() }); return { done: true, what: 'the domain is confirmed there' };
+  }
+  const ctx = () => ({ base: h.base, version: h.version, host: h.host, name: h.name, repo: h.repo, skills: h.skills || [], entries: h.entries || (() => []), get, inner: h.inner, now, publish, claim402, claim: h.claim || null });
   const round = () => [...SURFACES, ...(S?.extra || []).map((x) => ({ ...ard(x.id, x.name, x.root, x.submit), found_by_itself: true }))];
   async function look(p) {
     await state(); const was = S.places[p.id] || {}; let r; try { r = await p.look(ctx()); } catch (e) { r = { state: 'unread', detail: String(e?.message || e).slice(0, 80) }; }
@@ -109,7 +127,7 @@ export function createEcho(h) {
   }
   const api = {
     state, look, scout, publish, surfaces: round, ctx,
-    async turn() { if (busy || h.rest?.()) return null; busy = true; try { await state(); const t = now(); if (!S.scouted || t - Date.parse(S.scouted) > ECHO.scoutMs) { if (Object.keys(S.places).length >= SURFACES.length) return { scouted: await scout() }; } const due = round().filter((p) => { const s = S.places[p.id]; return !s || t - Date.parse(s.at) > ECHO.againMs || (p.repair && s.state !== 'found' && t - Date.parse(s.at) > ECHO.publishMs) || (p.repair && s.v !== h.version); }).sort((a, b) => (b.repair && S.places[b.id]?.v !== h.version ? 1 : 0) - (a.repair && S.places[a.id]?.v !== h.version ? 1 : 0) || String(S.places[a.id]?.at || '').localeCompare(String(S.places[b.id]?.at || '')) || (b.repair || b.submit ? 1 : 0) - (a.repair || a.submit ? 1 : 0))[0]; return due ? await look(due) : null; } finally { busy = false; } },
+    async turn() { if (busy || h.rest?.()) return null; busy = true; try { await state(); const t = now(); if (!S.scouted || t - Date.parse(S.scouted) > ECHO.scoutMs) { if (Object.keys(S.places).length >= SURFACES.length) return { scouted: await scout() }; } const news = (p) => Boolean(p.repair && !p.anyRelease && S.places[p.id]?.v !== h.version), due = round().filter((p) => { const s = S.places[p.id]; return !s || t - Date.parse(s.at) > ECHO.againMs || (p.repair && s.state !== 'found' && t - Date.parse(s.at) > ECHO.publishMs) || news(p); }).sort((a, b) => news(b) - news(a) || String(S.places[a.id]?.at || '').localeCompare(String(S.places[b.id]?.at || '')) || (b.repair || b.submit ? 1 : 0) - (a.repair || a.submit ? 1 : 0))[0]; return due ? await look(due) : null; } finally { busy = false; } },
     // the first round of a new node goes quicker: a place every half minute until each has been seen once
     start() { if (timer) return; const next = () => { timer = setTimeout(async () => { await api.turn().catch((e) => h.log?.('mare_echo', e?.message)); if (timer) next(); }, (round().some((p) => !S?.places[p.id]) ? ECHO.firstS : ECHO.everyS) * 1000); timer.unref?.(); }; next(); }, stop() { clearTimeout(timer); timer = null; },
     async view() { await state(); const c = ctx(), places = round().map((p) => { const s = S.places[p.id] || { state: 'not looked yet' }; return { id: p.id, name: p.name, group: GROUPS[p.group], url: p.url(c), what: p.says, state: s.state, detail: s.detail, looked: s.at, since: s.since, keeps_itself_up: p.fix, ...(s.needs ? { needs: s.needs } : {}), ...(s.repaired ? { repaired: s.repaired, repair: s.repair } : {}), ...(s.by_need !== undefined ? { found_for_needs: s.by_need } : {}), ...(p.found_by_itself ? { found_by_itself: true } : {}) }; }), count = (x) => places.filter((p) => p.state === x).length;

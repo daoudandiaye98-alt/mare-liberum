@@ -70,7 +70,7 @@ import { createArk } from './ark.mjs';
 import { BENCH, runBench } from './sonarbench.mjs';
 import { WAYS, apiCatalog, apisJson, createWays, interfacesFor, waysAnswer, waysPaths } from './ways.mjs';
 import { createFollowers, followAnswer, reportOf } from './follower.mjs';
-import { ECHO, createEcho, reachDoc, reachFunnel, reachPage, sourceOf, surfaceOf } from './echo.mjs';
+import { CLAIM402, ECHO, createEcho, reachDoc, reachFunnel, reachPage, sourceOf, surfaceOf } from './echo.mjs';
 import { WEB, WEB_TOOLS, webAsk, webAnswer, webMcp, webStatus, createPace, webConfig } from './webdoor.mjs';
 import { pearlPage } from './pearl-ui.mjs';
 import { embeddingStore } from './kraftwerk.mjs';
@@ -153,7 +153,7 @@ import { areasPage, areasJson, marketPage, thinkingPage, SAVE, TOKEN_PRICE } fro
 import { openOf, openPage, savingsPage, visitsCsv, savingsCsv, clientFamily, checkerName, checkerTool, OPEN, RELEASES } from './open.mjs';
 import { weekDoc, weekDays } from './week.mjs';
 import { proofPage, proofJson, loadBench, benchFile, proofLive, proofTide } from './proof.mjs';
-import { attentionOf, ctaTarget, providerHost, CTA } from './attention.mjs';
+import { attentionOf, ctaTarget, swarmTarget, linkIdOf, providerHost, CTA } from './attention.mjs';
 import { attentionLine, attentionData, attentionJson, attentionPage, claimJson, claimPage, pricingJson, pricingPage, licenseXml } from './attention-ui.mjs';
 import { siteProviderHtml, siteOwnerCheck } from './offers.mjs';
 import { connectAnswer } from './connect.mjs';
@@ -3245,7 +3245,7 @@ async function shopDoor({ req, url, path, base, db, cfg, payCfg, ledger, hdr, ti
       const k = await store.open({ net: `link:${netH}`, agent: 'payment link', probe: 0 }).catch(() => null);
       if (k && !k.refuse && k.key) { opened = k.key; sv = sessionOf(new Headers({ 'x-sea-session': k.key })); keyed = true; kd = await store.peek(sv.h); }
     }
-    const c = checkoutOf(base, { k: kd?.id || null, src: 'link', cents: Math.round(s.price_usdc * 100) }), url = ctaTarget(linkOf(s.id), c.token);
+    const c = checkoutOf(base, { k: kd?.id || null, src: 'link', cents: Math.round(s.price_usdc * 100) }), url = a.offer === 'agents' && s.id === MICRO.sku ? swarmTarget(c.token) : ctaTarget(linkOf(s.id), c.token);
     // (since 3.144, "Kasse ohne Wallet", block 1) resume: the call the price stood in (a door of this sea), kept on the order and named
     // by its receipt, so the purchase finishes the very call that showed the price
     const resume = resumeOf(a.resume, base);
@@ -4351,6 +4351,7 @@ async function handleOne(req, db, cfg = {}) {
     if ((path === '/.well-known/apis.json' || path === '/apis.json') && (req.method === 'GET' || req.method === 'HEAD')) return json(apisJson(base, RELEASES[0]?.[1]?.slice(0, 10)), 200, { 'cache-control': 'public, max-age=3600', ...CORS });
     if (path === '/.well-known/api-catalog' && (req.method === 'GET' || req.method === 'HEAD')) return new Response(JSON.stringify(apiCatalog(base)), { headers: { 'content-type': 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"', 'cache-control': 'public, max-age=3600', ...CORS } });
     // (since 3.243) the keys that may sign for this domain at the official MCP registry: those of the house, and the one this node made for itself
+    if (path === CLAIM402.file) return cfg.claim402?.hash ? new Response(cfg.claim402.hash, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...CORS } }) : json({ error: { code: 'NOT_FOUND', message: 'this node has no claim there' } }, 404, CORS);
     if (path === '/.well-known/mcp-registry-auth') { const lines = [...(cfg.registryLines || []), ...(cfg.registryKey ? [cfg.registryKey.line] : [])]; return lines.length ? new Response(`${lines.join('\n')}\n`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', ...CORS } }) : json({ error: { code: 'NOT_FOUND', message: 'this node signs for nothing at the registry' } }, 404, CORS); }
     if (path === SONAR.door) {
       if (req.method === 'GET' && /text\/html/.test(req.headers.get('accept') || '') && !/text\/event-stream/.test(req.headers.get('accept') || '')) return new Response(null, { status: 303, headers: { location: `${base}${SONAR.page}`, allow: 'POST, OPTIONS', 'cache-control': 'public, max-age=3600', vary: 'accept', ...CORS } });
@@ -6294,12 +6295,12 @@ async function handleOne(req, db, cfg = {}) {
       recheck: async (sv) => {
         const t = Date.now(), kc = cfg.checkout || {}, env = globalThis.process?.env || {}; if (env.MARE_CHECKOUT === 'off' || t - (ASKED_TILL.get(sv.id) || 0) < 10_000) return false; ASKED_TILL.delete(sv.id); ASKED_TILL.set(sv.id, t); if (ASKED_TILL.size > 5000) ASKED_TILL.delete(ASKED_TILL.keys().next().value);
         for (const o of (await openPacks(db, cfg, sv)).slice(0, 3)) {
-          let ref = null; try { ref = new URL(o.pay_url).searchParams.get('client_reference_id'); } catch {} const r = await checkoutFind({ link: CARD_PACKS.find((p) => p.sku === o.sku)?.linkId, ref, since: Math.floor(Date.parse(o.at) / 1000) - 60 }, { url: kc.url ?? env.MARE_DB_URL, anon: kc.anon ?? env.MARE_DB_KEY, secret: kc.secret ?? env.MARE_DB_SECRET, fetchFn: kc.fetch || fetch });
+          let ref = null; try { ref = new URL(o.pay_url).searchParams.get('client_reference_id'); } catch {} const r = await checkoutFind({ link: linkIdOf(o.pay_url, o.sku), ref, since: Math.floor(Date.parse(o.at) / 1000) - 60 }, { url: kc.url ?? env.MARE_DB_URL, anon: kc.anon ?? env.MARE_DB_KEY, secret: kc.secret ?? env.MARE_DB_SECRET, fetchFn: kc.fetch || fetch });
           if (r.ok) { const b = await handle(new Request(`${base}/seat/confirm?session=${encodeURIComponent(r.s.id)}`, { headers: { accept: 'application/json', 'user-agent': 'MareLiberum-self/1.0 (till)', 'x-forwarded-for': '127.0.0.1' } }), db, cfg); if (b.status === 200) return true; }
         }
         return false;
       },
-      order: async (key, from = 'customers') => { const h = new Headers(req.headers); for (const k of ['content-length', 'x-sea-session', 'authorization', 'payment-signature', 'x-payment']) h.delete(k); h.set('content-type', 'application/json'); if (key) h.set('authorization', `Bearer ${key}`); const at = `${base}${SHOP.door}?via=${from}`, r = await shopDoor({ req: new Request(at, { method: 'POST', headers: h, body: JSON.stringify({ sku: MICRO.sku, method: 'link', ...(from === 'swarm' ? { advance: false } : {}) }) }), url: new URL(at), path: SHOP.door, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind, at: from } }); return { status: r.status, doc: await r.json().catch(() => null) }; },
+      order: async (key, from = 'customers') => { const h = new Headers(req.headers); for (const k of ['content-length', 'x-sea-session', 'authorization', 'payment-signature', 'x-payment']) h.delete(k); h.set('content-type', 'application/json'); if (key) h.set('authorization', `Bearer ${key}`); const at = `${base}${SHOP.door}?via=${from}`, r = await shopDoor({ req: new Request(at, { method: 'POST', headers: h, body: JSON.stringify({ sku: MICRO.sku, method: 'link', ...(from === 'swarm' ? { advance: false, offer: 'agents' } : {}) }) }), url: new URL(at), path: SHOP.door, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind, at: from } }); return { status: r.status, doc: await r.json().catch(() => null) }; },
       tooFast: () => (tillBusy() ? json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) : null), hands: () => handsOf(db, cfg, base, workNet(ip)), pace: (net) => handPace(net), oldDoors: () => oldShelf(base),
       firstLook: async (o) => { const c = await inTime(sea.check(new URL(o.target).hostname, { ...home(), paidCheck: true }), 7000); return c && typeof c.score === 'number' ? { how_agents_see_the_site: `${c.score} of 100`, grade: c.grade, to_fix_first: (c.fixes || []).slice(0, 3), all_of_it: `${base}/check/${c.host}` } : null; } };
     { const r = await smallRoutes(smallX); if (r) return r; }
