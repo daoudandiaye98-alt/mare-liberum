@@ -153,7 +153,7 @@ await finish('panel-proof.mjs', [
   ['a draft that could not be read is taken for an empty one', 'node/panel.mjs', "if (t == null) fail('INVALID_ARGUMENT', 'this draft could not be read in time", "if (false) fail('INVALID_ARGUMENT', 'this draft could not be read in time"],
   ['an answer without its words on the page counts', 'node/panel.mjs', "found = v.found === 'yes' && (one || two) ? 'yes'", "found = v.found === 'yes' ? 'yes'"],
   ['the model keeps the count of what is gone', 'node/panel.mjs', "return o?.found === 'yes' && o.words && stands(o.words, page.bare) ?", "return o?.found === 'yes' ?"],
-  ['the same page is charged twice', 'node/panel.mjs', 'if (back && back.last?.hash === page.hash) fail(', 'if (false) fail('],
+  ['the same page is charged twice', 'node/panel.mjs', 'if (back && back.last?.hash === page.hash && (!rival || back.last.against?.hash === rival.hash)) fail(', 'if (false) fail('],
   ['new people come for the second look', 'node/panel.mjs', 'people = back ? back.people : await peopleFor(', 'people = await peopleFor('],
   ['a promise nobody made goes out as it is', 'node/panel.mjs', 'if (hit / w.length >= 0.75 &&', 'if (true ||'],
   ['both halves see the same order', 'node/panel.mjs', 'half([...straight].reverse(), ten.filter((_, i) => i % 2))', 'half(straight, ten.filter((_, i) => i % 2))'],

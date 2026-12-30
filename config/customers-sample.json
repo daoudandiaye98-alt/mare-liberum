@@ -1,7 +1,42 @@
 {
   "what": "What ten simulated customers said of our own page /customers while it was written: shown there as an example once there are at least two rounds. Read by node/paneldoor.mjs",
   "at": "2026-12-29",
-  "rounds": [],
-  "people": [],
-  "change": ""
+  "rounds": [
+    {
+      "found": 4
+    },
+    {
+      "found": 8
+    },
+    {
+      "found": 10
+    }
+  ],
+  "people": [
+    {
+      "n": 8,
+      "who": "Henrik, 52, furniture shop owner in Oslo, cautious about spending",
+      "has_to_know": "What if the results are useless — can I get a refund?",
+      "found": "yes",
+      "thinks": "If the results are useless I get the next look for free, and a page that hasn't changed or can't be read costs nothing at all — that is enough protection for me.",
+      "words_on_the_page": "Then the next look is free."
+    },
+    {
+      "n": 9,
+      "who": "Amara, 34, indie web developer in Lagos, serving international clients",
+      "has_to_know": "Does this work for sites in languages other than English?",
+      "found": "partly",
+      "thinks": "It says they tried English and German, but I need to know whether it truly works for any language my international clients might use — the page says 'any common language' but only confirms testing for two.",
+      "words_on_the_page": "we tried it with English and German ones"
+    },
+    {
+      "n": 3,
+      "who": "Priya, 36, marketing lead in Mumbai, burned by a vague audit service last year",
+      "has_to_know": "Can I see a real example of what the ten customers actually said?",
+      "found": "no",
+      "thinks": "I still need to see a real example of what the ten customers actually said — the page describes the process but shows no sample report."
+    }
+  ],
+  "change": "Priya looked for a real example of what the ten customers said, but the page only describes the process and shows no sample report.",
+  "done": "That is why this example stands here now, and why the languages we tried are named further down."
 }

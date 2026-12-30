@@ -1,3 +1,7 @@
+# 1.1
+
+- `compareWith`: a page of somebody else before the same ten, at the same price. Who finds more where, and what that page answers and yours does not.
+
 # 1.0
 
 - Ten simulated customers for each page or draft, one report each.

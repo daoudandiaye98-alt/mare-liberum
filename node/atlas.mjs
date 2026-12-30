@@ -145,7 +145,7 @@ export async function profileSite(input, { rank, fetch: get = grab, dns = public
   const usFor = (path) => { if (!robotsOk) return !wall; for (const t of ATLAS_TOKENS) if (groups.some((g) => g.agents.includes(t))) return robotsAllows(groups, t, path).allowed; return robotsAllows(groups, 'mareliberum-atlas', path).allowed; };
   p.rb = robotsOk ? 'ok' : robotsNone ? 'none' : 'wall';
   if (!wall) { const bl = AGENTS.filter((a) => !robotsAllows(groups, a.name).allowed).map((a) => a.name); if (bl.length) p.bl = bl; }
-  if (robotsOk) { const sm = [...robots.body.matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map((x) => x[1]).filter((u) => /^https?:\/\//i.test(u)).slice(0, 3); if (sm.length) p.sm = sm; }
+  if (robotsOk) { const sm = [...robots.body.matchAll(/^[ \t]*sitemap[ \t]*:[ \t]*(\S+)/gim)].map((x) => x[1]).filter((u) => /^https?:\/\//i.test(u)).slice(0, 3); if (sm.length) p.sm = sm; }
   if (wall) { p.s = robots.status || 0; return finish(p); }
   if (!usFor('/')) { p.us = 0; return p; }
   const [home, llms, card] = await Promise.all([

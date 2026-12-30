@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto';
 import { EOL_ALIASES } from './everyday.mjs';
 import { STEADY } from './steady.mjs';
-import { LIMITSOURCES } from './limits.mjs';
+import { LIMITSOURCES, LINECUT } from './limits.mjs';
 import { MODELSOURCE } from './models.mjs';
 import { STANDINSOURCE, REPOSOURCE } from './standins.mjs';
 const MANY = new Set(Object.values(EOL_ALIASES));
@@ -47,7 +47,7 @@ const sizeOf = (d) => (Array.isArray(d) ? d.length : Object.keys(d || {}).length
 
 // read them all, one after the other. was: the book as it stands → the new one; nothing is thrown, what failed stands in failed
 export async function readKnown({ fetchFn = fetch, now = Date.now, was = null, only = null, ua = 'MareLiberum-session/1.0 (+https://mareliberum.dev)', gapMs = KREAD.gapMs } = {}) {
-  const year = new Date(now()).getUTCFullYear(), out = { format: 'known-tables/1', at: new Date(now()).toISOString(), full: only ? was?.full || was?.at || null : new Date(now()).toISOString(), sources: { ...(was?.sources || {}) }, tables: { ...(was?.tables || {}) }, ...(was?.lost ? { lost: was.lost } : {}) }, failed = [];
+  const year = new Date(now()).getUTCFullYear(), out = { format: 'known-tables/1', at: new Date(now()).toISOString(), full: only ? was?.full || was?.at || null : new Date(now()).toISOString(), sources: { ...(was?.sources || {}) }, tables: { ...(was?.tables || {}) }, ...(was?.lost ? { lost: was.lost } : {}), linecut: !only || only('limits:') ? LINECUT : was?.linecut || 1 }, failed = [];
   for (const [name, s] of Object.entries(sources(year))) {
     if (only && !only(name)) continue;
     try {

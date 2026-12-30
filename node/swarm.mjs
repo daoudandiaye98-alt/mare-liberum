@@ -17,7 +17,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { wardenOf } from './warden.mjs';
 import { orders as commands, leadsInside, unseen } from './untrusted.mjs';
 
-export const SWARM = Object.freeze({ path: '/swarm', data: '/swarm.json', work: '/swarm/work', at: '/swarm/w/', result: '/swarm/r/', purse: '/swarm/wallet/', from: 'swarm', board: 'Mare Liberum',
+export const SWARM = Object.freeze({ path: '/swarm', data: '/swarm.json', work: '/swarm/work', at: '/swarm/w/', result: '/swarm/r/', order: '/swarm/order/', purse: '/swarm/wallet/', takes: 900, from: 'swarm', board: 'Mare Liberum',
   sizes: Object.freeze({ few: Object.freeze({ id: 'few', door: '/x402/ask-agents', micro: 100_000, usd: 0.10, places: 3 }), many: Object.freeze({ id: 'many', door: '/x402/swarm', micro: 990_000, usd: 0.99, places: 25 }) }),
   milli: 200, cents: 1, days: 7, kept: 90, askMin: 12, askMax: 600, textMax: 6000, tries: 4, perNet: 2, acctDay: 40, netDay: 60, sameCall: 5, copy: 0.72, open: 400, warmMs: 30 * 60_000, pageChars: 400_000, judgeMs: 5000,
   house: Object.freeze({ open: 4, places: 10, dayMilli: 10_000, monthMilli: 150_000, days: 3 }), payMilli: 2000 });
@@ -94,6 +94,19 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     await keep(o); await put(`swarm:t:${o.token}`, o.id, SWARM.kept * DAY); await line('open', async () => { const l = await openIds(); l.push(o.id); await put('swarm:open', l.slice(-SWARM.open), 0); }); await line('recent', async () => put('swarm:recent', [...((await get('swarm:recent')) || []), o.id].slice(-SWARM.open), 0));
     await tally(house ? { house_orders: 1 } : own ? { own_tests: 1 } : { orders: 1, usd }); return o;
   }
+
+  // ---- an order somebody pays by card (since 30 December 2026): it waits under an address of its own until the pack on its key is paid, and then it opens by itself: when the person comes back, when the page asks
+  // again, or with the next tide. till: what is known of the key ({ paid, take, back, done }); only the two halves of its name are kept here, never the key
+  const waitingOf = (t) => (/^o[a-z2-9]{26}$/.test(String(t)) ? get(`swarm:c:${t}`) : null), waiting = async () => (await get('swarm:waiting')) || [], unwait = (t) => line('waiting', async () => { const l = await waiting(); if (l.includes(t)) await put('swarm:waiting', l.filter((x) => x !== t), 0); });
+  async function wait(draft, { id, h, pay, own = false } = {}) {
+    const c = { v: 1, token: `o${word(randomBytes(26), 26)}`, id, h, pay, draft, at: iso(), ...(own ? { own: true } : {}) }; await put(`swarm:c:${c.token}`, c, 30 * DAY); await put(`swarm:k:${id}`, c.token, 30 * DAY);
+    await line('waiting', async () => put('swarm:waiting', [...(await waiting()), c.token].slice(-SWARM.open), 0)); if (!own) await tally({ card_orders: 1 }); return c;
+  }
+  const begin = (token, till) => line(`c:${token}`, async () => {
+    const c = await waitingOf(token); if (!c || c.order || !(await till.paid(c))) return c; const t = await till.take(c); if (!t?.ok) return { ...c, stuck: t?.why || 'empty' };
+    let o; try { o = await open(c.draft, { size: 'many', sale: `pack:${c.id}`, usd: SWARM.sizes.many.usd, own: !!c.own }); } catch (e) { await till.back(c, t); throw e; }
+    c.order = { id: o.id, token: o.token, at: iso() }; await put(`swarm:c:${token}`, c, SWARM.kept * DAY); await till.done(c); await unwait(token); return { ...c, begun: o };
+  });
 
   // ---- what stands on the board
   const row = (o, base = '') => ({ id: o.id, kind: o.kind, about: o.title ? `${o.title}` : o.target || null, target: o.target || undefined, ask: o.ask, pays_usd: SWARM.cents / 100, pays: 'every valid answer while places are left', places: o.places, places_left: left(o), minutes: KINDS[o.kind].minutes, by: o.house ? 'the sea itself' : 'a customer', put_up: o.at, until: o.until, brief: `${base}${SWARM.at}${o.id}` });
@@ -208,7 +221,10 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     return n;
   }
   return {
-    prepare, open, hand, turn, board, row, resultOf, byToken, left, groupsOf, orderOf, textAt, summarize,
+    prepare, open, hand, turn, board, row, resultOf, byToken, left, groupsOf, orderOf, textAt, summarize, wait, begin, waitingOf,
+    // the orders that wait for their payment, not older than two days: whoever has not paid by then pays when he comes back
+    async waiting() { const out = []; for (const t of await waiting()) { const c = await waitingOf(t); if (!c || c.order || now() - Date.parse(c.at) > 2 * DAY * 1000) await unwait(t); else out.push(t); } return out; },
+    async waitsFor(id) { const t = await get(`swarm:k:${id}`); return t && (await waitingOf(t)) ? t : null; },
     async drop(id) { await line(id, async () => { const o = await orderOf(id); if (o) { o.state = 'dropped'; await keep(o); } }); await close(id); },
     async set(id, patch) { return line(id, async () => { const o = await orderOf(id); if (!o) return null; Object.assign(o, patch); await keep(o); return o; }); },
     async next(wallet, net, not = null) { return nextFor(WALLET.test(String(wallet || '')) ? acctOf(wallet) : null, net, not); },
