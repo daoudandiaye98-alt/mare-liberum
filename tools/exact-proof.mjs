@@ -187,7 +187,9 @@ await proof('(3.250) how far two places are apart in a straight line: from both 
   for (const q of ['how far is it from Köln to Dakar?', 'Wie weit ist Hamburg von Berlin entfernt?', 'Entfernung von Köln nach Dakar', 'Luftlinie Berlin Hamburg', 'how many km from Lisbon to Porto', 'What is the distance from New York to Los Angeles?']) assert.equal(ask(q)?.id, 'place.distance', q);
   for (const q of ['driving distance between Berlin and Paris', 'distance between Berlin and Paris by car', 'how far is the moon from earth', 'how long does it take from Berlin to Paris', 'distance from my home to Berlin', 'distance between two points', 'edit distance between strings and lists', 'distance between Trinidad and Tobago and Barbados', 'How far did he run']) assert.notEqual(ask(q)?.id, 'place.distance', q);
 });
+await proof('(30 December 2026) a mountain keeps its whole name: Mount Rainier is no Rainier of fifteen metres', () => { for (const [q, n] of [['How tall is Mount Rainier?', 'Mount Rainier'], ['how high is Mount Everest', 'Mount Everest'], ['How high is Ben Nevis?', 'Ben Nevis']]) { const x = ask(q); assert.equal(x?.id, 'place.height', q); assert.ok(x.ways.some((w) => decodeURIComponent(w.url).toLowerCase().includes(`"${n.toLowerCase()}"@en`) || decodeURIComponent(w.url).includes(n)), decodeURIComponent(x.ways[0].url).slice(0, 400)); } });
 await finish('exact-proof.mjs', [
+  ['Mount Rainier is fifteen metres high', 'node/exact.mjs', '`^how (?:high|tall) is ${N}$`', '`^how (?:high|tall) is (?:mount )?${N}$`'],
   ['a name both registries have is guessed', 'node/exact.mjs', 'by.has(n.toLowerCase()) ? null : id', 'id'],
   ['a road is measured through the air', 'node/exact.mjs', 'if (ROAD.test(g)) return null; const m = FAR', 'const m = FAR'],
   ['the first of several winners', 'node/exact.mjs', 'if (t.year && many.length !== 1) return null;', ''],
