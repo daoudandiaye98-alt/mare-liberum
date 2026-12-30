@@ -84,7 +84,7 @@ await proof('what came back: how many, how fast, what several found, every answe
 
 await finish('swarmcard-proof.mjs', [
   ['the pictures stay in the repository', 'tools/lay.mjs', "cpSync('site/og', 'public/og', { recursive: true });", ''],
-  ['no form stands at the front', 'node/swarmdoor.mjs', "${card ? orderForm(asked) : ''}", ''],
+  ['no form stands at the front', 'node/swarmdoor.mjs', "${card ? orderForm(asked, free) : ''}", ''],
   ['what is wrong with an order is said after the payment', 'node/smallroutes.mjs', 'try { draft = await S.prepare(a); } catch (e) { if (!e?.status) throw e; return no(e); }', "draft = { kind: 'page', target: a.target, ask: a.ask || 'Look at it as a newcomer', title: 'x' };"],
   ['an order opens before it is paid', 'node/swarm.mjs', 'if (!c || c.order || !(await till.paid(c))) return c;', 'if (!c || c.order) return c;'],
   ['an order opens again with every look', 'node/swarm.mjs', 'if (!c || c.order || !(await till.paid(c))) return c;', 'if (!c || !(await till.paid(c))) return c;'],
@@ -97,6 +97,6 @@ await finish('swarmcard-proof.mjs', [
   ['a gift is counted as a look somebody asked for', 'node/smallroutes.mjs', "{ paid: true, usd: 0, via: 'swarm', own: true }", "{ paid: true, usd: 0, via: 'swarm' }"],
   ['an answer is cut in the middle', 'node/swarmdoor.mjs', "main = finding || value || answer || '';", "main = String(finding || value || answer || '').slice(0, 140);"],
   ['the result of a customer may be found by everybody', 'node/swarmdoor.mjs', "null, '/og/swarm.png', { robots: d.by ? undefined : 'noindex, nofollow' });", "null, '/og/swarm.png', {});"],
-  ['whoever wants a second look types it all again', 'node/swarmdoor.mjs', 'orderForm(d.by ? {} : { target: d.target, ask: d.ask })', 'orderForm()'],
+  ['whoever wants a second look types it all again', 'node/swarmdoor.mjs', 'orderForm(d.by ? {} : { target: d.target, ask: d.ask }, ', 'orderForm({}, '],
   ['the real order at the front is gone', 'node/swarmdoor.mjs', '\n${exampleHtml(example)}\n', '\n'],
 ]);

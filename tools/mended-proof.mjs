@@ -1,0 +1,58 @@
+// Mare Liberum · proof of what was mended after agents of strangers had read seven of our own pages for one cent an answer (29 and 30 December 2026, mareliberum.dev/swarm/results), since 30 December 2026
+//   amounts   a list in a standard is read as it arrives, without its empty lines, and of a long paragraph the sentence that names the amount opens the line (node/sonarjudge.mjs)
+//   labels    two labels that a page lays side by side by its style alone are two words; a word cut in two for its looks stays one, code stays as it is (node/lean.mjs)
+//   missing   what goes back for an answer that did not come says the same on the page, in the data, beside the payment and in the terms of both languages (node/swarmdoor.mjs, node/legal.mjs)
+// Negative controls at the end. No network. node tools/mended-proof.mjs [--no-controls]
+import assert from 'node:assert/strict';
+import { proof, say, finish, noNetwork, nodeOf } from './omega-kit.mjs';
+noNetwork(() => null);
+const { judge } = await import('../node/sonarjudge.mjs'), { rfcText } = await import('../node/rfcdoor.mjs'), { leanMarkdown } = await import('../node/lean.mjs'), base = 'https://mare.test';
+// what the reader of a source makes of an answer before it is judged (node/sonaropen.mjs)
+const flat = (t) => t.replace(/<[^>]{1,300}>/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+const door = (title, text) => rfcText({ found: true, rfc: 7001, title: 'The Boat Protocol', section: '6.1', heading: title, text, source: 'https://www.rfc-editor.org/rfc/rfc7001.html#section-6.1', date: 'June 2022', also: ['6.2 Oars'] }, base);
+const LIST = door('Limits', 'Practical harbours have limits on the number and\nsize of boats that they can hold.  Harbours SHOULD\nprovide each of the following minimum capabilities:\n\no  At least 4096 barrels per boat (as measured by the sum of\n   its decks).\n\no  At least 50 boats per quay.\n\nBoats SHOULD be as small as possible.');
+const LONG = door('Names', `The names of boats must follow the rules for harbours.  They must start with a letter, end with a letter or digit, and have as interior characters only letters, digits, and hyphen, which is what the painters asked for at the time.  There are also some restrictions on the length.  Names must be 63 characters or less.`);
+const asked = (q, t) => judge('any', q, t, { endpoint: `${base}/rfc/7001?q=x` });
+
+say('amounts');
+await proof('a list without its empty lines: the point that names the amount is the answer, with the sentence that opens the list, and no more', () => {
+  for (const t of [LIST, flat(LIST)]) { const a = asked('How many barrels per boat must a harbour hold at minimum?', t), b = asked('At least how many boats per quay?', t); assert.equal(a.stage, 'verified'); assert.match(a.line, /^Limits: Harbours SHOULD provide each of the following minimum capabilities: At least 4096 barrels per boat \(as measured by the sum of its decks\)\.$/); assert.match(b.line, /minimum capabilities: At least 50 boats per quay\.$/); }
+});
+await proof('of a long paragraph the sentence that names the amount opens the line; who asks for no amount is told the paragraph from its start', () => {
+  for (const t of [LONG, flat(LONG)]) { assert.equal(asked('What is the maximum length of the name of a boat?', t).line, 'Names: Names must be 63 characters or less.'); assert.match(asked('Which letters may the names of boats start with?', t).line, /^Names: The names of boats must follow the rules/); }
+});
+
+say('labels');
+const md = (b) => leanMarkdown(`<html><body><main><h1>Title of the page</h1><p>${'A sentence that is long enough to be the main part of this page. '.repeat(6)}</p>${b}</main></body></html>`, 'https://a.example/p').md.split('\n').slice(4).join('\n');
+await proof('labels side by side are two words, in a line, in a link and in a heading', () => {
+  assert.equal(md('<p><span>1,000 m</span><span>Midnight zone</span></p>'), '1,000 m Midnight zone'); assert.equal(md('<p><a href="/x"><span>Find</span><b>The current</b><span>A sea moves.</span></a></p>'), '[Find The current A sea moves.](/x)');
+  assert.equal(md('<p><span>Size</span><b>145,214 bytes</b><span>Players</span><b>One</b></p>'), 'Size 145,214 bytes Players One'); assert.equal(md('<h2><span>Mare</span><span>Liberum</span></h2>'), '## Mare Liberum'); assert.equal(md('<p><b>Note:</b><span>read this</span></p>'), 'Note: read this');
+});
+await proof('a word cut in two for its looks stays one, and so do a price, a formula, a figure and code', () => {
+  for (const [h, w] of [['<p><span>H</span><span>e</span><span>llo</span> there</p>', 'Hello there'], ['<p>H<sub>2</sub>O and <span>CO</span><sub>2</sub></p>', 'H2O and CO2'], ['<p><span>€</span><span>119</span><span>,00</span></p>', '€119,00'], ['<p>Java<mark>Script</mark></p>', 'JavaScript'], ['<p><span>12</span><span>34</span></p>', '1234'], ['<p><span>www.</span><span>example.com</span></p>', 'www.example.com'], ['<p><span>foo </span><span>bar</span></p>', 'foo bar'], ['<pre><code><span>const</span><span>x</span></code></pre>', '```\nconstx\n```']]) assert.equal(md(h), w, h);
+});
+
+const { ask } = await nodeOf({}), page = async (p) => (await ask(p, { accept: 'text/html' })).x, text = (h) => h.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+say('missing');
+await proof('four cents for every answer that is missing: the page, the data and the terms of both languages say the same, and when an order is done', async () => {
+  const h = text(await page('/swarm')), j = (await ask('/swarm.json')).j, en = text(await page('/terms')), de = text(await page('/de/agb')), list = text(await page('/de/preise'));
+  assert.match(h, /For every one of the 25 answers that is missing then you get 4 cents back/); assert.match(h, /And if fewer come\?/); assert.match(h, /closes after 7 days at the latest/); assert.ok(!/after half an hour/.test(h)); assert.match(j.order.if_answers_are_missing, /4 cents go back, and the whole price if fewer than ten came/); assert.match(j.order.then, /state says complete, after 7 days at the latest/);
+  assert.match(en, /4 cents for each missing one/); assert.match(de, /für jede fehlende 4 Cent zurück/); assert.match(list, /4 Cent zurück für jede von 25 fehlende Antwort/);
+});
+
+await proof('how many different agents there are stands beside the number of answers: a wallet counts once, a refused answer not at all', async () => {
+  process.env.MARE_SWARM_HOUSE = 'off'; const W = await import('../node/swarm.mjs'), { memoryKv } = await import('../node/flow.mjs'), kv = memoryKv(), s = W.createSwarm({ kv, read: async () => ({ text: 'x', title: 'x' }), look: async () => null, pay: async () => {} }), at = new Date().toISOString(), e = (n, acct, ok = true) => ({ n, ok, acct, net: `n${n}`, at, v: { quote: 'x', finding: `A finding of its own, number ${n}, that is long enough.`, change: 'Say it.' } });
+  assert.equal(await s.hands(), 0); for (const [target, entries] of [['https://mare.test/a', [e(1, 'a1'), e(2, 'a2'), e(3, 'a9', false)]], ['https://mare.test/b', [e(1, 'a1'), e(2, 'a3')]]]) { const o = await s.open({ kind: 'page', ask: 'Is the price clear to you?', target, title: 'T', lang: 'en' }, { size: 'many', places: 10, house: true, usd: 0, sale: 'x' }); await s.set(o.id, { entries }); }
+  assert.equal(await s.hands(), 3); await kv.set(`swarm:day:${at.slice(0, 10)}`, { entries: 5, counted: 4, refused: 1 }); const N = await nodeOf({ cfg: { kv } }), j = (await N.ask('/swarm.json')).j, h = text((await N.ask('/swarm', { accept: 'text/html' })).x); assert.equal(j.counted.different_agents, 3); assert.match(h, /4 answers of 3 different agents have counted here so far, 1 was refused/);
+});
+
+await finish('mended-proof.mjs', [
+  ['a list needs its empty lines', 'node/sonarjudge.mjs', 'm[4].split(PARAGRAPH)', 'm[4].split(/\\n\\s*\\n/)'],
+  ['the amount stands behind the cut', 'node/sonarjudge.mjs', 'best = sums.length && chosen.length > JUDGE.line && lines.length > 1 ?', 'best = false ?'],
+  ['two labels are one word', 'node/lean.mjs', "(label && beside === at - 1 && twoWords(said, x) ? ' ' : '') + x", 'x'],
+  ['every label is a word of its own', 'node/lean.mjs', 'a.trim().length > 1 && b.trim().length > 1 && ', ''],
+  ['a figure beside its figures is two', 'node/lean.mjs', ' && !(/\\d$/.test(a) && /^\\d/.test(b))', ''],
+  ['the page forgets the missing answers', 'node/swarmdoor.mjs', 'that is missing then you get ${BACK} back.', 'that is missing then you get nothing back.'],
+  ['a wallet counts as often as it answers', 'node/swarm.mjs', 'if (e.ok && e.acct) s.add(e.acct); return s.size;', 'if (e.ok && e.acct) s.add(e); return s.size;'],
+  ['the terms say something else', 'node/legal.mjs', 'we pay back 4 cents for each missing one', 'we pay back nothing for a missing one'],
+]);
