@@ -35,7 +35,8 @@ const KITCHEN = /(?<!\p{L})(?:koch(?:t|en|zeit\p{L}*)|gekocht\p{L}*|gar(?:zeit\p
 // the dish and what is done with it: "how long", "Garzeit" and "im Ofen" stand on no page of a cookbook, and it wants every word
 const NODISH = /^(?:long|times?|cooking|minutes?|hours?|much|many|need|takes?|temperature|oven|lange|muss|müssen|soll|sollte|braucht|brauchen|\p{L}*zeit|dauert?|minuten|stunden|temperatur|grad|ofen|backofen|temps|combien|cuánto|tiempo|quanto|tempo|hoelang|lang|jak|długo)$/u, inBook = (q) => { const w = q.words.split(' ').filter((x) => !NODISH.test(x)); return (w.length ? w : q.words.split(' ')).slice(0, 5).join(' '); };
 // a page about the very dish: half of the words of its title or more stand in the question
-const ofDish = (title, q) => { const w = title.split(/[/:]/).pop().toLowerCase().match(/\p{L}{3,}/gu) || [], g = q.q.toLowerCase().match(/\p{L}{3,}/gu) || []; return w.length > 0 && w.filter((x) => g.some((y) => y.slice(0, 4) === x.slice(0, 4))).length * 2 >= w.length; };
+// ("Hard Cooked Eggs" is the page of an egg somebody boils: the words for cooking do not count, and eggs are egg. An encyclopedia said 19 minutes on 30 December 2026)
+const ofDish = (title, q) => { const w = (title.split(/[/:]/).pop().toLowerCase().match(/\p{L}{3,}/gu) || []).filter((x) => !KITCHEN.test(x)), g = q.q.toLowerCase().match(/\p{L}{3,}/gu) || []; return w.length > 0 && w.filter((x) => g.some((y) => y.slice(0, 4) === x.slice(0, 4) || x.startsWith(y) || y.startsWith(x))).length * 2 >= w.length; };
 // topics: the shelves of the sea (node/doors.mjs) that call an engine; cats: the categories of SearXNG that call it; always: asked for every
 // question without a category. gap: at least so many ms between two calls from this node; day: at most so many calls a UTC day
 export const ENGINES = [
