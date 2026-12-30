@@ -196,6 +196,9 @@ export const CARD_PACKS = Object.freeze([
   ['micro_pack_1000', 'micro', 'plink_1UiWns4IVkazyZLzJwFFkFrS'],
   ...CREDITS.filter((c) => KASSE_LINKS[c.slot]).map((c) => [c.sku, c.cta, KASSE_LINKS[c.slot].linkId, c.slot]),
 ].map(([sku, cta, linkId, slot]) => Object.freeze({ sku, cta, linkId, ...(slot ? { slot } : {}) })));
+// (since 30 December 2026, Daouda Ndiaye) the same credit under the name of what was ordered: who orders 25 agents at /swarm reads that on the page of Stripe and on the invoice, and not "1,000 agent calls". The payment
+// books itself like the micro pack, and the order takes 900 of its Takte (node/swarm.mjs)
+export const SWARM_PACK = Object.freeze({ sku: 'micro_pack_1000', cta: 'agents', linkId: 'plink_1UsHyj4IVkazyZLzC5KgtNXc' });
 export const OLD_PACKS = Object.freeze([
   ['paths_500', 'paths500', 'plink_1UiWoD4IVkazyZLzWWc1XzlH'],
   ['paths_2000', 'paths2000', 'plink_1UiWoE4IVkazyZLzl91czW99'],
@@ -205,7 +208,7 @@ export const OLD_PACKS = Object.freeze([
 // (since 3.231) the pull contract by card (node/pullplan.mjs): its payment link stands with the others in node/seo.mjs OFFER, behind the
 // order door /c/pull; 99 USD once, account Oroboros
 export const PULL_PACK = Object.freeze({ sku: PLAN.sku, cta: 'pull', linkId: 'plink_1UnPkw4IVkazyZLzydTVVoIu' });
-const ALL_PACKS = [...CARD_PACKS, ...FLEET_PACKS, ...PROVIDER_PACKS, ...OLD_PACKS, PULL_PACK];
+const ALL_PACKS = [...CARD_PACKS, SWARM_PACK, ...FLEET_PACKS, ...PROVIDER_PACKS, ...OLD_PACKS, PULL_PACK];
 // (since 3.135, the order of 3 Dec, 12:16) "method":"link": one call, 201 with the order and the Stripe payment link itself, booked
 // by itself once paid (/seat/confirm). Only where the payment books itself and no order page stands before it (an offer in euro is for a
 // business and goes through its order page, so a fleet is bought with "method":"card")

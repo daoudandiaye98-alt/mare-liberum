@@ -19,7 +19,7 @@ import { siteOf, leftOut } from './atlas.mjs';
 import { registrable } from './areas.mjs';
 import { payUrl } from './offers.mjs';
 import { OFFER } from './seo.mjs';
-import { PULL_PACK, CARD_PACKS, skuOf } from './shop.mjs';
+import { PULL_PACK, CARD_PACKS, SWARM_PACK, skuOf } from './shop.mjs';
 import { kasseUrl } from './kasselinks.mjs';
 import { seatLine } from './pricing.mjs';
 import { countable } from './connect.mjs';
@@ -117,6 +117,9 @@ export function ctaTarget(id, ref) {
   let to = null; try { to = c.to(ref); } catch { to = null; }
   return safeTarget(to) ? to : null;
 }
+// (since 30 December 2026) where an order of 25 agents is paid, and which payment link an open order was sent to
+export const swarmTarget = (ref) => { const u = `${OFFER[SWARM_PACK.cta]}?client_reference_id=${ref}`; return /^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) && safeTarget(u) ? u : ctaTarget('micro', ref); };
+export const linkIdOf = (payUrl, sku) => (String(payUrl || '').startsWith(`${OFFER[SWARM_PACK.cta]}?`) ? SWARM_PACK.linkId : CARD_PACKS.find((p) => p.sku === sku)?.linkId);
 export const fromOf = (x) => (FROM.includes(String(x || '')) ? String(x) : 'other');
 
 // ------------------------------------------------------------------ the counter

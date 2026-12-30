@@ -63,7 +63,7 @@ import { createReceipts } from './node/receipt.mjs';
 import { SHOW } from './node/show.mjs';
 import { FIRST_SET } from './node/firstset.mjs';
 import { loadAttest } from './node/attest.mjs';
-import { ECHO, REGISTRY_ENTRIES, createEcho, createRegistryKey } from './node/echo.mjs';
+import { ECHO, REGISTRY_ENTRIES, createClaim, createEcho, createRegistryKey } from './node/echo.mjs';
 import { openNexus } from './node/nexus.mjs';
 import { createDeep, useDeep } from './node/deep.mjs';
 import { createMindLine, createPace } from './node/mindline.mjs';
@@ -243,8 +243,8 @@ try {
 try {
   ours.registryLines = readFileSync(join(root, 'config', 'mcp-registry-auth'), 'utf8').trim().split('\n');
   if (process.env.MARE_STATE && process.env.MARE_ECHO !== 'off' && base.startsWith('https://')) {
-    ours.registryKey = createRegistryKey(join(process.env.MARE_STATE, 'echo')); const host = new URL(base).hostname;
-    ours.echo = createEcho({ base, version: VERSION, kv, host, name: host.split('.').reverse().join('.'), repo: 'daoudandiaye98-alt/mare-liberum', skills: ['mare-liberum', 'mare-sonar', 'mare-web-search', 'find-the-best-route'], key: ours.registryKey, log, rest: () => immune.atRest('echo'),
+    ours.registryKey = createRegistryKey(join(process.env.MARE_STATE, 'echo')); ours.claim402 = createClaim(join(process.env.MARE_STATE, 'echo')); const host = new URL(base).hostname;
+    ours.echo = createEcho({ base, version: VERSION, kv, host, name: host.split('.').reverse().join('.'), repo: 'daoudandiaye98-alt/mare-liberum', skills: ['mare-liberum', 'mare-sonar', 'mare-web-search', 'find-the-best-route'], key: ours.registryKey, claim: ours.claim402, log, rest: () => immune.atRest('echo'),
       entries: () => REGISTRY_ENTRIES.map((f) => JSON.parse(readFileSync(join(root, f), 'utf8'))).filter((e) => e.name.startsWith(`${host.split('.').reverse().join('.')}/`)), inner: async (p) => { const r = await inner(p, ECHO.ua); return { status: r.status, text: await r.text() }; }, search: async (q) => JSON.parse(await (await inner(`/search?q=${encodeURIComponent(q)}&format=json`, ECHO.ua)).text()).results });
     ours.echo.start();
   }
