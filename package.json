@@ -326,7 +326,7 @@
     "proof:fulltext": "node tools/fulltext-proof.mjs",
     "proof:twin": "node tools/twin-proof.mjs",
     "proof:addedin": "node tools/addedin-proof.mjs",
-    "proof:memorytest": "node tools/memorytest-proof.mjs",
+    "proof:whatyear": "node tools/whatyear-proof.mjs",
     "proof:changed": "node tools/changed-proof.mjs",
     "proof:ourselves": "node tools/ourselves-proof.mjs",
     "proof:chainfacts": "node tools/chainfacts-proof.mjs",
