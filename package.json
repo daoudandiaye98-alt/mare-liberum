@@ -180,6 +180,7 @@
     "proof:operator": "node tools/operator-proof.mjs",
     "proof:credit": "node tools/credit-proof.mjs",
     "proof:mpp": "node tools/mpp-proof.mjs",
+    "proof:temposale": "node tools/temposale-proof.mjs",
     "proof:readpay": "node tools/readpay-proof.mjs",
     "proof:checkpay": "node tools/checkpay-proof.mjs",
     "proof:swarm": "node tools/swarm-proof.mjs",

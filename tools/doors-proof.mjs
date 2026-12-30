@@ -325,7 +325,8 @@ await proof('OpenAPI names the paid doors in the canonical shapes (price and pro
       for (const f of ['amount', 'currency', 'intent', 'method', 'description']) assert.equal(x[f], undefined, `no flat ${f} beside offers[]`);
       continue;
     }
-    assert.deepEqual(x.protocols, [{ x402: {} }, ...(Number(x.price.amount) >= 0.5 ? [{ mpp: { method: 'stripe', intent: 'charge', currency: 'USD' } }] : [])]); // from 50 cents on also by card or Link (node/cardsale.mjs)
+    const old = ['/route', '/reader/credit', '/x402/read', '/x402/read/batch', '/x402/check', '/x402/pack', '/x402/deal'].includes(p), coin = { method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' }; // (since 30 December 2026) every small door takes a dollar coin on Tempo as well (node/temposale.mjs, proof:temposale)
+    assert.deepEqual(x.protocols, [{ x402: {} }, ...(old ? [] : [{ mpp: coin }]), ...(Number(x.price.amount) >= 0.5 ? [{ mpp: { method: 'stripe', intent: 'charge', currency: 'USD' } }] : [])]); assert.deepEqual(x.offers, old ? undefined : [{ ...coin, amount: String(Math.round(Number(x.price.amount) * 1e6)) }]); // from 50 cents on also by card or Link (node/cardsale.mjs)
     const r = await call(m, p === '/route' ? '/route?q=find+usdc+price' : p); assert.equal(r.status, 402, `${m} ${p} without a payment`);
   }
   assert.equal(o.j.paths['/route'].post['x-payment-info'].price.amount, '0.01'); assert.equal(o.j.paths['/reader/credit'].post['x-payment-info'].price.amount, '0.05'); assert.equal(o.j.paths['/x402/read'].get['x-payment-info'].price.amount, '0.01');
