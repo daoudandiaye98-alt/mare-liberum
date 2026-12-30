@@ -191,6 +191,7 @@
     "proof:forclients": "node tools/forclients-proof.mjs",
     "proof:swarmcard": "node tools/swarmcard-proof.mjs",
     "proof:swarmfree": "node tools/swarmfree-proof.mjs",
+    "proof:swap": "node tools/swap-proof.mjs",
     "proof:lookedat": "node tools/lookedat-proof.mjs",
     "proof:mended": "node tools/mended-proof.mjs",
     "proof:sharecard": "node tools/sharecard-proof.mjs",
