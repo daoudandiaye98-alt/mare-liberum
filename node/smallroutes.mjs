@@ -15,6 +15,7 @@ import { standingPaths, standingRoutes } from './standingroutes.mjs';
 import { STANDING, orderable } from './standing.mjs';
 import { frontdeskPaths, frontdeskRoutes } from './frontdeskroutes.mjs';
 import { altPaths, altRoutes } from './altroutes.mjs';
+import { tablePaths, tableRoutes } from './tableroutes.mjs';
 import { LANGS } from './deskwords.mjs';
 import { FRONTDESK } from './deskterms.mjs';
 import { TRY, WIDE } from './wide.mjs';
@@ -28,7 +29,7 @@ export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOO
 const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, KUNDEN.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, PANEL.versus, WATCH.path, BUILDERS.path, CLIENTS.path, STUDY.path, STUDY.data, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
 const mine = (p) => p === CENTS.path || p === CENTS.data || p === SWARM.path || p === SWARM.data || p.startsWith(`${SWARM.path}/`) || panelled(p) || !!smallDoorOf(p);
 export async function smallRoutes(x) {
-  if (standingPaths(x.path)) return standingRoutes(x); if (frontdeskPaths(x.path)) return frontdeskRoutes(x); if (altPaths(x.path)) return altRoutes(x); const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
+  if (standingPaths(x.path)) return standingRoutes(x); if (frontdeskPaths(x.path)) return frontdeskRoutes(x); if (altPaths(x.path)) return altRoutes(x); if (tablePaths(x.path)) return tableRoutes(x); const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
   const get1 = req.method === 'GET' || req.method === 'HEAD', asPage = /text\/html/.test(accept), asText = !asPage && x.wantsMarkdown(accept), hdr = { vary: 'accept', ...CORS }, none = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, net = ctx.own ? null : x.workNet(ip);
   const out = (data, md, page1, h, status = 200) => (asPage || asText ? new Response(req.method === 'HEAD' ? null : asPage ? page1() : md(), { status, headers: { 'content-type': `${asPage ? 'text/html' : 'text/markdown'}; charset=utf-8`, ...hdr, ...h } }) : json(data, status, { ...hdr, ...h }));
   const wrong = (code, message, status = 400, more = {}) => json({ error: { code, message, ...more } }, status, { ...hdr, ...none }), only = (m) => json({ error: { code: 'METHOD_NOT_ALLOWED', message: m } }, 405, { allow: m, ...CORS });

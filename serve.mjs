@@ -201,7 +201,7 @@ if (process.env.MARE_STATE && booksSwitch({})) ours.chainRpcs = booksRpcs({});
 // (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
 if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
 // (since 30 December 2026) the eyes: pictures are looked at by a function of their own (deploy/mare-eyes.ts), with the same proof and the same purses
-const pace = createPace(), eyesLine = process.env.MARE_ALT !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET, path: '/functions/v1/mare-eyes', pace }) : null; if (eyesLine) ours.eyesLine = eyesLine;
+const pace = createPace({ room: { flash: [150, 185] } }), eyesLine = process.env.MARE_ALT !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET, path: '/functions/v1/mare-eyes', pace }) : null; if (eyesLine) ours.eyesLine = eyesLine;
 // (since 3.272) the machines beside this node, and the line to the rented mind: it goes the way of the long memory and with its secret (node/mindline.mjs); until the operator has stored the key
 // there it says "not ready"
 if (nexus) ours.nexus = nexus;
