@@ -588,6 +588,23 @@
    "example": "a.ts(1,17): error TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean './b.js'?"
   },
   {
+   "id": "py-no-pip",
+   "area": "python",
+   "match": "No module named '?pip\\b",
+   "cause": "This Python came without pip: a virtual environment made without it, a slim image, or the Python of Debian and Ubuntu, which keeps pip in a package of its own.",
+   "ways": [
+    "python3 -m ensurepip --upgrade   (with the very Python that said it, for example python3.13 or .venv/bin/python)",
+    "Debian or Ubuntu say that ensurepip is disabled? sudo apt install python3-pip python3-venv, or start clean: python3 -m venv .venv && .venv/bin/python -m pip install <package>",
+    "the environment was made by uv? It has no pip on purpose: uv pip install <package>"
+   ],
+   "avoid": "python3 -m pip install pip: it needs the pip that is missing.",
+   "tried": {
+    "at": "2026-12-30",
+    "on": "Python 3.13.18"
+   },
+   "example": "/tmp/vv/bin/python: No module named pip"
+  },
+  {
    "id": "py-no-module",
    "area": "python",
    "match": "No module named '?([\\w]+)",
