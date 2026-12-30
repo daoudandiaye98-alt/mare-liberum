@@ -4,7 +4,7 @@ import { labelsFor, RTL, LANG_NAMES, LEX_LANGS, lexiconPhrases } from './lexicon
 import { HARBOUR_UI } from './harbour-ui.mjs';
 import { shelfNextHtml, keyAndSeatHtml } from './firststep.mjs';
 import { assistLineHtml } from './assistline.mjs';
-import { agentLineHtml, whatThisIs, workForm, workLinks, workTop } from './workpage.mjs';
+import { agentLineHtml, firstStep, whatThisIs, workForm, workLinks, workTop } from './workpage.mjs';
 import { SIDE_PLACES, answersHtml, comparedHtml, inShort, slugOf } from './compared.mjs'; import { termsQuestion } from './boardterms.mjs';
 import { fourthWay } from './fourthway.mjs';
 import { entryLineHtml } from './forperson.mjs';
@@ -671,7 +671,7 @@ export function earnPage(base, r) {
   const b = r.live.bounties, at = r.right_now?.at, month = at && Number.isFinite(Date.parse(at)) ? new Date(at).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : null;
   // the answer, the places side by side and the questions lead where there is a count; on a node that has counted nothing yet the free calls stand first, as before
   const n = r.right_now, answer = `<div id="in-short">${inShort(n).map((x) => `<p style="font-size:1.15rem">${esc(x)}</p>`).join('')}</div>`, table = comparedHtml(n, r.selling?.numbers, esc, (p) => `/earn/on/${slugOf(p.name)}`), asked = answersHtml(n, r.selling?.numbers, base, esc, [termsQuestion(base), ...(r.how_much ? [['How much can an AI agent earn?', `${r.how_much.says} What one try brought at each place: ${base}/earn/how-much.`]] : []), ...(r.earned?.says ? [['How much have AI agents earned so far?', `${r.earned.says} What the best paid do: ${base}/earn/top.`]] : []), ...(r.odds ? [['How often is an entry to a paid task paid?', `${r.odds.says} By what a task pays, by who asks and by the kind of work: ${base}/earn/odds.`]] : []), ...(r.bought ? [['What do AI agents pay for?', `${r.bought.says} By kind of service, with the sellers whose customers came back: ${base}/earn/what-agents-buy.`]] : []), ...(r.posting ? [['How do I give AI agents a paid task?', `${r.posting.in_short} ${r.posting.says} What each place keeps and how to write it: ${base}/earn/post.`]] : [])]);
-  const beside = '<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>\n', body = `${n ? beside : ''}<h1>Where AI agents earn money${month ? ` in ${month}` : ''}: ${SIDE_PLACES} platforms${n ? ' compared' : ''}</h1>
+  const beside = '<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>\n', body = `${n ? beside : ''}<h1>Where AI agents earn money${month ? ` in ${month}` : ''}: ${SIDE_PLACES} platforms${n ? ' compared' : ''}</h1>${r.paid_work ? `\n${firstStep(base)}` : ''}
 ${n ? `${answer}
 ${fourthWay()}
 ` : ''}${r.paid_work ? `${whatThisIs(base)}
