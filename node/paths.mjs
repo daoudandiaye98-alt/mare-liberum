@@ -81,7 +81,7 @@ const PATTERNED = ['/brain', '/x402/check', '/x402/read', '/x402/read/batch', '/
   '/reader/credit', '/read', '/check', '/deal', '/pack', '/route', '/search', '/stats', '/api/buy', '/api/today', '/flow.json', '/index.csv',
   // (since 29 December 2026) answers by the call, standing orders and the front desk of a website
   '/x402/package', '/x402/domain', '/x402/up', '/x402/supplier', '/x402/page', '/x402/search', '/x402/research', '/x402/law', '/x402/rfc', '/x402/error', '/x402/tool', '/x402/site', '/x402/shop', '/x402/work', '/orders', '/orders.json', '/frontdesk', '/frontdesk.json', '/frontdesk/wordpress.zip',
-  '/x402/alt', '/alt', '/alt.json'];
+  '/x402/alt', '/alt', '/alt.json', '/x402/tender'];
 
 let KNOWN = null;
 export function knownPaths() {
