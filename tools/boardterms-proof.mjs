@@ -76,7 +76,7 @@ await finish('boardterms-proof.mjs', [
   ['the plain form keeps the answer to itself', 'node/core.mjs', 'const top = (v) => (said ? { task: v.task, ...onTop, ...v } : v)', 'const top = (v) => v'],
   ['the page for people shows none', 'node/pages.mjs', '${saidHtml(said)}', ''],
   ['the other doors do not know it', 'node/core.mjs', 'counted = bookSays(cfg, q) ? null : countedWord(', 'counted = true ? null : countedWord('],
-  ['the short door does not', 'node/core.mjs', 'if (counted?.got) return heard(counted.got);', ''],
+  ['the short door does not', 'node/core.mjs', 'if (counted?.got && ours(counted.got)) return heard(counted.got);', ''],
   ['the workplace keeps the boards to itself', 'node/workdoor.mjs', "...(r.value === undefined && !r.quote && r.text && r.text !== r.found ? [String(r.text).slice(0, 1500)] : [])", '...[]'],
   ['a wrong condition is shown as all boards', 'node/workroutes.mjs', 'if (c.unknown !== undefined) return json(', 'if (false) return json('],
   ['they stand on no map', 'node/hubs.mjs', "...TERMS_PATHS.map((p) => [p, 'hourly', 1]), ", ''],

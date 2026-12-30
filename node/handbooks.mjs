@@ -34,9 +34,9 @@ export const meant = (q, have) => [...new Set(MEANS.filter(([re]) => re.test(q))
 // the words as they were said, for a search file that keeps stems of its own (Sphinx, node/sitesearch.mjs); "Executor.map" stays one name
 export const spoken = (q, names = []) => { const own = new Set(names.filter((n) => !/[_.]/.test(n)).flatMap((n) => lower(n).split(/[ -]+/))), said = [...new Set(lower(q).match(/[\p{L}_][\p{L}\p{N}_]*(?:\.[\p{L}_][\p{L}\p{N}_]*)*/gu) || [])].filter((w) => w.length > 1 && !STOP.has(w) && !own.has(w)), more = [...new Set(MEANS.filter(([re]) => re.test(q)).flatMap(([, w]) => w.split(' ')))].filter((w) => !said.includes(w)); return [...said.slice(0, 16).map((w) => ({ w, f: 1 })), ...more.slice(0, 6).map((w) => ({ w, f: 0.3 }))]; };
 // (since 3.283) of a name in several words only what stands in the maker's own name is taken out: "GitHub Actions maximum workflow file size" is still about actions, "the Messages API" about messages. And words that
-// every question for a number has ("default", "maximum", "number") find no page while there is another one
+// every question for a number has ("default", "maximum", "number") find no page while there is another one. whole: in the text itself they count, for there "at most" and "up to" stand beside the number
 const SOFT = new Set(tokens('default maximum max minimum min number'));
-export const asked = (q, names = [], name = '') => { const own = new Set(name ? tokens(name) : names.flatMap(tokens)), all = [...new Set(tokens(q))], left = all.filter((w) => w.length > 1 && !STOP.has(w) && !own.has(w)), firm = left.filter((w) => !SOFT.has(w)); return firm.length ? firm : left.length ? left : all.filter((w) => !STOP.has(w)); };
+export const asked = (q, names = [], name = '', whole = false) => { const own = new Set(name ? tokens(name) : names.flatMap(tokens)), all = [...new Set(tokens(q))], left = all.filter((w) => w.length > 1 && !STOP.has(w) && !own.has(w)), firm = left.filter((w) => !SOFT.has(w)); return firm.length && !whole ? firm : left.length ? left : all.filter((w) => !STOP.has(w)); };
 
 // ------------------------------------------------------------------ the file of a maker: "- [title](address): what stands there", under headings
 export function rowsOf(text, at) {
@@ -65,11 +65,19 @@ export function rank({ rows, post, sizes }, words, { n = HANDBOOKS.top, also = [
   const N = rows.length || 1, terms = [...words.map((w) => [w, 1]), ...also.filter((w) => !words.includes(w)).map((w) => [w, 0.45])], idf = terms.map(([w, f]) => { const l = post.get(w); return f * (l ? Math.log(1 + N / (l.length / 2)) : f === 1 ? Math.log(1 + N) * 0.6 : 0); }), all = idf.slice(0, words.length).reduce((a, b) => a + b, 0) || 1, s = new Map();
   terms.forEach(([w], k) => { const l = post.get(w); if (l) for (let j = 0; j < l.length; j += 2) { const x = s.get(l[j]) || { s: 0, c: 0, t: 0 }; x.s += idf[k] * (l[j + 1] === 3 ? 2.2 : l[j + 1] === 2 ? 1.5 : 1); x.c += idf[k]; if (l[j + 1] === 3) x.t++; s.set(l[j], x); } });
   // a handbook that keeps its old editions has the same page many times: the newest stands for all of them, a draft for none
-  const l = [...s].map(([i, x]) => ({ ...rows[i], sure: Math.min(1, x.c / all), s: x.s * (0.35 + 0.65 * Math.min(1, x.c / all)) * (1 + 0.5 * (x.t / sizes[i])) * (ASIDE.test(rows[i].url) && !words.some((w) => /^(?:changelog|releas|migrat|pric|deprecat|exampl|glossary)/.test(w)) ? 0.55 : 1) })).sort((a, b) => b.s - a.s || a.url.length - b.url.length).slice(0, n * 6), editions = new Map();
+  const l = [...s].map(([i, x]) => ({ ...rows[i], sure: Math.min(1, x.c / all), s: x.s * (0.35 + 0.65 * Math.min(1, x.c / all)) * (1 + 0.5 * (x.t / sizes[i])) * (ASIDE.test(rows[i].url) && !rows[i].chosen && !words.some((w) => /^(?:changelog|releas|migrat|pric|deprecat|exampl|glossary)/.test(w)) ? 0.55 : 1) })).sort((a, b) => b.s - a.s || a.url.length - b.url.length).slice(0, n * 6), editions = new Map();
   for (const r of l) { const e = EDITION.exec(r.url), k = e ? r.url.replace(EDITION, '/*/') : r.url, was = editions.get(k); if (!was) editions.set(k, { r, e: e?.[1] || '' }); else if (e && (was.e === 'draft' || (e[1] !== 'draft' && e[1].localeCompare(was.e, 'en', { numeric: true }) > 0))) { was.r = { ...r, s: Math.max(r.s, was.r.s) }; was.e = e[1]; } }
   return [...editions.values()].map((x) => x.r).sort((a, b) => b.s - a.s || a.url.length - b.url.length).slice(0, n);
 }
 const EDITION = /\/(draft|\d{4}-\d{2}-\d{2}|v?\d+(?:\.(?:\d+|x))*)\//;
+// (since 3.283) a maker who keeps each edition of his text under its date: what an older one says may be over. "Which header names the session" was answered from the MCP edition of 2025-11-25, and since that of 2026-07-28 there are
+// no sessions. The newest edition stands first, an older one behind it and with its date, and the one a question names before all
+const DATED = /\/(\d{4}-\d{2}-\d{2})\//, NAMES_DAY = /(?<![\d-])(20\d\d-\d\d-\d\d)(?![\d-])/;
+export function newestEdition(rows) { const n = new Map(); for (const r of rows) { const e = DATED.exec(r.url)?.[1]; if (e) n.set(e, (n.get(e) || 0) + 1); } const l = [...n].filter(([, k]) => k >= 5).map(([e]) => e).sort(); return l.length > 1 ? l[l.length - 1] : null; }
+export function byEdition(rows, q, newest) {
+  if (!newest) return rows; const want = NAMES_DAY.exec(String(q || ''))?.[1] || newest, is = (r) => DATED.exec(r.url)?.[1]; if (!rows.some((r) => { const e = is(r); return e && e !== want; })) return rows;
+  return rows.map((r) => { const e = is(r); return !e || e === want ? r : { ...r, s: r.s * 0.5, title: /\bedition\b/.test(r.title) ? r.title : `${r.title} (edition ${e}, ${e < want ? 'an older one' : 'a newer one'})` }; }).sort((a, b) => b.s - a.s);
+}
 
 // whole: the searcher of the whole texts (node/fulltext.mjs); null leaves it at the indexes
 // (since 3.283) a question for a number nobody may pass is answered on the page where the maker lists his limits, and the title of that page holds none of its words: "What is the maximum number of items in a
@@ -94,7 +102,7 @@ export function createHandbooks({ books = [], at = null, get, now = () => Date.n
   }
   // one file, once a day; after a failure not again for ten minutes, and what was read before stands as long
   // a maker without an index: its few long pages stand in the list itself, or it is searched by its own search file alone (sphinx, bare). more: pages an index leaves out
-  const asRows = (l) => list(l).map(([title, url, what]) => ({ title, url, what, under: '', index: false })), written = new Map(all.filter((b) => b.rows || b.sphinx || b.bare).map((b) => [b.at, { t: 0, shelf: shelf(asRows(b.rows)), small: null }])), more = new Map(all.filter((b) => b.more).map((b) => [b.at, asRows(b.more)]));
+  const asRows = (l) => list(l).map(([title, url, what]) => ({ title, url, what, under: '', index: false })), written = new Map(all.filter((b) => b.rows || b.sphinx || b.bare).map((b) => [b.at, { t: 0, shelf: shelf(asRows(b.rows)), small: null }])), more = new Map(all.filter((b) => b.more).map((b) => [b.at, asRows(b.more).map((r) => ({ ...r, chosen: true }))]));
   // a maker whose file names hardly a page: the pages of its site (they come a little later than the file), by the words of their addresses ("https://402index.io/verify" for the question about its verification file)
   async function siteRows(at, have) {
     let r = null; try { r = await get(new URL('/sitemap.xml', at).href, { ms: 10_000, max: 600_000 }); } catch {} if (r?.status !== 200 || !/<urlset/i.test(r.text || '')) return []; const host = new URL(at).hostname, out = [];
@@ -115,11 +123,11 @@ export function createHandbooks({ books = [], at = null, get, now = () => Date.n
   const FULLS = /\/llms\.txt$/, clean = (u) => u.replace(/\.(?:mdx?|html)$/, '').replace(/\/(?:index)?$/, '');
   async function look(b, q, { n = HANDBOOKS.top, ms = HANDBOOKS.ms } = {}) {
     const end = now() + ms, words = asked(q, b.says, b.name), also = meant(q, words), index = byIndex(b, q, { n, ms }); const near = (b.with || []).map((id) => byId.get(id)).filter((x) => x?.full); if (!full || !(b.full || b.fulls || b.sphinx || near.length)) return index;
-    const terms = termsOf(q, words, also), of = async (id, url, at) => { const x = await inTime(open(at), end - now()); return full.ask({ id, url, titles: () => (x ? x.shelf.rows.filter((r) => !r.index).map((r) => [titleKey(r.title), r.url]) : []) }, terms, { ms: end - now(), n: HANDBOOKS.pieces }); };
+    const told = asked(q, b.says, b.name, true), terms = termsOf(q, told, meant(q, told)), of = async (id, url, at) => { const x = await inTime(open(at), end - now()); return full.ask({ id, url, titles: () => (x ? x.shelf.rows.filter((r) => !r.index).map((r) => [titleKey(r.title), r.url]) : []) }, terms, { ms: end - now(), n: HANDBOOKS.pieces }); };
     if (b.sphinx) { const table = b.compat && asksSupport(q), got = (await inTime(full.ask({ id: b.id, url: b.file || `${b.at}searchindex.js` }, spoken(table ? featureOf(q) : q, b.compat ? ['mdn'] : b.says), { ms, n, dir: !!b.dir, at: q.match(/(?<![\d.])\d+(?:\.\d+)+/g) || [] }), ms)) || []; const rows = editions(b, q, got.map((r) => ({ title: r.title, url: r.url, book: b.id, name: b.name, sure: r.sure, s: r.s }))); if (!table || !rows.length) return rows; const c = await inTime(compatOf(rows[0], q, { get }), end - now()); return c ? [{ ...c, book: b.id, name: b.name, sure: rows[0].sure, s: 10 + rows[0].s, piece: true }, ...rows] : rows; }
     const pieces = near.length ? Promise.all(near.map((x) => of(x.id, x.full, x.at).then((l) => (l || []).map((r) => ({ ...r, by: x }))))).then((l) => l.flat().sort((a, c) => c.s - a.s).slice(0, HANDBOOKS.pieces)) : b.full ? of(b.id, b.full, b.at) : (async () => { const x = await inTime(open(b.at), ms), into = x ? rank(x.shelf, words, { n: n * 3, also }).filter((r) => r.index && FULLS.test(r.url)).slice(0, 1) : []; return into.length ? of(`${b.id}:${new URL(into[0].url).pathname}`, into[0].url.replace(FULLS, '/llms-full.txt'), into[0].url) : null; })();
     const [pages, got] = await Promise.all([index, inTime(pieces, ms)]), found = (got || []).map((r) => ({ title: r.title, url: r.url || b.full, book: r.by?.id || b.id, name: r.by?.name || b.name, sure: r.sure, s: 10 + r.s, text: r.text, piece: true })), at = new Set(found.map((r) => clean(r.url)));
-    return [...found, ...pages.filter((r) => !at.has(clean(r.url)))];
+    const dated = [...found, ...pages.filter((r) => !at.has(clean(r.url)))]; return dated.some((r) => DATED.test(r.url)) ? byEdition(dated, q, newestEdition((await inTime(open(b.at), Math.max(50, end - now())))?.shelf.rows || [])) : dated;
   }
   // "in Blender 4.5": a site that keeps every edition under an address of its own has the page of that edition. It is read first, the newest one after it. ed: "latest>{xy}" says how the maker writes it
   const editions = (b, q, rows) => {

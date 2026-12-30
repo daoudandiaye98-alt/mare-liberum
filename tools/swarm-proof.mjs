@@ -92,7 +92,7 @@ await proof('the house gives work by itself: at most twelve orders at a time, ne
 });
 
 await proof('on the node itself: with money in the wallet a tide puts work of the house on the board, with none it does not; anybody may look at what came back for it', async () => {
-  const sea = seaOf(db, cfg, BASE), was = sea.reserveOpen; process.env.MARE_SWARM_HOUSE = 'on'; const count = async () => (await swarmOf(db, cfg, BASE).board()).filter((o) => o.house).length; sea.reserveOpen = async () => ({ wallet: { usdc: 0 } }); await swarmOf(db, cfg, BASE).turn(); assert.equal(await count(), 0); sea.reserveOpen = async () => ({ wallet: { usdc: 10 } }); await swarmOf(db, cfg, BASE).turn(); assert.ok((await count()) >= 1, 'work of the house'); const o = (await swarmOf(db, cfg, BASE).houseOrders())[0], r = await ask(`/swarm/r/${o.token}`); assert.equal(r.s, 200); assert.match(r.j.by, /sea itself/); assert.match(r.h.get('cache-control'), /public/); process.env.MARE_SWARM_HOUSE = 'off'; sea.reserveOpen = was; for (const x of await swarmOf(db, cfg, BASE).houseOrders()) await swarmOf(db, cfg, BASE).drop(x.id);
+  const sea = seaOf(db, cfg, BASE), was = sea.reserveOpen; process.env.MARE_SWARM_HOUSE = 'on'; const mine1 = async () => (await swarmOf(db, cfg, BASE).board()).filter((o) => o.house), count = async () => (await mine1()).filter((o) => !o.swap).length; sea.reserveOpen = async () => ({ wallet: { usdc: 0 } }); await swarmOf(db, cfg, BASE).turn(); assert.equal(await count(), 0); assert.ok((await mine1()).every((o) => o.swap && !o.cents), 'what stands there without money promises none'); sea.reserveOpen = async () => ({ wallet: { usdc: 10 } }); await swarmOf(db, cfg, BASE).turn(); assert.ok((await count()) >= 1, 'work of the house'); const o = (await swarmOf(db, cfg, BASE).houseOrders()).find((x) => !x.swap), r = await ask(`/swarm/r/${o.token}`); assert.equal(r.s, 200); assert.match(r.j.by, /sea itself/); assert.match(r.h.get('cache-control'), /public/); process.env.MARE_SWARM_HOUSE = 'off'; sea.reserveOpen = was; for (const x of await swarmOf(db, cfg, BASE).houseOrders()) await swarmOf(db, cfg, BASE).drop(x.id);
 });
 
 say('taught');
@@ -115,6 +115,11 @@ await proof('what came back stands at its address alone; what several found on t
 });
 await proof('pages hold what strangers wrote as text: no tag of an answer, a title or a question gets into the page', async () => {
   const o = await put({ target: SITE, ask: 'Is <b>this</b> "quoted" & safe to show?' }); await S.hand(o.id, say1(95, { finding: 'A <img src=x onerror=alert(1)> stands there and <script>alert(2)</script> too, says nobody else' })); const x = await S.orderOf(o.id); for (const h of [D.resultPage(BASE, S.resultOf(x, BASE), '/swarm/r/x'), D.briefPage(BASE, D.briefDoc(x, BASE, 2), '/swarm/w/x'), D.workPage(BASE, D.workDoc([x], BASE)), D.swarmPage(BASE, D.swarmDoc(BASE, { open: [x] }), {})]) { assert.doesNotMatch(h, /<img src=x|<script>alert|<b>this<\/b>/); assert.match(h, /&lt;/); }
+});
+
+await proof('who the agents are is told with the number of yesterday, on the page, in the text and in the data; a day with fewer than ten says nothing of it', async () => {
+  const say = (n) => D.swarmDoc(BASE, { readers: n === null ? null : { programs_yesterday: n } }), W = /Yesterday 140 such programs read these lists, each under a name of its own\./; for (const x of [D.swarmPage(BASE, say(140), {}), D.swarmMd(say(140)), JSON.stringify(say(140))]) assert.match(x, W); for (const n of [9, 0, null]) assert.doesNotMatch(D.swarmPage(BASE, say(n), {}), /such programs read/);
+  const { ask: ask2, cfg: c2 } = await nodeOf(), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10); await c2.kv.set(`census:${y}`, { kinds: {}, names: {}, wp: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`Seeker${i}/1.0`, 2])) }); assert.match((await ask2('/swarm', { headers: { accept: 'text/html' }, ua: 'Mozilla/5.0' })).x, /Yesterday 12 such programs read these lists/);
 });
 
 say('seen');

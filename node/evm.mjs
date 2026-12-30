@@ -90,6 +90,13 @@ export function signTx1559({ chainId, nonce, maxPriorityFeePerGas, maxFeePerGas,
   const raw = Buffer.concat([Buffer.from([2]), rlp([...body, bytesOfInt(v), bytesOfInt(r), bytesOfInt(s)])]);
   return { raw: `0x${raw.toString('hex')}`, hash: `0x${keccak256(raw).toString('hex')}`, signingHash: hash };
 }
+// (since 30 December 2026) a payment in USDC that somebody else carries to the chain: the words of EIP-3009 (TransferWithAuthorization), hashed as EIP-712 wants it. Checked against a reference library in tools/summon-proof.mjs
+const said = (s) => keccak256(Buffer.from(s, 'utf8')), slot = (x) => Buffer.from((typeof x === 'string' && x.startsWith('0x') ? x.slice(2).toLowerCase() : BigInt(x).toString(16)).padStart(64, '0'), 'hex');
+export function permitHash({ from, to, value, validAfter, validBefore, nonce }, { name = 'USD Coin', version = '2', chainId = 8453, token }) {
+  const domain = keccak256(Buffer.concat([said('EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'), said(name), said(version), slot(chainId), slot(token)]));
+  return keccak256(Buffer.concat([Buffer.from([0x19, 0x01]), domain, keccak256(Buffer.concat([said('TransferWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)'), slot(from), slot(to), slot(value), slot(validAfter), slot(validBefore), slot(nonce)]))]));
+}
+export const signPermit = (a, dom, priv) => { const { r, s, v } = signHash(permitHash(a, dom), priv); return `0x${b32(r).toString('hex')}${b32(s).toString('hex')}${(27 + v).toString(16)}`; };
 export const transferData = (to, amount) => `0xa9059cbb${String(to).toLowerCase().replace(/^0x/, '').padStart(64, '0')}${BigInt(amount).toString(16).padStart(64, '0')}`;
 export const balanceOfData = (who) => `0x70a08231${String(who).toLowerCase().replace(/^0x/, '').padStart(64, '0')}`;
 

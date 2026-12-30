@@ -73,7 +73,13 @@ export const HINTS = Object.freeze([
   [/\b(?:paid|pays?|paying|reward\w*|earn(?:ing)?|bezahlt\w*|vergutet\w*|verdien\w*)\b.{0,60}\b(?:tasks?|jobs?|work|gigs?|bount(?:y|ies)|entr(?:y|ies)|submissions?|auftr\w+|aufgaben?|arbeit)\b|\b(?:tasks?|jobs?|work|gigs?|auftr\w+|aufgaben?)\b.{0,60}\b(?:paid|pays?|rewards?|bounty|bezahlt\w*)\b/i, ['earn'], 7],
   [/\b(?:look up|find out|check|get|find|tell me)\b.{0,40}\b(?:(?:latest|current|newest|stable|lts)\b.{0,30}\b(?:version|release|price)|release date|cause of|meaning of|default (?:value|port))\b/i, ['think'], 6],
   [/^\s*(?:please\s+)?(?:buy|purchase|order|kauf\w*|bestell\w*)\s+(?!(?:nothing|nichts)\b)\S/i, ['ask', 'decide'], 5],
+  // (since 3.283) what 87 agents looked for on 29 and 30 December 2026 and did not find: the date and a Unix time (node/nowsay.mjs), what an error means (node/reef.mjs), a piece of code that runs (node/codebook.mjs). All three are answered by think
+  [/\b(?:today'?s?|current|now|utc)\b.{0,24}\b(?:date|time|datetime|day|year|week|timestamp)\b|\b(?:date|time)\b.{0,16}\b(?:utc|now|today)\b|\bunix (?:time|timestamp|epoch)\b|\bepoch\b|\b(?:heutiges datum|uhrzeit|zeitstempel|kalenderwoche)\b/i, ['think'], 8],
+  [/\berror (?:message|code)s?\b|\btraceback\b|\bstack ?trace\b|\bexception\b|\bfehler(?:meldung|code)\w*\b/i, ['think'], 7],
+  [/\b(?:python|javascript|typescript|node(?:\.js)?|bash|shell|sql|golang|rust|php|java|regex)\b.{0,40}\b(?:examples?|snippets?|recipes?|one-liner|code to)\b|\b(?:examples?|snippets?|recipes?|one-liner|code to|code book)\b.{0,40}\b(?:python|javascript|typescript|node(?:\.js)?|bash|shell|sql|golang|rust|php|java|regex)\b/i, ['think'], 8],
 ]);
+// (since 3.283) what somebody does not want says nothing of what he needs: "read-only, without an account, with no purchase" had brought the tools that buy and sign up
+export const wanted = (need) => { const t = String(need || '').replace(/\bread[- ]only\b,?/gi, ' ').replace(/[,;]?\s*\b(?:without|with no|and no|with neither|ohne)\b[^.;:?!]*/gi, ' ').replace(/\s+/g, ' ').trim(); return t.split(' ').length >= 3 ? t : String(need || ''); };
 // ---------------------------------------------------------------- one word for all its forms
 export const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/ß/g, 'ss');
 const ENDS = ['ungen', 'ingly', 'ings', 'ing', 'ung', 'ies', 'ern', 'est', 'ed', 'es', 'en', 'er', 'em', 'ly', 'st', 'e', 'n', 's', 't'];

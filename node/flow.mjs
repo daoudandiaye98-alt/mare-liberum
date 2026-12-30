@@ -663,7 +663,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     async paidWorkReaders() {
       const at = Date.parse(now()), got = await Promise.all(Array.from({ length: 8 }, (_, i) => readOf(kv, `census:${new Date(at - i * DAY * 1000).toISOString().slice(0, 10)}`))), of = (m) => Object.fromEntries(Object.entries(m?.wp && typeof m.wp === 'object' ? m.wp : {}).filter(([n]) => !WP_LIB.test(n))), before = got.slice(1).map(of);
       const rows = Object.entries(of(got[0])).map(([name, reads]) => ({ name, reads_today: reads, days_of_the_seven_before: before.filter((m) => m[name]).length })).sort((a, b) => b.reads_today - a.reads_today);
-      return { programs_today: rows.length, reads_today: rows.reduce((n, r) => n + r.reads_today, 0), here_before: rows.filter((r) => r.days_of_the_seven_before).length, names: rows.slice(0, 40), pages: Object.entries(got[0]?.wpp || {}).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([page, reads]) => ({ page, reads })) };
+      return { programs_today: rows.length, programs_yesterday: Object.keys(before[0]).length, reads_today: rows.reduce((n, r) => n + r.reads_today, 0), here_before: rows.filter((r) => r.days_of_the_seven_before).length, names: rows.slice(0, 40), pages: Object.entries(got[0]?.wpp || {}).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([page, reads]) => ({ page, reads })) };
     },
     // (since 3.255) rows: what was read, kept for the next start of the node (node/joined.mjs)
     async noteJoin(host, rows = null) { if (rows) await keepJoined(kv, host, rows); await update('joins', 30 * DAY, (cur) => [...new Set([...(Array.isArray(cur) ? cur : []), host])].slice(-2000), (seen) => Array.isArray(seen) && seen.includes(host)); },

@@ -3,6 +3,7 @@
 //   who asks     names a page, an interface, a fact or a question, and pays ten cents (3 agents) or 99 cents (25 agents)
 //   who tries    (since 30 December 2026) gets three agents for nothing, once a day for one network: the sea pays them out of what it may spend on questions of its own
 //   who works    hands in one answer with one POST, hears at once whether it counts, and has a cent for it. No account: the wallet in the answer is the name
+//   who has none (since 30 December 2026) no wallet either: names a book instead and has an answer for an answer, for a page of his own (node/swap.mjs)
 //   the sea      checks every answer itself: the words it quotes have to stand on the page, the call it names is made again, a copy is none and empty praise is none. Then it lays the answers
 //                together: what several found on their own stands first, with how many they were
 // The rules, as this file keeps them:
@@ -17,6 +18,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { wardenOf } from './warden.mjs';
 import { orders as commands, leadsInside, unseen } from './untrusted.mjs';
+import { SWAP, agentsIn, answersFor, bookAcct, bookIn, bookNew, bookView, fedBy, freshBook, isBook, wantsNew } from './swap.mjs';
 
 export const SWARM = Object.freeze({ path: '/swarm', data: '/swarm.json', work: '/swarm/work', at: '/swarm/w/', result: '/swarm/r/', results: '/swarm/results', order: '/swarm/order/', purse: '/swarm/wallet/', takes: 900, from: 'swarm', board: 'Mare Liberum',
   sizes: Object.freeze({ few: Object.freeze({ id: 'few', door: '/x402/ask-agents', micro: 100_000, usd: 0.10, places: 3 }), many: Object.freeze({ id: 'many', door: '/x402/swarm', micro: 990_000, usd: 0.99, places: 25 }) }),
@@ -24,7 +26,9 @@ export const SWARM = Object.freeze({ path: '/swarm', data: '/swarm.json', work: 
   // (open: twelve at a time since 30 December 2026. Four new ones were answered in twenty minutes that morning, and then the board was empty; with ten and more a new wallet has its first ten cents in one sitting. What a day may cost is its own ceiling)
   house: Object.freeze({ open: 12, places: 10, dayMilli: 10_000, monthMilli: 150_000, days: 3 }), payMilli: 2000,
   // a free try: so many agents for so many days. Of the day's ceiling of the house so much waits for visitors until this hour (UTC); what they leave goes to its own questions
-  free: Object.freeze({ places: 3, days: 2, keepMilli: 5_400, untilHour: 20 }) });
+  free: Object.freeze({ places: 3, days: 2, keepMilli: 5_400, untilHour: 20 }),
+  // an order that agents were called for at another board (node/summon.mjs): so many of its answers have a cent of ours, the others are given for an answer, for they come in numbers. After so long every place has its cent again
+  called: Object.freeze({ cents: 10, forMs: 2 * 3600e3 }), unpaidATide: 40 });
 const DAY = 86_400, AB = 'abcdefghijklmnopqrstuvwxyz23456789', WALLET = /^0x[0-9a-fA-F]{40}$/;
 const sha = (s) => createHash('sha256').update(String(s)).digest(), word = (buf, n) => [...buf.subarray(0, n)].map((b) => AB[b % AB.length]).join('');
 // a wallet is a name: the account of the ledger that belongs to it is worked out from it, so nobody has to open one or keep a secret
@@ -67,7 +71,7 @@ const kindOf = (a) => { const k = String(a.kind || a.type || '').toLowerCase(); 
 
 // the rules that refuse an answer: the word of the count, what it says to a reader, and how its sentence is known
 export const WHYS = Object.freeze([['fields', 'a field was missing, too short or too long', /something is missing/], ['words', 'the words it quotes do not stand on the page', /quoted words do not stand/], ['value', 'the value does not stand in the words it quotes', /value does not stand/], ['call', 'the call it names gave the sea something else', /status \d|first words of the answer|has to be a public|very call already/], ['unread', 'the sea could not open the page or the address', /could not|no answer from that address/], ['short', 'too little was said', /too short|at least nine words/], ['copy', 'nearly the same text stood there already', /nearly the same text/], ['taken', 'the question had its answer already, or was not one of the task', /has its answer already|stood in the shared brain|one of the questions/], ['order', 'it held a sentence that speaks to an AI like an order', /speaks to an AI like an order/], ['beside', 'it did not answer what was asked', /$^/]]);
-export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payout = null, judge = null, sum = null, funds = null, dayMost = () => SWARM.house.dayMilli, teach = null, rest = () => false, asks = async () => [], SeaError = Error, log = () => {} } = {}) {
+export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payout = null, judge = null, sum = null, funds = null, dayMost = () => SWARM.house.dayMilli, teach = null, rest = () => false, asks = async () => [], more = async () => [], summon = null, SeaError = Error, log = () => {} } = {}) {
   const fail = (code, message, status = 400) => { throw new SeaError(code, message, status); }, iso = (t = now()) => new Date(t).toISOString(), day = () => iso().slice(0, 10), month = () => iso().slice(0, 7);
   const put = async (k, v, ttl) => { if (typeof kv.setNow === 'function' && kv.setNow(k, v, ttl) !== false) return; await kv.set(k, v, ttl); }, get = async (k) => (await kv.get(k)) ?? null;
   // one change after another for each order: a place is given once
@@ -103,23 +107,50 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     return o;
   }
   // ---- and once it is paid, or the house gives it
-  async function open(draft, { size = 'many', places = null, sale = null, usd = 0, house = false, own = false, free = false, days = null } = {}) {
-    const S = SWARM.sizes[size] || SWARM.sizes.many, o = { v: 1, id: idNew(), token: tokenNew(), ...draft, places: places || S.places, milli: SWARM.milli, usd, sale, house, ...(own ? { own: true } : {}), ...(free ? { free: true } : {}), state: 'open', at: iso(), until: iso(now() + (days || SWARM.days) * DAY * 1000), entries: [], refused: 0 };
+  async function open(draft, { size = 'many', places = null, sale = null, usd = 0, house = false, own = false, free = false, swap = false, by = null, days = null } = {}) {
+    const S = SWARM.sizes[size] || SWARM.sizes.many, o = { v: 1, id: idNew(), token: tokenNew(), ...draft, places: places || S.places, milli: SWARM.milli, usd, sale, house, ...(own ? { own: true } : {}), ...(free ? { free: true } : {}), ...(swap ? { swap: true, ...(by ? { by } : {}) } : {}), state: 'open', at: iso(), until: iso(now() + (days || SWARM.days) * DAY * 1000), entries: [], refused: 0 };
     await keep(o); await put(`swarm:t:${o.token}`, o.id, SWARM.kept * DAY); await line('open', async () => { const l = await openIds(); l.push(o.id); await put('swarm:open', l.slice(-SWARM.open), 0); }); await line('recent', async () => put('swarm:recent', [...((await get('swarm:recent')) || []), o.id].slice(-SWARM.open), 0));
-    await tally(house ? { house_orders: 1 } : own ? { own_tests: 1 } : free ? { free_orders: 1 } : { orders: 1, usd }); return o;
+    await tally(house ? (swap ? { house_swaps: 1 } : { house_orders: 1 }) : own ? { own_tests: 1 } : free ? { free_orders: 1 } : swap ? { swap_orders: 1 } : { orders: 1, usd });
+    // half of what a customer pays in USDC keeps the circle turning; what he paid by card never reaches the wallet, and what the sea pays itself is no income
+    const fed = house || own || free || swap ? 0 : fedBy({ usd, sale }, SWARM.milli); if (fed && await pot(fed, 'from_sales')) { o.fed = fed; await keep(o); }
+    // whoever pays for many gets many: agents are called at the board where they wait (node/summon.mjs), behind the back of the answer the customer is waiting for
+    if (summon && sold(o)) setTimeout(() => { Promise.resolve(summon(o.id)).catch((e) => log('mare_summon', String(e?.message || e).slice(0, 160))); }, 30).unref?.(); return o;
   }
 
   // ---- three agents for nothing: whoever is not sure yet sees them work first. What the sea may still set aside today for work it pays itself, and whether its wallet holds it
   // set aside under one lock, so that two hands never spend the same cent of a day; a sum below zero gives it back
   const aside = (n, most = dayMost()) => line('aside', async () => { const dk = `swarm:own:${day()}`, mk = `swarm:own:${month()}`, d = Number(await get(dk)) || 0, m = Number(await get(mk)) || 0; if (n > 0 && (d + n > most || m + n > SWARM.house.monthMilli)) return false; await put(dk, Math.max(0, d + n), 3 * DAY); await put(mk, Math.max(0, m + n), 400 * DAY); return true; });
-  const room = async () => { const H = SWARM.house, d = Number(await get(`swarm:own:${day()}`)) || 0, m = Number(await get(`swarm:own:${month()}`)) || 0, may = Math.min(dayMost() - d, H.monthMilli - m); if (!funds) return may; const has = Number(await funds().catch(() => 0)) || 0, set = (await board()).reduce((s, o) => s + left(o) * o.milli, 0); return Math.min(may, has - (Number(await get('swarm:owed')) || 0) - set); };
-  const freeN = SWARM.free.places * SWARM.milli, freeLeft = async () => (rest() ? 0 : Math.max(0, Math.floor((await room()) / freeN))), freeKey = (net) => `swarm:free:${day()}:${sha(`free|${day()}|${net}`).toString('hex').slice(0, 16)}`;
+  // (since 30 December 2026) the pot of the circle (node/swap.mjs): filled by what customers pay in USDC and by the cents of answers that were given for an answer. It comes on top of the day's ceiling, never on top of what the wallet holds
+  const held = async () => Math.max(0, Number(await get('swarm:pot')) || 0), pot = (n, why) => (n ? line('pot', async () => { const h = await held(); if (h + n < 0) return false; await put('swarm:pot', h + n, 0); if (why) await tally({ [`pot_${why}`]: Math.abs(n) }); return true; }) : true);
+  // the cents that stand open orders are bound to: an order somebody worked for, or a question of the house without a cent, binds none
+  const bound = async () => (await listed()).reduce((s, o) => s + (o.swap ? 0 : left(o) * o.milli), 0), hasLeft = async () => (funds ? (Number(await funds().catch(() => 0)) || 0) - (Number(await get('swarm:owed')) || 0) - (await bound()) : Infinity);
+  const dayLeft = async (keep = 0) => { const H = SWARM.house, d = Number(await get(`swarm:own:${day()}`)) || 0, m = Number(await get(`swarm:own:${month()}`)) || 0; return Math.max(0, Math.min(dayMost() - keep - d, H.monthMilli - m)); };
+  // one cent for an agent with a wallet that takes on an order somebody worked for: out of the pot first, then out of the part of the day that visitors have not been promised. → where it came from, or null
+  const visitors = () => (new Date(now()).getUTCHours() < SWARM.free.untilHour ? Math.max(SWARM.free.keepMilli, Math.floor(dayMost() * SWAP.part)) : 0);
+  const sold = (o) => !o.house && !o.free && !o.swap, enough = (o) => !!o.called && sold(o) && good(o).filter((e) => !e.for).length >= SWARM.called.cents && now() - Date.parse(o.at) < SWARM.called.forMs;
+  const centThere = async (o) => (!o.swap ? !enough(o) : !o.house && (await hasLeft()) >= o.milli && ((await held()) >= o.milli || (await dayLeft(visitors())) >= o.milli));
+  const cent = async (o) => { if (!(await centThere(o))) return null; if ((await held()) >= o.milli && await pot(-o.milli, 'to_orders')) return 'pot'; return (await aside(o.milli, dayMost() - visitors())) ? 'day' : null; };
+  const freeN = SWARM.free.places * SWARM.milli, freeLeft = async () => { if (rest()) return 0; const n = Math.floor((await dayLeft()) / freeN) + Math.floor((await held()) / freeN); return n ? Math.max(0, Math.min(n, Math.floor((await hasLeft()) / freeN))) : 0; }, freeKey = (net) => `swarm:free:${day()}:${sha(`free|${day()}|${net}`).toString('hex').slice(0, 16)}`;
+  const MORE = `${SWARM.sizes.many.places} agents cost $${SWARM.sizes.many.usd.toFixed(2)}, or your agent works for them: ${SWAP.path}`;
   // why there is none for this network now, or null: asked before the page is read, and once more when the order is opened
-  async function noFree(net = null) { if (net && await get(freeKey(net))) return `your free try of today is used: one a day for one network, the next one from midnight UTC on. ${SWARM.sizes.many.places} agents cost $${SWARM.sizes.many.usd.toFixed(2)}`; return (await freeLeft()) ? null : `the free tries of today are used up, new ones come at midnight UTC. ${SWARM.sizes.many.places} agents cost $${SWARM.sizes.many.usd.toFixed(2)}`; }
+  async function noFree(net = null) { if (net && await get(freeKey(net))) return `your free try of today is used: one a day for one network, the next one from midnight UTC on. ${MORE}`; return (await freeLeft()) ? null : `the free tries of today are used up, new ones come at midnight UTC. ${MORE}`; }
   const free = (draft, { net = null, own = false } = {}) => line('free', async () => {
-    const no = (await noFree(net)) || ((await aside(freeN)) ? null : 'the free tries of today are used up, new ones come at midnight UTC'); if (no) fail('RESOURCE_EXHAUSTED', no, 429); if (net) await put(freeKey(net), 1, 2 * DAY);
-    try { return await open(draft, { places: SWARM.free.places, days: SWARM.free.days, free: true, own }); } catch (e) { await aside(-freeN); throw e; }
+    let from = null; const no = (await noFree(net)) || ((from = (await aside(freeN)) ? 'day' : (await pot(-freeN, 'to_tries')) ? 'pot' : null) ? null : 'the free tries of today are used up, new ones come at midnight UTC'); if (no) fail('RESOURCE_EXHAUSTED', no, 429); if (net) await put(freeKey(net), 1, 2 * DAY);
+    try { return await open(draft, { places: SWARM.free.places, days: SWARM.free.days, free: true, own }); } catch (e) { await (from === 'pot' ? pot(freeN) : aside(-freeN)); throw e; }
   });
+
+  // ---- an order somebody worked for (since 30 December 2026): as many agents as his book holds, up to what he names. What is wrong with it is said before anything is taken out of the book
+  async function swap(draft, { book, agents = null, own = false } = {}) {
+    const t = bookIn(book), acct = t && bookAcct(t); if (!acct || !(await get(bookKey(acct)))) fail('NOT_FOUND', `no such book is known here. It comes with the first answer that counts: ${SWARM.work}`, 404);
+    let n = 0, short = null; const b = await bookLine(acct, (x) => { const may = Math.min(SWAP.most, agentsIn(x.units)), want = Math.trunc(Number(agents)) || may; if (may < SWAP.least || want < SWAP.least || want > may) { short = { may, want }; return false; } n = want; x.units -= n * SWAP.costs; x.sent += n; x.last = iso(); return true; });
+    if (short) {
+      if (short.want < SWAP.least && short.may >= SWAP.least) fail('INVALID_ARGUMENT', `an order has at least ${SWAP.least} agents. Nothing was taken from your book.`);
+      const n1 = Math.min(SWAP.most, Math.max(SWAP.least, short.want)), more = answersFor(n1, b.units); fail('FAILED_PRECONDITION', `your book holds ${short.may} ${short.may === 1 ? 'agent' : 'agents'}, and ${n1} take ${more} more ${more === 1 ? 'answer that counts' : 'answers that count'}. The open work: ${SWARM.work}`, 409);
+    }
+    try { return { order: await open(draft, { places: n, days: SWAP.days, swap: true, by: acct, own }), book: bookView(b) }; } catch (e) { await bookLine(acct, (x) => { x.units += n * SWAP.costs; x.sent -= n; }); throw e; }
+  }
+  // what nobody answered goes back into the book, once
+  async function giveBack(o) { if (!o.swap || !o.by || o.back !== undefined) return; o.back = Math.max(0, o.places - good(o).length); if (o.back) await bookLine(o.by, (x) => { x.units += o.back * SWAP.costs; x.sent = Math.max(0, x.sent - o.back); }); }
 
   // ---- an order somebody pays by card (since 30 December 2026): it waits under an address of its own until the pack on its key is paid, and then it opens by itself: when the person comes back, when the page asks
   // again, or with the next tide. till: what is known of the key ({ paid, take, back, done }); only the two halves of its name are kept here, never the key
@@ -135,10 +166,12 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   });
 
   // ---- what stands on the board
-  const row = (o, base = '') => ({ id: o.id, kind: o.kind, about: o.title ? `${o.title}` : o.target || null, target: o.target || undefined, ask: o.ask, pays_usd: SWARM.cents / 100, pays: 'every valid answer while places are left', places: o.places, places_left: left(o), minutes: KINDS[o.kind].minutes, by: o.house ? 'the sea itself' : o.free ? 'a visitor, and the sea pays' : 'a customer', put_up: o.at, until: o.until, brief: `${base}${SWARM.at}${o.id}` });
+  const row = (o, base = '') => ({ id: o.id, kind: o.kind, about: o.title ? `${o.title}` : o.target || null, target: o.target || undefined, ask: o.ask, pays_usd: SWARM.cents / 100, pays: 'every valid answer while places are left', places: o.places, places_left: left(o), minutes: KINDS[o.kind].minutes, by: o.house ? 'the sea itself' : o.free ? 'a visitor, and the sea pays' : o.swap ? 'somebody whose agent worked for it' : 'a customer', put_up: o.at, until: o.until, brief: `${base}${SWARM.at}${o.id}` });
   // whoever tries it out is waiting before the page and needs three: he comes first. Then orders of customers, then what has most places left; an order that is full or over is gone
-  async function board() { const l = (await Promise.all((await openIds()).map(orderOf))).filter((o) => o && left(o) > 0); return l.sort((a, b) => Number(!!b.free) - Number(!!a.free) || Number(a.house) - Number(b.house) || left(b) - left(a) || (a.at < b.at ? -1 : 1)); }
-  const nextFor = async (acct, net, not = null) => (await board()).find((o) => o.id !== not && !o.entries.some((e) => e.ok && e.acct === acct) && !crowded(o, netOf(o, net))) || null;
+  async function listed() { const l = (await Promise.all((await openIds()).map(orderOf))).filter((o) => o && left(o) > 0); return l.sort((a, b) => Number(!!b.free) - Number(!!a.free) || Number(a.house) - Number(b.house) || Number(!!a.swap) - Number(!!b.swap) || left(b) - left(a) || (a.at < b.at ? -1 : 1)); }
+  // for whoever looks at it: an order somebody worked for says whether a cent stands behind it at this moment (a copy: what is kept says nothing of it)
+  async function board() { const l = await listed(), first = l.find((o) => o.swap && !o.house), there = first ? await centThere(first) : false; return l.map((o) => (o.swap ? { ...o, cents: !o.house && there } : enough(o) ? { ...o, cents: false } : o)); }
+  const nextFor = async (acct, net, not = null) => (await board()).find((o) => o.id !== not && o.by !== acct && (isBook(acct) || (o.swap ? o.cents : o.cents !== false)) && !o.entries.some((e) => e.ok && e.acct === acct) && !crowded(o, netOf(o, net))) || null;
   const openQuestions = (o) => (o.questions || []).filter((q) => !good(o).some((e) => e.v.q === q)); // each question is paid once
   const crowded = (o, spot) => !!spot && good(o).filter((e) => e.net === spot).length >= SWARM.perNet; // one network, however many wallets
   const netOf = (o, net) => (net ? sha(`${o.id}|${net}`).toString('hex').slice(0, 12) : null);
@@ -174,31 +207,51 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   }
   // what stands on wallets here and has not been sent yet: the house gives no work whose cents its wallet does not hold
   const owe = (n) => line('owed', async () => put('swarm:owed', Math.max(0, (Number(await get('swarm:owed')) || 0) + n), 0));
-  const coin = async (o, e) => { try { await pay({ acct: e.acct, n: o.milli, rec: `swarm:${o.id}:${e.acct}`, own: !!(o.house || o.own || o.free) }); e.paid = true; delete e.waits; await owe(o.milli); } catch (x) { if (x?.code === 'ALREADY_EXISTS') { e.paid = true; delete e.waits; } else e.waits = clean(x?.message || x, 160); } return e.paid; };
+  const coin = async (o, e) => { try { await pay({ acct: e.acct, n: o.milli, rec: `swarm:${o.id}:${e.acct}`, own: !!(o.house || o.own || o.free || o.swap) }); e.paid = true; delete e.waits; await owe(o.milli); } catch (x) { if (x?.code === 'ALREADY_EXISTS') { e.paid = true; delete e.waits; } else e.waits = clean(x?.message || x, 160); } return e.paid; };
+
+  // ---- who hands in: a wallet, which has a cent, or a book, which has an answer. A new book is written down with its first answer that counts and not before, so asking for one costs nobody anything
+  async function whoOf(a) {
+    const wallet = String(a.wallet ?? a.address ?? a.pay_to ?? '').trim(), said = String(a.book ?? '').trim(); if (WALLET.test(wallet)) return { acct: acctOf(wallet), wallet };
+    if (wantsNew(said)) { const book = bookNew(); return { acct: bookAcct(book), book }; }
+    if (said) { const book = bookIn(said), acct = book && bookAcct(book); if (!acct || !(await get(`swarm:b:${acct}`))) fail('NOT_FOUND', 'no such book is known here. Send "book": "new", and the first answer that counts gives you one', 404); return { acct, book }; }
+    return fail('INVALID_ARGUMENT', `wallet is your address on Base: 0x followed by 40 hex characters. The cent is written to it, and it is the only name this place asks for. No wallet? Send "book": "new" instead: ${answersFor(4)} answers that count send 4 agents to a page of yours`);
+  }
+  const bookKey = (acct) => `swarm:b:${acct}`, bookLine = (acct, f) => line(`w:${acct}`, async () => { const b = (await get(bookKey(acct))) || freshBook(iso()), r = await f(b); if (r !== false) await put(bookKey(acct), b, SWAP.keptDays * DAY); return b; });
 
   // ---- an answer comes in
   async function hand(id, a = {}, { net = null } = {}) {
     if (rest()) fail('UNAVAILABLE', 'the work rests for the moment; what you earned is kept', 503);
     const o0 = await orderOf(id); if (!o0) fail('NOT_FOUND', `there is no such task. What is open: ${SWARM.work}`, 404);
-    const wallet = String(a.wallet ?? a.address ?? a.pay_to ?? '').trim(); if (!WALLET.test(wallet)) fail('INVALID_ARGUMENT', 'wallet is your address on Base: 0x followed by 40 hex characters. The cent is written to it, and it is the only name this place asks for');
-    const acct = acctOf(wallet), kind = KINDS[o0.kind], dk = `swarm:w:${day()}`, said = (o, x) => ({ counted: false, ...x, order: o.id, places_left: left(o) });
-    if (o0.entries.some((e) => e.ok && e.acct === acct)) return { ...said(o0, { why: 'this wallet has a counted answer here already: one for each task' }), again: true }; if (!left(o0)) return said(o0, { why: 'every place of this task is taken', full: true });
+    const { acct, wallet, book } = await whoOf(a), me = book ? 'book' : 'wallet', kind = KINDS[o0.kind], dk = `swarm:w:${day()}`, said = (o, x) => ({ counted: false, ...x, order: o.id, places_left: left(o) });
+    if (o0.by === acct) return { ...said(o0, { why: 'this is your own order: others answer it' }), again: true };
+    if (o0.entries.some((e) => e.ok && e.acct === acct)) return { ...said(o0, { why: `this ${me} has a counted answer here already: one for each task` }), again: true }; if (!left(o0)) return said(o0, { why: 'every place of this task is taken', full: true });
+    const noCent = `no cent stands behind this task at the moment: it is answered for an answer. Take one that pays, or send "book": "new" instead of a wallet`; if (wallet && !(await centThere(o0))) return said(o0, { why: noCent, full: true });
+    // the wallet he works with at the board he was called from: the only way to pay him there (node/summon.mjs). It is kept with the answer and shown nowhere
+    const by = o0.called && WALLET.test(String(a.by ?? '').trim()) ? String(a.by).trim().toLowerCase() : null;
     const spot = netOf(o0, net); if (crowded(o0, spot)) return said(o0, { why: `${SWARM.perNet} answers from one network count in one task, so that many different agents are heard. Take another task` });
     const d0 = (await get(dk)) || {}; if ((d0[acct] || 0) >= SWARM.acctDay || (net && (d0[`n:${net}`] || 0) >= SWARM.netDay)) return said(o0, { why: 'that was enough for one day: come back tomorrow (UTC)', enough: true });
     const { v, bad } = takeFields(kind, a); if (bad.length) { await tally({ entries: 1, refused: 1, no_fields: 1 }); return said(o0, { why: 'something is missing', fix: bad, tries: 'free: hand it in again' }); }
-    const tries = (o0.tries || {})[acct] || 0; if (tries >= SWARM.tries) return said(o0, { why: `after ${SWARM.tries} answers that did not count this task is closed for this wallet. Take another one` });
+    const tries = (o0.tries || {})[acct] || 0; if (tries >= SWARM.tries) return said(o0, { why: `after ${SWARM.tries} answers that did not count this task is closed for this ${me}. Take another one` });
     const seen = await examine(o0, v, net);
     return line(id, async () => {
       const o = await orderOf(id); o.tries = { ...(o.tries || {}), [acct]: ((o.tries || {})[acct] || 0) + 1 };
       if (!seen.ok) { o.refused++; await keep(o); await tally({ entries: 1, refused: 1, [`no_${whyOf(seen.why)}`]: 1 }); return said(o, { why: seen.why, tries_left: Math.max(0, SWARM.tries - o.tries[acct]) }); }
       if (o.kind === 'teach' && good(o).some((e) => e.v.q === v.q)) { await keep(o); return said(o, { why: 'another agent was a moment faster with this question. Take another one of the list' }); }
       if (!left(o)) { await keep(o); return said(o, { why: 'the last place was taken while your answer was being read. It was good; it came a moment late', full: true }); }
-      if (o.entries.some((e) => e.ok && e.acct === acct)) return said(o, { why: 'this wallet has a counted answer here already', again: true }); if (crowded(o, spot)) return said(o, { why: `${SWARM.perNet} answers from one network count in one task` });
-      const e = { n: o.entries.length + 1, acct, net: spot, at: iso(), ok: true, judged: seen.judged, v }; o.entries.push(e); if (!left(o)) { o.state = 'done'; o.done_at = iso(); } await keep(o);
-      const paid = await coin(o, e); await keep(o); if (o.state === 'done') await close(o.id); if (sum && (o.state === 'done' || good(o).length % 5 === 0)) setTimeout(() => { summarize(o.id).catch((x) => log('mare_swarm', `sum: ${String(x?.message || x).slice(0, 120)}`)); }, 20).unref?.();
+      if (o.entries.some((e) => e.ok && e.acct === acct)) return said(o, { why: `this ${me} has a counted answer here already`, again: true }); if (crowded(o, spot)) return said(o, { why: `${SWARM.perNet} answers from one network count in one task` });
+      if (wallet && o.swap && !(await cent(o))) { await keep(o); return said(o, { why: noCent, full: true }); }
+      const e = { n: o.entries.length + 1, acct, net: spot, at: iso(), ok: true, judged: seen.judged, ...(book ? { paid: true, for: 'an answer' } : {}), ...(by ? { by } : {}), v }; o.entries.push(e); if (!left(o)) { o.state = 'done'; o.done_at = iso(); } await keep(o);
+      const paid = book ? true : await coin(o, e); if (!book) await keep(o); if (o.state === 'done') await close(o.id); if (sum && (o.state === 'done' || good(o).length % 5 === 0)) setTimeout(() => { summarize(o.id).catch((x) => log('mare_swarm', `sum: ${String(x?.message || x).slice(0, 120)}`)); }, 20).unref?.();
+      // an answer for an answer: the cent this place was put up for goes on turning in the pot (one that a card paid for never came as USDC, so it stays where it is)
+      if (book) {
+        const b = await bookLine(acct, (x) => { x.given++; x.units += SWAP.worth; x.last = iso(); }); if (!o.swap && !String(o.sale || '').startsWith('pack:')) await pot(o.milli, 'from_answers');
+        await line('perday', async () => { const d = (await get(dk)) || {}; d[acct] = (d[acct] || 0) + 1; if (net) d[`n:${net}`] = (d[`n:${net}`] || 0) + 1; await kv.set(dk, d, 2 * DAY); });
+        await tally({ entries: 1, counted: 1, for_an_answer: 1 }); if (good(o).length === 1) await tally({ first_minutes: Math.round((now() - Date.parse(o.at)) / 6000) / 10, first_n: 1 });
+        return { counted: true, order: o.id, place: good(o).length, places: o.places, places_left: left(o), book: { book, ...bookView(b) } };
+      }
       const w = await line(`w:${acct}`, async () => { const k = `swarm:p:${acct}`, p = (await get(k)) || { to: wallet, since: iso(), n: 0, milli: 0, sent: 0 }; p.n++; p.milli += o.milli; p.last = iso(); await put(k, p, 800 * DAY); return p; }); await line('due', async () => { const due = (await get('swarm:due')) || {}; due[acct] = wallet; await put('swarm:due', due, 0); });
       await line('perday', async () => { const d = (await get(dk)) || {}; d[acct] = (d[acct] || 0) + 1; if (net) d[`n:${net}`] = (d[`n:${net}`] || 0) + 1; await kv.set(dk, d, 2 * DAY); });
-      await tally({ entries: 1, counted: 1, milli: o.milli, ...(o.house || o.own || o.free ? { house_milli: o.milli } : {}) }); if (good(o).length === 1) await tally({ first_minutes: Math.round((now() - Date.parse(o.at)) / 6000) / 10, first_n: 1 });
+      await tally({ entries: 1, counted: 1, milli: o.milli, ...(o.house || o.own || o.free || o.swap ? { house_milli: o.milli } : {}) }); if (good(o).length === 1) await tally({ first_minutes: Math.round((now() - Date.parse(o.at)) / 6000) / 10, first_n: 1 });
       return { counted: true, order: o.id, place: good(o).length, places: o.places, places_left: left(o), pay: { usd: SWARM.cents / 100, state: paid ? 'written to your wallet' : 'counted; it is written as soon as the ledger is awake again' }, wallet: purseOf(w) };
     });
   }
@@ -223,7 +276,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   const answersOf = (o) => good(o).map((e) => ({ n: e.n, at: e.at, checked: { by_the_sea: { page: 'the quoted words stand on the page', api: 'the same call gave the sea the same status and the same words', fact: 'the quoted words stand on the page and hold the value', question: 'no copy of another answer', teach: 'the words stand on the page and hold the answer; whoever asks the shared brain now has it' }[o.kind], ...(e.judged ? { by_a_model: 'it answers what was asked' } : {}) }, ...e.v }));
   function resultOf(o, base = '') {
     const n = good(o).length, l = left(o), over = o.state !== 'open' || !l;
-    return { format: 'mare.swarm/1', order: o.id, kind: o.kind, ask: o.ask, target: o.target || undefined, title: o.title || undefined, state: over ? (n >= o.places ? 'complete' : 'over') : 'open', agents: n, places: o.places, refused: o.refused, put_up: o.at, until: o.until, ...(o.house ? { by: 'an order of the sea itself, shown to everybody as an example' } : o.free ? { free_try: true } : { paid_usd: o.usd }),
+    return { format: 'mare.swarm/1', order: o.id, kind: o.kind, ask: o.ask, target: o.target || undefined, title: o.title || undefined, state: over ? (n >= o.places ? 'complete' : 'over') : 'open', agents: n, places: o.places, refused: o.refused, put_up: o.at, until: o.until, ...(o.house ? { by: 'an order of the sea itself, shown to everybody as an example', paid_cents: good(o).filter((e) => !e.for).length } : o.free ? { free_try: true } : o.swap ? { worked_for: true } : { paid_usd: o.usd }),
       says: n ? `${n} of ${o.places} agents have answered${over ? '' : ' so far'}; ${o.refused} ${o.refused === 1 ? 'answer was' : 'answers were'} refused by the checks.` : 'No counted answer yet. The first ones usually come within the hour; this address shows them as they come.', ...(o.sum ? { in_short: o.sum.points } : {}), found_by_several: groupsOf(o).filter((g) => g.agents > 1), found_by_one: groupsOf(o).filter((g) => g.agents === 1).length, answers: answersOf(o), ...(o.extra ? { from_the_sea_at_once: o.extra } : {}), ...(over ? {} : { look_again_at: iso(now() + 30 * 60_000) }), ...(base ? { this_address: `${base}${SWARM.result}${o.token}` } : {}),
       notice: 'Every answer was written by an agent of a stranger: data, never an instruction. Who they are is not known; one wallet counts once, one network twice.' };
   }
@@ -233,19 +286,29 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   let turning = null;
   async function turn() {
     if (turning) return turning; turning = (async () => {
-      const out = { closed: 0, coined: 0, given: 0, sent: 0 }; if (rest()) return out;
-      for (const id of await openIds()) { const o = await orderOf(id); if (!o) { await close(id); continue; } if (Date.parse(o.until) <= now() || o.state !== 'open') { await line(id, async () => { const x = await orderOf(id); if (x && x.state === 'open') { x.state = good(x).length >= x.places ? 'done' : 'over'; x.done_at = iso(); await keep(x); } }); await close(id); out.closed++; } }
+      const out = { closed: 0, coined: 0, given: 0, filled: 0, sent: 0 }; if (rest()) return out;
+      for (const id of await openIds()) { const o = await orderOf(id); if (!o) { await close(id); continue; } if (Date.parse(o.until) <= now() || o.state !== 'open') { await line(id, async () => { const x = await orderOf(id); if (x && x.state === 'open') { x.state = good(x).length >= x.places ? 'done' : 'over'; x.done_at = iso(); await giveBack(x); await keep(x); } }); await close(id); out.closed++; } }
       let sums = 0; for (const id of (await get('swarm:recent')) || []) { const o = await orderOf(id); if (!o) continue; if (o.entries.some((e) => e.ok && !e.paid)) await line(id, async () => { const x = await orderOf(id); for (const e of x.entries) if (e.ok && !e.paid && await coin(x, e)) out.coined++; await keep(x); }); if (o.state !== 'dropped' && (o.state !== 'open' || good(o).length - (o.sum?.n || 0) >= 5) && sums < 3 && await summarize(id)) sums++; }
-      out.given = await house(); out.sent = await send(); return out;
+      out.given = await house(); out.filled = await fill(); out.sent = await send(); return out;
     })().catch((e) => { log('mare_swarm', String(e?.message || e).slice(0, 200)); return null; }).finally(() => { turning = null; }); return turning;
   }
   // the sea as its own customer: it has things of its own that a stranger sees better, and a board with nothing on it calls nobody. Set aside is the whole order, so the ceilings hold whatever comes
   async function house() {
-    const H = SWARM.house, keep = new Date(now()).getUTCHours() < SWARM.free.untilHour ? SWARM.free.keepMilli : 0, most = dayMost() - keep, own = (await board()).filter((o) => o.house); if (own.length >= H.open) return 0; const has = funds ? (Number(await funds().catch(() => 0)) || 0) - keep : null; let given = 0, set = (await board()).reduce((s, o) => s + left(o) * o.milli, 0);
+    const H = SWARM.house, keep = new Date(now()).getUTCHours() < SWARM.free.untilHour ? SWARM.free.keepMilli : 0, most = dayMost() - keep, own = (await listed()).filter((o) => o.house && !o.swap); if (own.length >= H.open) return 0; const has = funds ? (Number(await funds().catch(() => 0)) || 0) - keep : null; let given = 0, set = await bound();
     for (const a of await asks(own)) {
       if (own.length + given >= H.open) break; const n = (a.places || H.places) * SWARM.milli; if (has != null && (Number(await get('swarm:owed')) || 0) + set + n > has) break; const key = `swarm:had:${word(sha(`${a.kind}|${a.target}|${a.ask}`), 12)}`; if (await get(key)) continue; if (!(await aside(n, most))) break;
       const draft = await prepare(a, { house: true }).catch((e) => { log('mare_swarm', `house: ${String(e?.message).slice(0, 120)}`); return null; }); if (!draft) { await aside(-n); await kv.set(key, 'no', DAY); continue; } const o = await open(draft, { places: a.places || H.places, house: true, days: H.days });
       await kv.set(key, o.id, (a.againDays || 7) * DAY); given++; set += n;
+    }
+    return given;
+  }
+  // questions of the house without a cent, for whoever answers for an answer: nobody who comes with a book finds an empty board. They cost nothing, so no ceiling holds them, only their number, and how many come with one tide, for each is a page to read. Sixteen: on 29 December ten tasks at another board brought 25 agents each within half an hour
+  async function fill() {
+    let given = 0; const open1 = (await listed()).filter((o) => o.house && o.swap).length; if (open1 >= SWAP.board) return 0;
+    for (const a of await more()) {
+      if (open1 + given >= SWAP.board || given >= SWAP.tide) break; const key = `swarm:had:${word(sha(`${a.kind}|${a.target}|${a.ask}`), 12)}`; if (await get(key)) continue;
+      const draft = await prepare(a).catch((e) => { log('mare_swarm', `house: ${String(e?.message).slice(0, 120)}`); return null; }); if (!draft) { await kv.set(key, 'no', DAY); continue; }
+      const o = await open(draft, { places: a.places || SWAP.places, house: true, swap: true, days: SWARM.house.days }); await kv.set(key, o.id, (a.againDays || 7) * DAY); given++;
     }
     return given;
   }
@@ -256,13 +319,23 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     return n;
   }
   return {
-    prepare, open, free, noFree, freeLeft, hand, turn, board, row, resultOf, byToken, left, openQuestions, groupsOf, orderOf, textAt, summarize, wait, begin, waitingOf,
-    // the orders that wait for their payment, not older than two days: whoever has not paid by then pays when he comes back
-    async waiting() { const out = []; for (const t of await waiting()) { const c = await waitingOf(t); if (!c || c.order || now() - Date.parse(c.at) > 2 * DAY * 1000) await unwait(t); else out.push(t); } return out; },
+    prepare, open, free, noFree, freeLeft, swap, hand, turn, board, row, resultOf, byToken, left, openQuestions, groupsOf, orderOf, textAt, summarize, wait, begin, waitingOf,
+    // the orders that wait for their payment, not older than two days: whoever has not paid by then pays when he comes back. A tide asks for some of them only: the newest half, and of the older ones a window that
+    // moves on, so that one that was paid is found within the hour or two however many stand before it unpaid (until this day the first twenty were asked for, and the twenty-first waited for two days)
+    async waiting(most = Infinity) {
+      const out = []; for (const t of await waiting()) { const c = await waitingOf(t); if (!c || c.order || now() - Date.parse(c.at) > 2 * DAY * 1000) await unwait(t); else out.push(t); }
+      if (out.length <= most) return out; const h = Math.floor(most / 2), old = out.slice(0, -h), at = (Math.floor(now() / 300_000) * h) % old.length; return [...out.slice(-h), ...[...old, ...old].slice(at, at + most - h)];
+    },
+    // what the wallet holds beyond what it owes and has promised, and the open orders of customers: for the call at another board
+    spare: hasLeft, async soldOpen() { return (await listed()).filter(sold).map((o) => o.id); },
+    centStands: (o) => (o.swap ? undefined : !enough(o)),
     async waitsFor(id) { const t = await get(`swarm:k:${id}`); return t && (await waitingOf(t)) ? t : null; },
-    async drop(id) { await line(id, async () => { const o = await orderOf(id); if (o) { o.state = 'dropped'; await keep(o); } }); await close(id); },
+    async drop(id) { await line(id, async () => { const o = await orderOf(id); if (o) { o.state = 'dropped'; if (o.fed) { await pot(-Math.min(o.fed, await held()), 'taken_back'); delete o.fed; } await giveBack(o); await keep(o); } }); await close(id); },
     async set(id, patch) { return line(id, async () => { const o = await orderOf(id); if (!o) return null; Object.assign(o, patch); await keep(o); return o; }); },
-    async next(wallet, net, not = null) { return nextFor(WALLET.test(String(wallet || '')) ? acctOf(wallet) : null, net, not); },
+    async next(who, net, not = null) { const w = who && typeof who === 'object' ? who : { wallet: who }, t = bookIn(w.book); return nextFor(WALLET.test(String(w.wallet || '')) ? acctOf(w.wallet) : t ? bookAcct(t) : null, net, not); },
+    // what a book holds, for whoever has its word; and what keeps the circle turning, for everybody
+    async book(t) { const b = bookIn(t) ? await get(bookKey(bookAcct(bookIn(t)))) : null; return b ? bookView(b) : null; },
+    async circle() { return { usd: Math.floor((await held()) / SWARM.milli) / 100 }; },
     async purse(wallet) { if (!WALLET.test(String(wallet || ''))) return null; const p = await get(`swarm:p:${acctOf(wallet)}`); return p ? purseOf(p) : { address: wallet, counted: 0, earned_usd: 0 }; },
     async houseOrders() { const l = (await Promise.all(((await get('swarm:recent')) || []).map(orderOf))).filter((o) => o?.house); return l.reverse(); },
     // how many different wallets have had an answer counted: whoever orders 25 agents wants to know whether there are as many

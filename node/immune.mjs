@@ -31,7 +31,7 @@ import { SELFHELD } from './selfquarantine.mjs';
 
 const POLICY_KEY = 'immune:policy', REPORTS_KEY = 'immune:reports';
 // (since 30 December 2026) numbers the operator may move without a delivery, and how far at most: policy.limits: [{ name, at, until }]. What the sea may spend in a day on small work it pays itself, in USD
-const LIMITS = Object.freeze({ swarm_day_usd: 5 });
+const LIMITS = Object.freeze({ swarm_day_usd: 5, summon_day: 50 }); // summon_day: how often a day the sea calls agents at another board, 1.1 cents each (node/summon.mjs)
 const MODES = ['normal', 'calm', 'shelter'];
 const PACE = { perMinute: 900, burst: 300 }, SHELTER_PACE = { perMinute: 180, burst: 90 };
 // (since 3.239) an address a provider publishes as its own carries all of its people (node/hosted.mjs)
