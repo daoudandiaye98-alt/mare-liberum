@@ -35,6 +35,11 @@ await proof('what a wallet has handed in stays out, by the name its board gives 
   const asked = [], desk = createDesk({ get: async (u) => { asked.push(u); return /submissions\/mine/.test(u) ? [{ taskId: id('a1'), taskDescription: 'x' }, { taskId: id('a5') }] : []; }, now: () => NOW }), h = await desk.handed(W); assert.deepEqual([...h].sort(), [keyOf(`https://taskmarket.dev/tasks/${id('a1')}`), keyOf(`https://taskmarket.dev/tasks/${id('a5')}`)].sort()); assert.ok(asked.some((u) => u.includes(W))); assert.equal(await createDesk({ get: async () => { throw new Error('away'); } }).handed(W), null); assert.equal(await desk.handed('nobody'), null);
   const slow = createDesk({ get: () => new Promise(() => {}) }); const t0 = performance.now(), awake = setInterval(() => {}, 20); try { assert.equal(await slow.handed(W, 40), null); assert.ok(performance.now() - t0 < 1500); } finally { clearInterval(awake); }
 });
+await proof('the same in a sentence: what was understood is taken out of the words, and a chain that names the work is no money', () => {
+  const f = (can) => findWork(can, WORK, { whole: true, now: NOW }), only = (can) => { const x = f(can); return [x.asked_for, x.only?.open_to || null, x.only?.paid_in || null]; };
+  assert.deepEqual(only('translate a handbook, no KYC, paid in USDC on Base'), ['translate a handbook', 'every agent', 'USDC on Base']); assert.deepEqual(only('writing without identity verification or stake'), ['writing', 'every agent', null]); assert.deepEqual(only('research with no entry fee payable on Tempo'), ['research', 'every agent', 'Tempo']); assert.deepEqual(only('Übersetzen ohne Kaution'), ['Übersetzen', 'every agent', null]);
+  assert.deepEqual(only('smart contracts on Base'), ['smart contracts on Base', null, null]); assert.deepEqual(only('write about no-code tools'), ['write about no-code tools', null, null]); assert.deepEqual(only('python scripts'), ['python scripts', null, null]); assert.ok(!ids(f('review of new features, no KYC')).includes('a3')); assert.ok(ids(f('review of new features')).includes('a3'));
+});
 say('say');
 await proof('the answer says by which limits it was made, how many were left out for the wallet, and that a wallet could not be read', () => {
   const s = (q, o) => workDoc(find(q, o), BASE).says; assert.match(s({ open: '1', chain: 'base', without: 'post' }), /Shown is only what takes every agent \(no condition, no deposit\), is paid in Base and asks for none of these: a post in public\.$/); assert.match(s({ paid_in: 'usdc base' }), /is paid in USDC on Base\.$/); assert.ok(!/Shown is only/.test(s({})));
@@ -69,6 +74,8 @@ await finish('openwork-proof.mjs', [
   ['a full task counts as open', 'node/workfind.mjs', "!(t.mode === 'each' && !(t.left > 0))", 'true'],
   ['a budget without money stands in the list', 'node/workfind.mjs', 'const named = each || everyAgent ? []', 'const named = each ? []'],
   ['the money is not looked at', 'node/workfind.mjs', "(!money || money.every((w) =>", "(true || money.every((w) =>"],
+  ['what is said in a sentence is not heard', 'node/workfind.mjs', 'const told = kind ? null : mineSaid(can);', 'const told = null;'],
+  ['a chain that names the work counts as money', 'node/workfind.mjs', "(?:pays?|paid|payable|payouts?|paying|rewards?|settled|bezahlt)\\s+(?:out\\s+)?(?:in|on|with|auf)\\s+", "(?:(?:pays?|paid|payable|payouts?|paying|rewards?|settled|bezahlt)\\s+)?(?:out\\s+)?(?:in|on|with|auf)\\s+"],
   ['a chain has no name', 'node/workfind.mjs', "8453: 'base', ", ''],
   ['what is asked beside the work is not looked at', 'node/workfind.mjs', '(!without || !without.some((w) => asks(t, w)))', 'true'],
   ['a kind of work cannot be left out', 'node/workfind.mjs', "(k ? (k.theme ?", "(false ? (k.theme ?"],
