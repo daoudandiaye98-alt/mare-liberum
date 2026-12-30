@@ -4,14 +4,21 @@
 //   lookForPay(x, pays)      asks the till once whether one of the open payments has come, also when the buyer closed the window before he was sent back
 //   tillBox(…)               the button to the payment page; the page looks every ten seconds and goes on by itself
 //   pursesOf(keys, units, …) the credits that lie at one place r: r.key pays first, r.more wait behind it, r.pays are open at the till
+// An open payment page is shown for a day and watched for a month: somebody may have left the window open and pay the day after. A second page never takes the place of the first, for whoever pays either of them has paid.
 // A leaf: the router hands in its own helpers (node/smallroutes.mjs).
 import { esc } from './pages.mjs';
+
+export const WATCHED = 30 * 86_400_000, OPENMOST = 8;
+// the open payments a page still shows, and whether one more may be opened here
+export const openNow = (pays, payMs, t = Date.now()) => (pays || []).filter((p) => t - p.at <= payMs);
+export const mayOpen = (pays, payMs, t = Date.now()) => openNow(pays, payMs, t).length < OPENMOST && (pays || []).length < 3 * OPENMOST;
+export const laidOpen = (pays, pay) => [...(pays || []).filter((p) => p.id !== pay.id), pay];
 
 export function pursesOf(keys, units, payMs, now) {
   const bought = (key) => Promise.resolve(keys.bought(key)).catch(() => 0), holds = async (key) => (key ? Math.floor((await bought(key)) / units) : 0), credit = async (r) => { let n = 0; for (const k of [r.key, ...(r.more || [])]) n += await holds(k); return n; };
   // a credit somebody is paying for by card right now is laid down by itself as soon as calls stand on its key; the first key that holds enough for one piece of work pays, the others wait. Says whether anything changed
   async function tilled(r) {
-    let hit = false; if (r.pays?.length) { const open = []; for (const p of r.pays) { if (now() - p.at > payMs) hit = true; else if ((await bought(p.h)) > 0) { hit = true; if (r.key) (r.more ||= []).push(p.h); else r.key = p.h; } else open.push(p); } if (open.length) r.pays = open; else delete r.pays; }
+    let hit = false; if (r.pays?.length) { const open = []; for (const p of r.pays) { if ((await bought(p.h)) > 0) { hit = true; if (r.key) (r.more ||= []).push(p.h); else r.key = p.h; } else if (now() - p.at > WATCHED) hit = true; else open.push(p); } if (open.length) r.pays = open; else delete r.pays; }
     while (r.more?.length && (await holds(r.key)) < 1) { r.key = r.more.shift(); hit = true; } if (r.more && !r.more.length) delete r.more; return hit;
   }
   return { holds, credit, tilled };
@@ -23,7 +30,12 @@ export async function openTill(x, pack, via) {
   if (o?.status !== 201 || !/^https:\/\//.test(String(o.doc?.url || '')) || !sv || sv.bad) return no(o?.status === 429 ? 429 : 503, o?.status === 429 ? 'Too many payment pages were opened from here. Try again in some minutes. Nothing was charged.' : 'No payment page could be opened just now. Nothing was charged.');
   return { key: raw, pay: { h: sv.h, id: sv.id, url: o.doc.url, sku: pack.sku, usd: pack.usd, at: Date.now() } };
 }
-export async function lookForPay(x, pays) { let came = false; for (const p of (pays || []).slice(0, 3)) if ((await Promise.resolve(x.paidFor(p)).catch(() => false)) || (await Promise.resolve(x.recheck(p)).catch(() => false))) came = true; return came; }
+// (the till is asked for all of them at once; for a page that is older than a day once an hour)
+const LATE = new Map();
+export async function lookForPay(x, pays, payMs = 26 * 3_600_000, t = Date.now()) {
+  const due = (pays || []).filter((p) => { if (!p.at || t - p.at <= payMs) return true; if (t - (LATE.get(p.id) || 0) < 3_600_000) return false; LATE.delete(p.id); LATE.set(p.id, t); if (LATE.size > 5000) LATE.delete(LATE.keys().next().value); return true; });
+  return (await Promise.all(due.slice(-3 * OPENMOST).map(async (p) => (await Promise.resolve(x.paidFor(p)).catch(() => false)) || (await Promise.resolve(x.recheck(p)).catch(() => false))))).some(Boolean);
+}
 
 const W = {
   de: { go: (u) => `Jetzt ${u} $ bezahlen`, how: 'Karte, Apple Pay, Google Pay oder Link, einmal, kein Abo. Die Zahlung öffnet sich in einem neuen Fenster. Danach liegt das Guthaben von selbst hier; diese Seite sieht alle zehn Sekunden nach.', show: 'Schlüssel zu diesem Guthaben zeigen', key: 'Hier brauchen Sie ihn nicht. Er ist für Sie, falls Sie das Guthaben auch anderswo nutzen wollen, und wird nur auf dieser Seite gezeigt:' },

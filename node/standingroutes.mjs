@@ -6,12 +6,14 @@
 // A leaf: the router hands in the request and its own helpers (node/smallroutes.mjs). A path it does not know gives null.
 import { STANDING, csvOf, csvRows, standingDoc, standingMd, standingPage } from './standing.mjs';
 import { TRY, WIDE, wideOf } from './wide.mjs';
+import { wideOf as wideNetOf } from './frontdeskroutes.mjs';
 
-const none = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, MOST = 400_000, SLASH_MS = 2400;
+const none = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, MOST = 400_000, SLASH_MS = 2400, wideNet = (x) => { const w = wideNetOf(x.ip); return w.endsWith('::') ? x.workNet(w) : x.workNet(x.ip); };
 export const standingPaths = (p) => p === STANDING.path || p === STANDING.data || p.startsWith(`${STANDING.path}/`) || p.startsWith(STANDING.on) || p.startsWith(STANDING.rows) || p.startsWith(TRY.path);
 const tries = { day: '', all: 0, by: new Map() };
 // may this network try once more today? The count is of this node and this day, and nothing of the question is in it
-export function mayTry(net, now = Date.now()) { const d = new Date(now).toISOString().slice(0, 10); if (tries.day !== d) { tries.day = d; tries.all = 0; tries.by.clear(); } const n = tries.by.get(net) || 0; if (n >= TRY.perNetDay || tries.all >= TRY.perDay) return { ok: false, left: 0 }; tries.by.set(net, n + 1); tries.all++; if (tries.by.size > 50_000) tries.by.delete(tries.by.keys().next().value); return { ok: true, left: TRY.perNetDay - n - 1, back: () => { tries.by.set(net, Math.max(0, (tries.by.get(net) || 1) - 1)); tries.all = Math.max(0, tries.all - 1); } }; }
+// wide: the same network, for IPv6 the whole /48 a customer of a provider gets: three times as many, not 65,536 times
+export function mayTry(net, now = Date.now(), wide = net) { const d = new Date(now).toISOString().slice(0, 10); if (tries.day !== d) { tries.day = d; tries.all = 0; tries.by.clear(); } const n = tries.by.get(net) || 0, all = wide === net ? null : `w|${wide}`, m = all ? tries.by.get(all) || 0 : 0; if (n >= TRY.perNetDay || m >= 3 * TRY.perNetDay || tries.all >= TRY.perDay) return { ok: false, left: 0 }; tries.by.set(net, n + 1); if (all) { tries.by.delete(all); tries.by.set(all, m + 1); } tries.all++; if (tries.by.size > 50_000) tries.by.delete(tries.by.keys().next().value); return { ok: true, left: TRY.perNetDay - n - 1, back: () => { for (const k of all ? [net, all] : [net]) tries.by.set(k, Math.max(0, (tries.by.get(k) || 1) - 1)); tries.all = Math.max(0, tries.all - 1); } }; }
 
 // what somebody sent, as fields: the address, a JSON body, a form, or a text
 async function sentBody(req, url) {
@@ -30,7 +32,7 @@ export async function standingRoutes(x) {
   if (path.startsWith(TRY.path)) {
     if (!get1) return only('GET, HEAD'); const d = wideOf(path.slice(TRY.path.length)); if (!d) return wrong('NOT_FOUND', `one of ${WIDE.map((w) => w.id).join(', ')} stands here`, 404); const a = Object.fromEntries(url.searchParams), lacks = d.wrong(a);
     if (req.method === 'HEAD' || ctx.readOnly) return json({ door: d.id, does: d.gives, call: d.free(base, d.call) }, 200, { ...hdr, 'cache-control': 'public, max-age=3600', 'x-robots-tag': 'noindex' }); if (lacks) return wrong('INVALID_ARGUMENT', lacks, 422, { example: d.free(base, d.call) });
-    const may = ctx.own ? { ok: true, left: TRY.perNetDay, back() {} } : mayTry(x.workNet(x.ip)); if (!may.ok) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: `${TRY.perNetDay} free tries a day for one network, and they are used; they start again at 00:00 UTC` }, go_on: { with_a_wallet: `GET ${base}${d.path} (${(d.micro / 1e6).toFixed(2)} USDC, x402)`, with_a_key: `the same address with authorization: Bearer <key>; a key with 1,000 calls costs 0.99 USD: ${base}/c/micro`, by_itself: `POST ${base}${STANDING.path}` } }, 402, { ...hdr, ...none });
+    const may = ctx.own ? { ok: true, left: TRY.perNetDay, back() {} } : mayTry(x.workNet(x.ip), Date.now(), wideNet(x)); if (!may.ok) return json({ error: { code: 'RESOURCE_EXHAUSTED', message: `${TRY.perNetDay} free tries a day for one network, and they are used; they start again at 00:00 UTC` }, go_on: { with_a_wallet: `GET ${base}${d.path} (${(d.micro / 1e6).toFixed(2)} USDC, x402)`, with_a_key: `the same address with authorization: Bearer <key>; a key with 1,000 calls costs 0.99 USD: ${base}/c/micro`, by_itself: `POST ${base}${STANDING.path}` } }, 402, { ...hdr, ...none });
     try { return json({ ...(await x.desk(d, a)), free: { tries_left_today: may.left, without_a_limit: `${base}${d.path} (${(d.micro / 1e6).toFixed(2)} USD a call)`, by_itself: `POST ${base}${STANDING.path} {"door":"${d.id}","with":${JSON.stringify(a).slice(0, 300)},"every":"1d"}: told only when something is new` } }, 200, { ...hdr, ...none }); }
     catch (e) { may.back(); if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return wrong(e?.code || 'UNAVAILABLE', e?.status ? String(e.message) : 'the work failed here', Number(e?.status) || 502); }
   }
