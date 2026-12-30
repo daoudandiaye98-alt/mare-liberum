@@ -18,7 +18,7 @@ export function layOut() {
   if (existsSync('site/fonts')) { mkdirSync('public/fonts', { recursive: true }); cpSync('site/fonts', 'public/fonts', { recursive: true }); }
   // the painted scenes of the pages (one painting per scene, and the stills of its short film), served the same way
   if (existsSync('site/film')) { mkdirSync('public/film', { recursive: true }); cpSync('site/film', 'public/film', { recursive: true }); }
-  // the pictures a shared result carries (a number, a month), one file each
+  // (since 30 December 2026) the pictures a result shows when somebody shares it, one for each count (node/paneldoor.mjs, node/swarmdoor.mjs): 391 named them in its pages and they answered 404
   if (existsSync('site/og')) { mkdirSync('public/og', { recursive: true }); cpSync('site/og', 'public/og', { recursive: true }); }
   // the faces of the sea when it is shared or saved: preview images, icons, the web manifest
   for (const f of ['demo.mp4', 'og.png', 'og-check.png', 'og-show.png', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon.ico', 'manifest.webmanifest']) if (existsSync(`site/${f}`)) cpSync(`site/${f}`, `public/${f}`);

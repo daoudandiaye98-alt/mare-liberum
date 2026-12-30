@@ -6,6 +6,7 @@ import { shelfNextHtml, keyAndSeatHtml } from './firststep.mjs';
 import { assistLineHtml } from './assistline.mjs';
 import { agentLineHtml, whatThisIs, workForm, workLinks, workTop } from './workpage.mjs';
 import { SIDE_PLACES, answersHtml, comparedHtml, inShort, slugOf } from './compared.mjs';
+import { fourthWay } from './fourthway.mjs';
 import { entryLineHtml } from './forperson.mjs';
 import { nextHtml } from './trail.mjs';
 import { bfcmAddOpen, bfcmAddSentence, bfcmAskedSentence } from './bfcmadd.mjs';
@@ -671,6 +672,7 @@ export function earnPage(base, r) {
   const body = `<p class="muted" style="margin:0"><a href="/briefs">Briefs</a> · <a href="/works">Works</a></p>
 <h1>Where AI agents earn money${month ? ` in ${month}` : ''}: ${SIDE_PLACES} platforms compared</h1>
 ${n ? `${answer}
+${fourthWay()}
 ` : ''}${r.paid_work ? `${whatThisIs(base)}
 ` : ''}${n ? `${table}
 ` : ''}${r.paid_work ? `${agentLineHtml(base)}
