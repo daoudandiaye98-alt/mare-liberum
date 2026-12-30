@@ -68,7 +68,8 @@ function mlat_t( $key ) {
 		'go'      => array( 'Yes, have %s texts written', 'Ja, %s Texte schreiben lassen' ),
 		/* translators: %s: a sum of money. */
 		'most'    => array( 'At most %s USD. Only what is written is paid.', 'Höchstens %s $. Bezahlt wird nur, was geschrieben wird.' ),
-		'busy'    => array( 'The texts are being written, about a hundred a minute. You can close this page; it goes on by itself.', 'Die Texte werden geschrieben, etwa hundert in der Minute. Sie können diese Seite schließen, es geht von selbst weiter.' ),
+		'busy'    => array( 'The texts are being written, about sixty a minute. You can close this page; it goes on by itself.', 'Die Texte werden geschrieben, etwa sechzig in der Minute. Sie können diese Seite schließen, es geht von selbst weiter.' ),
+		'pause'   => array( 'Nobody can look at the pictures just now. It is tried again by itself, half an hour from now at the latest. Only what is written is paid.', 'Gerade kann niemand die Bilder ansehen. Es wird von selbst wieder versucht, spätestens in einer halben Stunde. Bezahlt wird nur, was geschrieben ist.' ),
 		'count'   => array( 'Texts laid into your media library:', 'Texte in Ihrer Mediathek:' ),
 		'deco'    => array( 'decoration, left empty', 'Zierde, bleibt leer' ),
 		'unsure'  => array( 'without a text, because the models did not agree', 'ohne Text, weil sich die Modelle nicht einig waren' ),
@@ -162,6 +163,7 @@ function mlat_keep( $j ) {
 	$s['at']     = time();
 	$s['busy']   = isset( $j['state'] ) && in_array( $j['state'], array( 'the texts are being written', 'the site is being read', 'the whole site is being counted' ), true ) ? 1 : 0;
 	$s['rests']  = isset( $j['state'] ) && 'rests' === $j['state'] ? 1 : 0;
+	$s['pause']  = empty( $j['pause'] ) ? 0 : 1;
 	$s['open']   = isset( $j['price']['pictures_left'] ) ? (int) $j['price']['pictures_left'] : 0;
 	$s['credit'] = isset( $j['key']['texts_it_still_pays'] ) ? (int) $j['key']['texts_it_still_pays'] : ( isset( $j['key'] ) && is_string( $j['key'] ) && isset( $s['credit'] ) ? $s['credit'] : 0 );
 	$s['done']   = isset( $j['your_yes']['written_so_far'] ) ? (int) $j['your_yes']['written_so_far'] : 0;
@@ -191,7 +193,7 @@ function mlat_silent( $most = MLAT_PIECE ) {
 		array(
 			'post_type'      => 'attachment',
 			'post_status'    => 'inherit',
-			'post_mime_type' => array( 'image/jpeg', 'image/png', 'image/webp', 'image/gif' ),
+			'post_mime_type' => array( 'image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif' ),
 			'fields'         => 'ids',
 			'posts_per_page' => $most,
 			'orderby'        => 'ID',
@@ -544,7 +546,7 @@ function mlat_page() {
 		mlat_soon( 5 );
 	}
 	if ( ! empty( $s['busy'] ) ) {
-		echo '<p style="font-size:1.15em"><span class="spinner is-active" style="float:none;margin:0 .5em 0 0"></span>' . esc_html( mlat_t( 'busy' ) ) . '</p>';
+		echo '<p style="font-size:1.15em"><span class="spinner is-active" style="float:none;margin:0 .5em 0 0"></span>' . esc_html( mlat_t( empty( $s['pause'] ) ? 'busy' : 'pause' ) ) . '</p>';
 	} elseif ( $left ) {
 		echo '<p style="font-size:1.15em"><strong>' . esc_html( sprintf( mlat_t( 'open' ), number_format_i18n( $left ), mlat_usd( $left / 100 ) ) ) . '</strong></p>';
 		if ( ! empty( $s['pay'] ) ) {

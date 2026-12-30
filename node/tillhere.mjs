@@ -4,18 +4,22 @@
 //   lookForPay(x, pays)      asks the till once whether one of the open payments has come, also when the buyer closed the window before he was sent back
 //   tillBox(…)               the button to the payment page; the page looks every ten seconds and goes on by itself
 //   pursesOf(keys, units, …) the credits that lie at one place r: r.key pays first, r.more wait behind it, r.pays are open at the till
-// An open payment page is shown for a day and watched for a month: somebody may have left the window open and pay the day after. A second page never takes the place of the first, for whoever pays either of them has paid.
+// An open payment page is shown for a day and watched for a month, as long as its key lives: somebody may have left the window open and pay the day after. A second page never takes the place of the first, for whoever pays either of them has paid.
 // A leaf: the router hands in its own helpers (node/smallroutes.mjs).
 import { esc } from './pages.mjs';
 
-export const WATCHED = 30 * 86_400_000, OPENMOST = 8;
+export const WATCHED = 30 * 86_400_000, OPENMOST = 8, KEYSMOST = 400;
 // the open payments a page still shows, and whether one more may be opened here
+// what would be lost if this place were ended now: the credit that lies here, and a page on which somebody may be paying at this moment. Its credit would find nobody here, only the key beside the button holds it
+export const atStake = (left, pays, what) => { const n = pays?.length || 0; return left > 0 || n ? `${left > 0 ? `credit for ${left} ${left === 1 ? what : `${what}s`} still lies here, and afterwards it is reached only with the key that was shown when it was paid` : ''}${left > 0 && n ? '; and ' : ''}${n ? `${n === 1 ? 'a payment page is' : `${n} payment pages are`} still open: what is paid there now is reached only with the key that stood beside the button` : ''}. Say "anyway": true to end it all the same` : null; };
 export const openNow = (pays, payMs, t = Date.now()) => (pays || []).filter((p) => t - p.at <= payMs);
 export const mayOpen = (pays, payMs, t = Date.now()) => openNow(pays, payMs, t).length < OPENMOST && (pays || []).length < 3 * OPENMOST;
 export const laidOpen = (pays, pay) => [...(pays || []).filter((p) => p.id !== pay.id), pay];
 
-// a key laid down by hand pays from now on; what the one before it still holds is not lost, it waits behind it
-export const layKey = (r, key) => { if (!key) { delete r.key; delete r.more; return r; } const l = [r.key, ...(r.more || [])].filter((k) => k && k !== key); r.key = key; if (l.length) r.more = [...new Set(l)].slice(0, 20); else delete r.more; return r; };
+// a key laid down by hand pays from now on; what the one before it still holds is not lost, it waits behind it. None is ever dropped to make room: until 30 December 2026 the oldest of twenty went, with what was on it.
+// Where so many lie that no other one is taken, the caller is told (noRoom), and lays it down when some are used up
+export const noRoom = (r, key) => !!key && (r.more?.length || 0) >= KEYSMOST && r.key !== key && !r.more.includes(key);
+export const layKey = (r, key) => { if (!key) { delete r.key; delete r.more; return r; } const l = [r.key, ...(r.more || [])].filter((k) => k && k !== key); r.key = key; if (l.length) r.more = [...new Set(l)]; else delete r.more; return r; };
 
 export function pursesOf(keys, units, payMs, now) {
   const bought = (key) => Promise.resolve(keys.bought(key)).catch(() => 0), holds = async (key) => (key ? Math.floor((await bought(key)) / units) : 0), credit = async (r) => { let n = 0; for (const k of [r.key, ...(r.more || [])]) n += await holds(k); return n; };

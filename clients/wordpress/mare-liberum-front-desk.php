@@ -78,6 +78,7 @@ function mlfd_t( $key ) {
 		/* translators: %s: a number of cases. */
 		'lies'    => array( 'Credit for %s cases still lies at the desk. Once the desk is gone you reach it only with the key that was shown when you paid.', 'Am Tresen liegt noch Guthaben für %s Fälle. Ist der Tresen weg, kommen Sie nur noch mit dem Schlüssel daran, der beim Bezahlen gezeigt wurde.' ),
 		'anyway'  => array( 'Remove it all the same', 'Trotzdem entfernen' ),
+		'unpaid'  => array( 'A payment page for this desk is still open. Whoever pays there after the desk is gone reaches the credit only with the key that stands beside the button.', 'Zu diesem Tresen ist noch eine Zahlungsseite offen. Wer dort nach dem Entfernen bezahlt, erreicht das Guthaben nur noch mit dem Schlüssel, der neben dem Knopf zum Bezahlen steht.' ),
 		'kept'    => array( 'The plugin was deleted. Your front desk still holds credit, so it was not taken down. This is its address, with your list and your settings; there you load the line anew or take the desk down:', 'Das Plugin wurde gelöscht. An Ihrem Tresen liegt noch Guthaben, deshalb wurde er nicht abgebaut. Das ist seine Adresse, mit Ihrer Liste und den Einstellungen; dort holen Sie die Zeile wieder oder bauen den Tresen ab:' ),
 		'made'    => array( 'Done. The desk is reading your pages now; it answers in about half a minute.', 'Fertig. Der Tresen liest gerade Ihre Seiten und antwortet in etwa einer halben Minute.' ),
 		'saved'   => array( 'Saved.', 'Gespeichert.' ),
@@ -283,6 +284,7 @@ function mlfd_look( $seconds = 20 ) {
 			'waits'   => isset( $j['asked_while_it_rested'] ) ? (int) $j['asked_while_it_rested'] : 0,
 			'free'    => isset( $j['price']['free_cases_left'] ) ? (int) $j['price']['free_cases_left'] : 0,
 			'onkey'   => isset( $j['pays']['cases_left_on_the_key'] ) ? (int) $j['pays']['cases_left_on_the_key'] : null,
+			'unpaid'  => isset( $j['pays']['payment_pages_open'] ) ? (int) $j['pays']['payment_pages_open'] : 0,
 			'open'    => $open,
 			// Where messages for a person go, and whether that address has said yes.
 			'mails'   => isset( $mail['state'] ) ? ( 'on' === $mail['state'] ? 'on' : 'waits' ) : '',
@@ -424,7 +426,10 @@ function mlfd_page() {
 		if ( ! empty( $s['onkey'] ) ) {
 			echo '<p>' . esc_html( sprintf( mlfd_t( 'lies' ), number_format_i18n( $s['onkey'] ) ) ) . '</p>';
 		}
-		mlfd_form( 'end', mlfd_t( empty( $s['onkey'] ) ? 'end' : 'anyway' ), 'button button-link-delete' );
+		if ( ! empty( $s['unpaid'] ) ) {
+			echo '<p>' . esc_html( mlfd_t( 'unpaid' ) ) . '</p>';
+		}
+		mlfd_form( 'end', mlfd_t( empty( $s['onkey'] ) && empty( $s['unpaid'] ) ? 'end' : 'anyway' ), 'button button-link-delete' );
 	}
 	echo '</div>';
 }
@@ -475,7 +480,7 @@ function mlfd_do() {
 		$tell = ! is_wp_error( $r ) && 200 === $r[0] ? array( 'ok' => true, 'says' => mlfd_t( 'read' ) ) : array( 'ok' => false, 'says' => mlfd_t( 'sorry' ) . ' ' . mlfd_why( $r ) );
 	} elseif ( $d && 'end' === $what ) {
 		$s = get_option( MLFD_STATE );
-		$r = mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'end' => true, 'anyway' => ! empty( $s['onkey'] ) ) );
+		$r = mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'end' => true, 'anyway' => ! empty( $s['onkey'] ) || ! empty( $s['unpaid'] ) ) );
 		if ( ! is_wp_error( $r ) && ( 200 === $r[0] || 404 === $r[0] ) ) {
 			mlfd_forget();
 			$tell['says'] = mlfd_t( 'ended' );

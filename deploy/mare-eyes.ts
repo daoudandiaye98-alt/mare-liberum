@@ -3,24 +3,26 @@
 // secrets of the functions (HETZNER_INFERENCE_KEY) and is seen by neither the node nor whoever builds it.
 //   POST { secret | key, at, sig, op: "ready" | "see", body }
 //   see   { model: "flash" | "qwen", system, user, image: { type, b64 }, schema, max_tokens, ms, purse: "paid" | "taste" }  → { ok, text, tokens, micro_eur }
-// One picture a call, four kinds of picture, at most 4 MB of it, at most 600 tokens out, no tools, no addresses: what is looked at comes in the call itself. Nothing is kept. It does its own check, so it runs
+// One picture a call, five kinds of picture, at most 4 MB of it, at most 600 tokens out, no tools, no addresses: what is looked at comes in the call itself. Nothing is kept. It does its own check, so it runs
 // without a JWT.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const API = "https://inference.hetzner.com/v1";
+const API = "https://inference.hetzner.com/v1", env = (k: string) => Deno.env.get(k) ?? "";
 // micro-euros for a million tokens, value added tax included (19 %): in, in from the cache, out
 export const EYES: Record<string, { id: string; in: number; cached: number; out: number; quiet: string }> = {
   flash: { id: "zai-org/GLM-5.3-Flash", in: 119_000, cached: 29_750, out: 476_000, quiet: "low" },
   qwen: { id: "Qwen/Qwen4-35B-A3B", in: 65_450, cached: 11_900, out: 392_700, quiet: "none" },
 };
-// what a day may cost: the purses of mare-mind, reckoned the same way (the ceilings grow with what strangers paid today, so that none of them ever stops a sale)
+// what a day may cost: the purses of mare-mind, reckoned the same way (a base, more of it until the end of 31 December as the owner said, and a share of what strangers paid today, so that no ceiling ever stops a
+// sale). Both functions spend from one sum. So the eyes stop a euro earlier: a catalogue of pictures never takes the last of a purse from somebody who waits for an answer at a front desk
 type Purse = "session" | "paid" | "taste";
-const DAY: Record<Purse, number> = { session: 1_500_000, paid: 3_000_000, taste: 2_000_000 }, SHARE: Record<Purse, number> = { session: 0, paid: 0.30, taste: 0.10 }, TOP: Record<Purse, number> = { session: 2_500_000, paid: 1_000_000_000, taste: 300_000_000 };
-const capOf = (who: Purse, came: number) => Math.min(TOP[who], DAY[who] + Math.floor(SHARE[who] * Math.max(0, came)));
+const DAY: Record<Purse, number> = { session: Number(env("MARE_MIND_DAY_SESSION") || 1_500_000), paid: Number(env("MARE_MIND_DAY_PAID") || 3_000_000), taste: Number(env("MARE_MIND_DAY_TASTE") || 2_000_000) };
+const MORE = { until: Date.parse("2027-01-01T00:00:00Z"), session: 2_500_000, paid: 3_000_000, taste: 10_000_000 } as const, KEEP: Record<Purse, number> = { session: 0, paid: 1_000_000, taste: 1_000_000 };
+const SHARE: Record<Purse, number> = { session: 0, paid: 0.30, taste: 0.10 }, TOP: Record<Purse, number> = { session: 2_500_000, paid: 1_000_000_000, taste: 300_000_000 };
+const capOf = (who: Purse, came: number, now = Date.now()) => Math.min(TOP[who], Math.max(DAY[who], now < MORE.until ? MORE[who] : 0) + Math.floor(SHARE[who] * Math.max(0, came))) - KEEP[who];
 // a picture is counted with this many tokens before it goes out; the bill corrects it
 const LOOK = 6000;
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
-const env = (k: string) => Deno.env.get(k) ?? "";
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 const b64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -61,7 +63,7 @@ Deno.serve(async (req: Request) => {
 
   const x = b.body ?? {}, t0 = Date.now(), name = String(x.model ?? "flash"), m = EYES[name], pic = x.image ?? {}, who: Purse = own === "session" ? "session" : x.purse === "paid" ? "paid" : "taste";
   if (!m || typeof x.system !== "string" || typeof x.user !== "string") return json({ error: "a model by its short name, system and user" }, 400);
-  if (!/^image\/(?:jpeg|png|webp|gif)$/.test(String(pic.type)) || typeof pic.b64 !== "string" || pic.b64.length < 40 || pic.b64.length > 5_600_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(pic.b64.slice(0, 2000) + pic.b64.slice(-200))) return json({ error: "one picture: { type, b64 }, at most 4 MB" }, 400);
+  if (!/^image\/(?:jpeg|png|webp|gif|avif)$/.test(String(pic.type)) || typeof pic.b64 !== "string" || pic.b64.length < 40 || pic.b64.length > 5_600_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(pic.b64.slice(0, 2000) + pic.b64.slice(-200))) return json({ error: "one picture: { type, b64 }, at most 4 MB" }, 400);
   const most = Math.min(600, Math.max(16, Number(x.max_tokens) || 300)), size = weigh(x.system) + weigh(x.user); if (size > 6000) return json({ error: "too long" }, 413);
   const cap = capOf(who, SHARE[who] ? await income() : 0), max = Math.ceil(((size + LOOK) * m.in + most * m.out) / 1e6), left = await book(who, `${name}-eyes`, { calls: 1, tin: size + LOOK, tout: most, micro: max }, cap);
   if (left === null || left < 0) return json({ error: left === null ? "the purse did not answer" : "the purse of the day is empty" }, left === null ? 503 : 429);

@@ -54,7 +54,7 @@ A language model writes them and a second one checks them. That catches much, no
 
 = Why did some pictures get no text? =
 
-The two models did not agree, the picture is larger than 3 MB, or it could not be opened from outside. Such a picture costs nothing.
+The two models did not agree, the picture is larger than 4 MB, or it could not be opened from outside. Such a picture costs nothing.
 
 = My website is not online yet. =
 
