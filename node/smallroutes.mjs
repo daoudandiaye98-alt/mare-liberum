@@ -13,7 +13,7 @@ import { WATCH, leastOf, sameSays, verdict, watchDoc, watchMd, watchPage } from 
 import { BUILDERS, buildersDoc, buildersMd, buildersPage } from './buildersdoor.mjs';
 import { clientsDoc, clientsMd, clientsPage } from './clientsdoor.mjs'; import { CLIENTS } from './fourthway.mjs';
 import { STUDY, besideHtml, study, studyDoc, studyLine, studyMd, studyPage } from './pricingstudy.mjs';
-import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, waitDoc, waitMd, waitPage, workDoc, workMd, workPage } from './swarmdoor.mjs';
+import { SWARM_DOORS, briefDoc, briefPage, handedDoc, orderedDoc, resultMd, resultPage, swarmDoc, swarmDoorOf, swarmMd, swarmPage, waitDoc, waitMd, waitPage, workDoc, workMd, workPage, heardDoc, heardMd, heardPage } from './swarmdoor.mjs';
 import { createHash } from 'node:crypto';
 
 // every small door that is sold, in the order of the shelf: the lists of the router are made of this one
@@ -55,6 +55,7 @@ export async function smallRoutes(x) {
     const byForm = path === SWARM.path && req.method === 'POST'; if (!get1 && !byForm) return only(path === SWARM.path ? 'GET, HEAD, POST' : 'GET, HEAD'); const b1 = byForm ? await swarmByCard(x, S, { asPage, none, hdr, wrong, net }) : null; if (b1?.res) return b1.res; const [l, days, own] = await Promise.all([open(), S.numbers().catch(() => []), S.houseOrders().catch(() => [])]), example = own.filter((o) => o.kind !== 'fact' && o.entries.filter((e) => e.ok).length >= 3).sort((a, b) => b.entries.length - a.entries.length)[0] || null, s = swarmDoc(base, { open: l, days, example, card: true }), h = b1 ? none : { 'cache-control': 'public, max-age=60' };
     return path === SWARM.data ? json(s, 200, { ...CORS, ...h }) : out(s, () => swarmMd(s), () => swarmPage(base, s, { example: example ? S.resultOf(example, base) : null, card: true, ...(b1 ? { said: b1.said, asked: b1.asked } : { asked: { target: url.searchParams.get('target'), ask: url.searchParams.get('ask') } }) }), h, b1?.status || 200);
   }
+  if (path === SWARM.results) { if (!get1) return only('GET, HEAD'); const s = heardDoc((await S.houseOrders().catch(() => [])).map((o) => S.resultOf(o, base)), base); return out(s, () => heardMd(s), () => heardPage(base, s), { 'cache-control': 'public, max-age=300' }); }
   if (path === SWARM.work) { if (!get1) return only('GET, HEAD'); const l = await open(), s = workDoc(l, base); return out(s, () => workMd(s), () => workPage(base, s), { 'cache-control': 'public, max-age=20' }); }
   if (path.startsWith(SWARM.at)) {
     const id = path.slice(SWARM.at.length), o = await S.orderOf(id); if (!o || o.state === 'dropped') return wrong('NOT_FOUND', 'there is no such task', 404, { open_tasks: `${base}${SWARM.work}` });
