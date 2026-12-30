@@ -2,13 +2,13 @@
 // (WebAIM Million, February 2026: 53.1 percent). Here one is written for a cent: for one picture, for a list, for every new picture as it comes, or for a whole website that is named once.
 //   see       a model looks at the picture and writes, a second one of another make holds the sentence against the picture. What they do not agree on is not handed out and costs nothing
 //   checked   a program looks over it before: no number, no quoted word and no address that stands neither in the picture nor near it, no "picture of", at most 140 signs, the right language
-//   nobody    the pictures are not kept. Of a website stay the addresses of its pictures and the sentences, for sixty days
+//   nobody    the pictures are not kept. Of a website stay the addresses of its pictures and the sentences, until sixty days after they were last asked for
 // A decoration needs no words: it is named as one, and costs nothing.
 // Two parts: the work on one picture (describe), and the pictures of a website (createAlt). Reading a stranger's page runs beside the node (picturesIn, by node/aside.mjs).
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 const MIN = 60_000, DAY = 86_400_000;
-export const ALT = Object.freeze({ path: '/alt', data: '/alt.json', micro: 10_000, units: 10, usd: 0.01, signs: 140, bytes: 3_000_000, pageBytes: 2_000_000, free: 40, whole: 1000, daily: 60, pictures: 10_000, samples: 3, chunk: 200, days: 60, lanes: 4, jobs: 6, perNetDay: 5, perWpNetDay: 60, perWpHostDay: 3, perDay: 600, named: 200, most: 10_000, growMost: 500, growNow: 20, waitMs: 14_000, tickMs: 5_000, kept: 60, asked: 80, payMs: 26 * 60 * MIN });
+export const ALT = Object.freeze({ path: '/alt', data: '/alt.json', micro: 10_000, units: 10, usd: 0.01, signs: 140, bytes: 3_000_000, pageBytes: 2_000_000, free: 40, whole: 1000, daily: 60, pictures: 10_000, library: 50_000, samples: 3, chunk: 200, days: 60, daysPaid: 400, lanes: 4, jobs: 6, perNetDay: 5, perWpNetDay: 200, wpFreePerNet: 20, perDay: 1500, madePerDay: 20_000, idle: 1000, idlePerText: 4, sameYesMs: 10 * MIN, named: 200, most: 10_000, growMost: 500, growNow: 20, waitMs: 14_000, tickMs: 5_000, kept: 60, asked: 80, payMs: 26 * 60 * MIN });
 const root = (b) => String(b || '').replace(/\/+$/, ''), sha = (s) => createHash('sha256').update(String(s)).digest('hex'), iso = (t) => new Date(t).toISOString();
 const said = (v, n = 300) => String(v ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const no = (code, message, status = 422) => { throw Object.assign(new Error(message), { code, status }); };
@@ -91,7 +91,7 @@ export function nameOf(src, deep) {
   var u, q, p, s, m, file, a = 0xdeadbeef, b = 0x41c6ce57, i, c; try { u = new URL(src); } catch (e) { return ''; } q = u.searchParams; p = u.pathname; m = /^\/cdn-cgi\/image\/[^/]+\/(.+)$/.exec(p); s = m ? (/^https?:/.test(m[1]) ? m[1] : '/' + m[1]) : q.get('url') || q.get('src') || q.get('image') || '';
   if (!deep && /^(?:https?:\/)?\//.test(s)) { try { return nameOf(new URL(s, u.origin).href, 1); } catch (e) { /* the address of the service itself */ } }
   p = p.replace(/\/image\/upload\/(?:[a-z]{1,3}_[^/]+\/)+/, '/image/upload/').replace(/\/cache\/[0-9a-f]{32}\//, '/').replace(/\/(\d+)-[a-z]+_default\//, '/$1/'); if (/\bstoryblok\.com$/.test(u.hostname)) p = p.replace(/\/m\/(?:\d+x\d+|filters:)?.*$/, ''); if (/\bwixstatic\.com$/.test(u.hostname)) p = p.replace(/(\/media\/[^/]+)\/v1\/.*$/, '$1'); if (/\/thumbnail\//.test(p)) p = p.replace('/thumbnail/', '/media/').replace(/_\d{2,4}(?:x\d{2,4})?(?=\.\w{3,4}$)/, ''); if (/\/cdn\/shop\/|\/s\/files\//.test(p)) p = p.replace(/_(?:pico|icon|thumb|small|compact|medium|large|grande|original|master)(?=\.\w{3,4}$)/, '');
-  p = p.replace(/-\d{2,4}x\d{2,4}(?=\.\w{3,4}$)/, '').replace(/_(?:\d{1,4}x\d{0,4}|x\d{1,4})(?:_crop_\w+)?(?:@\dx)?(?=\.\w{3,4}$)/, '').replace(/-scaled(?=\.\w{3,4}$)/, ''); file = /\.(?:jpe?g|png|webp|gif|avif)$/i.test(p); s = [];
+  p = p.replace(/-(\d{2,4})x(\d{2,4})(?=\.\w{3,4}$)/, function (w, x, y) { return x === y || (x > 99 && y > 99) ? '' : w; }).replace(/_(?:\d{1,4}x\d{0,4}|x\d{1,4})(?:_crop_\w+)?(?:@\dx)?(?=\.\w{3,4}$)/, '').replace(/-scaled(?=\.\w{3,4}$)/, ''); file = /\.(?:jpe?g|png|webp|gif|avif)$/i.test(p); s = [];
   if (!file) { q.forEach(function (v, k) { if (!/^(?:w|h|q|wid|hei|width|height|quality|dpr|fit|crop|fm|fmt|format|auto|resize|scale|qlt|sharp)$/i.test(k)) s.push(k + '=' + v); }); s.sort(); }
   s = u.hostname.replace(/^www\./, '') + p + (s.length ? '?' + s.join('&') : ''); for (i = 0; i < s.length; i++) { c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
@@ -103,9 +103,17 @@ export function altState(alt, src, hidden = false) {
   return !t || /\.(?:jpe?g|png|webp|gif|avif|svg|bmp|tiff?)$/i.test(t) || (stem && !/\s/.test(t) && t.toLowerCase() === stem.toLowerCase() && /[\d_-]/.test(stem)) || CODE(t) || /^(?:img|image|images|bild|bilder|foto|photo|picture|grafik|graphic|dsc|dscn|pic|untitled|unbenannt|placeholder|platzhalter|banner|header|slider|slide|thumbnail|thumb|icon|null|undefined|alt|alt text|screenshot)?[\s_\-–.()#\d]*$/i.test(t) ? 'weak' : 'fine';
 }
 export const SILENT = Object.freeze(['missing', 'weak', 'empty']);
-// every address a page gives for one picture: whichever the browser takes, it is one of these
+// every address a page gives for one picture: whichever the browser takes, it is one of these. Where a page loads its pictures late, src and srcset hold what stands in for them until then: often one and the
+// same file for all of them (blank.gif). That is no name of any of them, else a text would be read out for the wrong picture
 const listOf = (set) => String(set || '').split(/,\s+|,(?=https?:|\/)/).slice(0, 40).map((x) => x.trim().split(/\s+/)[0]).filter(Boolean);
-const addressesOf = (a, more = []) => [a['data-src'], a['data-lazy-src'], a['data-original'], a.src, ...listOf(a.srcset), ...listOf(a['data-srcset']), ...listOf(a['data-lazy-srcset']), ...more].filter((x) => x && !/^data:/i.test(x));
+const STANDS_IN = /(?:^|[/_.-])(?:blank|placeholder|platzhalter|spacer|pixel|loading|loader|lazy(?:load)?|transparent|dummy|empty|preload|1x1|no-?image|default)(?:[_.-][\w-]{0,40})?\.(?:gif|png|svg|jpe?g|webp|avif)(?:[?#]|$)/i;
+const LATER = ['data-src', 'data-lazy-src', 'data-original', 'data-srcset', 'data-lazy-srcset'], addressesOf = (a, more = []) => { const late = LATER.some((k) => a[k]); return [a['data-src'], a['data-lazy-src'], a['data-original'], ...listOf(a['data-srcset']), ...listOf(a['data-lazy-srcset']), ...(late ? [] : [a.src, ...listOf(a.srcset)]), ...more].filter((x) => x && !/^data:/i.test(x) && !STANDS_IN.test(x)); };
+// to which of the pictures seen so far one belongs. by: name → picture, each with its main name (name) and its other ones (names). It is the same when its main address is an address of the other, or the other
+// way round, or when they share two; one that is shared alone stands in for something, and is a name of neither from then on
+export function sameAs(by, p) {
+  const own = by.get(p.name); if (own) return own; const n = new Map(); for (const k of p.names) { const o = by.get(k); if (!o) continue; if ((o.k ?? o.name) === k) return o; n.set(o, [...(n.get(o) || []), k]); }
+  for (const [o, l] of n) if (l.length > 1) return o; for (const [o, [k]] of n) { by.set(k, null); for (const f of ['n', 'names']) if (o[f]) o[f] = o[f].filter((z) => z !== k); } return null;
+}
 export function picturesIn(html, at) {
   const h = String(html || '').slice(0, ALT.pageBytes), tag = /<(\/?)(img|a|h[1-3]|figure|figcaption|picture|source|title|html|base|script|style|template|noscript|svg|!--)(?=[\s>/]|(?<=!--))/gi, out = [], links = new Set(), gone = new Map(); let base = at, lang = null, title = '', head = '', open = null, from = 0, inFigure = [], sources = null, n = 0, lost = 0;
   const abs = (u) => { try { const x = new URL(u, base); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; } }, text = (a, b) => said(plain(h.slice(a, Math.min(b, a + 2000)).replace(/<[^<>]*>/g, ' ')), 160);
@@ -115,13 +123,13 @@ export function picturesIn(html, at) {
     if (!close && ['script', 'style', 'template', 'svg'].includes(name)) { const to = past(name, end + 1); if (to > 0) tag.lastIndex = to; continue; }
     if (name === 'html' && a.lang) lang ||= tongueOf(a.lang); else if (name === 'base' && a.href) base = abs(a.href) || base; else if (name === 'a' && !close && a.href && links.size < 600) { const u = abs(a.href.split('#')[0]); if (u) links.add(u); }
     else if (/^(?:h[1-3]|title|figcaption)$/.test(name)) { if (!close) { open = name; from = end + 1; } else if (open === name) { const t = text(from, m.index); if (name === 'title') title ||= t; else if (name === 'figcaption') { for (const p of inFigure) p.near = t; } else head = t; open = null; } }
-    else if (name === 'figure') inFigure = []; else if (name === 'picture') sources = close ? null : []; else if (name === 'source') { if (sources && sources.length < 60) sources.push(...listOf(a.srcset), ...listOf(a['data-srcset'])); }
+    else if (name === 'figure') inFigure = []; else if (name === 'picture') sources = close ? null : []; else if (name === 'source') { if (sources && sources.length < 60) sources.push(...listOf(a['data-srcset'] || a.srcset)); }
     else if (name === 'img') { const src = abs(srcOf(a) || ''), w = Number(a.width) || 0, hh = Number(a.height) || 0; if (!src || out.length >= 1500 || /\.svg(?:$|\?)/i.test(src) || (w && w <= 24) || (hh && hh <= 24)) continue; const hidden = a['aria-hidden'] === 'true' || /^(?:presentation|none)$/i.test(a.role || ''), alt = Object.hasOwn(a, 'alt') ? said(a.alt, 300) : null, names = [...new Set([src, ...addressesOf(a, sources || []).map(abs)].filter(Boolean).map((u) => nameOf(u)).filter(Boolean))].slice(0, 25), p = { src, name: names[0] || '', names, alt, state: altState(alt, src, hidden), near: said(a.title, 160) || head }; out.push(p); inFigure.push(p); }
   }
   return { title: said(title, 160), lang, pictures: out, links: [...links] };
 }
 // how many different pictures a page has, how many of them tell nothing to somebody who cannot see them, and how many are marked as empty (the check of a website, node/check.mjs)
-export function silentIn(html, at) { const by = new Map(), rank = { missing: 4, weak: 3, empty: 2, fine: 1, decoration: 0 }, l = []; for (const p of picturesIn(html, at).pictures) { const had = p.names.map((k) => by.get(k)).find(Boolean) || { s: p.state }; if (!l.includes(had)) l.push(had); if (rank[p.state] > rank[had.s]) had.s = p.state; for (const k of p.names) by.set(k, had); } const n = (...s) => l.filter((x) => s.includes(x.s)).length; return { on_the_home_page: l.length, say_nothing: n('missing', 'weak'), marked_as_empty: n('empty') }; }
+export function silentIn(html, at) { const by = new Map(), rank = { missing: 4, weak: 3, empty: 2, fine: 1, decoration: 0 }, l = []; for (const p of picturesIn(html, at).pictures) { let had = sameAs(by, p); if (!had) l.push(had = { s: p.state, name: p.name, names: p.names }); if (rank[p.state] > rank[had.s]) had.s = p.state; for (const k of p.names) if (!by.has(k)) by.set(k, had); } const n = (...s) => l.filter((x) => s.includes(x.s)).length; return { on_the_home_page: l.length, say_nothing: n('missing', 'weak'), marked_as_empty: n('empty') }; }
 const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // for whoever has just seen it: one click, and he has the number for the whole website and three texts. Where every picture speaks, nobody is asked
 export function altInvite(url, from = 'page', n = null) {
