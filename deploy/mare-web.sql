@@ -11,11 +11,11 @@ begin
   -- what strangers paid this month, in micro-euros, as in mare_mind_income: settled, never a test of our own
   select coalesce(sum(s.amount_cents), 0)::numeric * 9000 into came from mare.sales s where s.status = 'settled' and s.amount_cents > 0 and coalesce(s.method, '') <> 'test' and coalesce(s.settled_at, s.ts) >= (m::timestamp at time zone 'utc');
   most := p_free + floor(p_share * came / p_micro)::integer;
-  -- a day may use twice its even share of what is left, so a busy day is served and the end of the month is not empty; a building session a quarter of that
+  -- a day may use twice its even share of what is left, so a busy day is served and the end of the month is not empty; a building session a quarter of that, and half in the last two days, when what is left of the free credit ends anyway
   most_today := greatest(10, ceil(2.0 * (most - (used - today)) / days)::integer); if days = 1 then most_today := most - (used - today); end if;
   -- three tenths of a day's share are there from midnight, the rest comes with the hours: whoever asks in the evening is served as well as whoever asks in the morning
   most_now := ceil(most_today * (0.3 + 0.7 * extract(epoch from (now() at time zone 'utc')::time) / 86400))::integer;
-  if p_n > 0 and (used + p_n > most or today + p_n > most_now or (p_who = 'session' and mine + p_n > greatest(10, most_today / 4))) then return jsonb_build_object('ok', false, 'used', used, 'most', most, 'today', today, 'most_today', most_today, 'most_now', most_now, 'left', most - used, 'left_today', most_now - today); end if;
+  if p_n > 0 and (used + p_n > most or today + p_n > most_now or (p_who = 'session' and mine + p_n > greatest(10, most_today / (case when days <= 2 then 2 else 4 end)))) then return jsonb_build_object('ok', false, 'used', used, 'most', most, 'today', today, 'most_today', most_today, 'most_now', most_now, 'left', most - used, 'left_today', most_now - today); end if;
   if p_n <> 0 then insert into mare.web_spend as s (day, who, n) values (d, p_who, greatest(p_n, 0)) on conflict (day, who) do update set n = greatest(0, s.n + p_n); used := used + p_n; today := today + p_n; end if;
   return jsonb_build_object('ok', true, 'used', used, 'most', most, 'today', today, 'most_today', most_today, 'most_now', most_now, 'left', most - used, 'left_today', most_now - today);
 end $$;
