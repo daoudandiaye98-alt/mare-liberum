@@ -11,6 +11,8 @@
 //            fetch that is no navigation count nothing, and a Referer from google.com names no assistant
 //   search   (since 3.279) the people a search engine sends are counted by the same rule and stand apart (from_search): the engine by the
 //            exact host, once per network and day, without the words that were searched, and never among the assistants
+//   drew     (since 30 December 2026) beside each number stands how many of them loaded the style sheet of the page: once per arrival, within two minutes, only as a style sheet, and never
+//            for a network that did not arrive; the store holds a count and nothing about the network
 //   kept     the store holds only names and kinds of page: no address, no Referer path, no query, no client string
 //   same     a page answered with utm_source or an assistant's Referer is byte for byte the page answered without
 //   shown    /funnel.json and /open.json carry arrivals (today, total_today, last_7_days, line, rule); the line names the
@@ -131,17 +133,27 @@ console.log('search');
 await proof('a person a search engine sends is counted under its name, once per network and day, apart from the assistants; a look-alike host and a crawler are not', async () => {
   for (const [r, want] of [['https://www.google.com/', 'google'], ['https://www.google.co.uk/search?q=x', 'google'], ['android-app://com.google.android.googlequicksearchbox/', 'google'], ['https://www.bing.com/', 'bing'], ['https://duckduckgo.com/', 'duckduckgo'], ['https://yandex.ru/', 'yandex'], ['https://de.search.yahoo.com/', 'yahoo'], ['https://search.brave.com/', 'brave'], ['https://www.google.com.evil.dev/', null], ['https://notgoogle.com/', null], ['https://mail.google.com/', null], ['https://gemini.google.com/app', null], ['https://chatgpt.com/', null], ['', null], [null, null]]) assert.equal(engineFrom({ referer: r }), want, String(r));
   const of = async () => (await funnel()).arrivals.from_search, was = await of(), assistants = JSON.stringify(await today()), G = '198.18.7.7', go = (path, referer, o = {}, ip) => call(path, { headers: nav({ referer, ...o }), ...(ip ? { ip } : {}) });
-  await go('/earn/find/few', 'https://www.google.com/search?q=secret+words', {}, G); await go('/earn/find/few', 'https://www.google.com/', {}, G); await go('/reef', 'https://www.google.de/', {}, G); await go('/code', 'https://www.bing.com/search?q=secret+words'); await go('/code', 'https://www.bing.com/', { 'user-agent': UA.gptbot }); await go('/code', 'https://www.bing.com.evil.dev/');
+  await go('/earn/find/few', 'https://www.google.com/search?q=secret+words', {}, G); await go('/earn/find/few', 'https://www.google.com/', {}, G); await go('/reef', 'https://www.google.de/', {}, G); await go('/code', 'https://www.bing.com/search?q=secret+words'); await go('/code', 'https://www.bing.com/', { 'user-agent': UA.gptbot }); await go('/code', 'https://www.google.com/', { 'sec-fetch-site': 'none' }); await go('/ways', 'https://www.google.com/', { 'sec-fetch-site': 'same-origin' }); await go('/code', 'https://www.bing.com.evil.dev/');
   const is = await of(), more = (e, d) => (is.today[e]?.[d] || 0) - (was.today[e]?.[d] || 0); assert.equal(more('google', 'earn'), 1); assert.equal(more('google', 'reef'), 1); assert.equal(more('bing', 'code'), 1); assert.equal(is.total_today - was.total_today, 3); assert.equal(JSON.stringify(await today()), assistants, 'none of them stands among the assistants'); assert.match(is.line, /^People who came from a search engine today: \d+ \(Google \d+, Bing \d+\)\.$/); assert.match(is.rule, /what was searched for is not known here/); assert.equal(is.last_7_days.days.length, 7); assert.ok(is.last_7_days.by_engine.google >= 2); assert.ok(!('google' in (await funnel()).arrivals.last_7_days.by_assistant));
   for (const k of kv.keys('arrival:')) assert.ok(!/secret|words|198\.18/.test(JSON.stringify(await kv.get(k))), 'neither the words nor the address');
   const o = await call('/open.json', { headers: { accept: 'application/json', 'user-agent': UA.tool }, ip: '127.0.0.1' }); assert.equal(o.j.arrivals.from_search.line, is.line); assert.equal(searchLine({ chatgpt: { earn: 4 } }), 'People who came from a search engine today: 0.');
+});
+
+console.log('drew');
+await proof('of those who arrive, the browsers that load the style sheet of the page stand apart; a program that takes only the text, one that asks for the file as anything else and a network that never arrived do not', async () => {
+  const of = async () => { const a = (await funnel()).arrivals; return [a.drew.today, a.from_search.drew.today, a.drew.last_7_days, a.from_search.drew.last_7_days]; }, css = (ip, dest = 'style') => call('/depth.css?v=1', { headers: { accept: 'text/css,*/*;q=0.1', 'user-agent': UA.chrome, 'sec-fetch-mode': 'no-cors', 'sec-fetch-site': 'same-origin', ...(dest ? { 'sec-fetch-dest': dest } : {}) }, ip }), was = await of(), P = '198.18.9.1', Q = '198.18.9.2', R = '198.18.9.3';
+  await call('/earn?utm_source=chatgpt.com', { headers: nav(), ip: P }); await call('/swarm', { headers: nav({ referer: 'https://www.google.com/' }), ip: Q }); await call('/swarm', { headers: nav({ referer: 'https://www.google.com/' }), ip: R }); assert.deepEqual(await of(), was, 'to arrive is not to draw');
+  assert.equal((await css(P)).status, 200); await css(P); await css('198.18.9.9'); await css(R, 'empty'); await css(R, null); let is = await of(); assert.deepEqual(is, [was[0] + 1, was[1], was[2] + 1, was[3]]); await css(Q); is = await of(); assert.deepEqual(is, [was[0] + 1, was[1] + 1, was[2] + 1, was[3] + 1]);
+  const a = (await funnel()).arrivals; assert.equal(a.from_search.drew.by_page_today.google.swarm, 1); assert.match(a.drew.says, /the least it can have been/); assert.ok(a.total_today >= a.drew.today && a.from_search.total_today > a.from_search.drew.today);
+  let t = Date.parse('2026-12-30T10:00:00Z'); const one = createArrivals(memoryKv(), { now: () => new Date(t).toISOString() }), m = { kind: 'browser', mode: 'navigate', dest: 'document', ip: P }; one.count(m, { path: '/cents', utm: 'chatgpt.com' }); t += 119_000; assert.equal(one.drew({ ip: P, dest: 'style' }), true); one.count({ ...m, ip: Q }, { path: '/cents', utm: 'chatgpt.com' }); t += 121_000; assert.equal(one.drew({ ip: Q, dest: 'style' }), false, 'two minutes later it is another visit'); assert.equal((await one.stats()).drew.today, 1);
+  const o = await call('/open.json', { headers: { accept: 'application/json', 'user-agent': UA.tool }, ip: '127.0.0.1' }); assert.deepEqual(o.j.arrivals.drew, a.drew);
 });
 
 console.log('kept');
 await proof('the store holds only names and kinds of page: no address, no Referer path, no query, no client string', async () => {
   const keys = kv.keys('arrival:'); assert.ok(keys.length >= 1, 'a day is kept');
   for (const k of keys) {
-    assert.match(k, /^arrival:day:\d{4}-\d{2}-\d{2}$/);
+    assert.match(k, /^arrival:(?:day|drew):\d{4}-\d{2}-\d{2}$/);
     const v = await kv.get(k), raw = JSON.stringify(v);
     for (const [name, ds] of Object.entries(v)) { assert.ok([...ARRIVAL.names, ...ARRIVAL.engines].some(([x]) => x === name), name); for (const [d, c] of Object.entries(ds)) { assert.ok(ARRIVAL.doors.includes(d), d); assert.ok(Number.isInteger(c) && c > 0); } }
     for (const bad of [A, B, C, '203.0.113', 'is-mare-liberum-safe', 'search', 'utm', 'Mozilla', 'perplexity.ai', 'chatgpt.com']) assert.ok(!raw.includes(bad), `${bad} is not kept`);
@@ -220,7 +232,12 @@ if (!process.argv.includes('--no-controls')) {
     ['the earning page counted as other', 'node/arrivals.mjs', "  if (/^\\/earn(\\.json|\\/|$)/.test(p)) return 'earn';\n", ''],
     ['a page one can buy on counts among the others', 'node/arrivals.mjs', 'return word && Object.hasOwn(ARRIVAL.families, word) ? ARRIVAL.families[word] : \'other\';', "return 'other';"],
     ['a word every object knows is a family', 'node/arrivals.mjs', 'return word && Object.hasOwn(ARRIVAL.families, word) ?', 'return word && ARRIVAL.families[word] ?'],
-    ['whom a search engine sends counts nowhere', 'node/arrivals.mjs', ' || engineFrom(at); if', '; if'],
+    ['whoever loads a style sheet has arrived', 'node/arrivals.mjs', 'w = waits.get(k); if (!w) return false;', "w = waits.get(k) || { d: now().slice(0, 10), name: 'chatgpt', door: 'home', t: Date.parse(now()) };"],
+    ['the file counts whatever it is asked for as', 'node/arrivals.mjs', "if (!kv || !waits.size || m.dest !== 'style') return false;", 'if (!kv || !waits.size) return false;'],
+    ['an arrival waits all day for its style sheet', 'node/arrivals.mjs', 'drawMs: 120_000', 'drawMs: 86_400_000'],
+    ['the page forgets to say that it is drawn', 'node/core.mjs', "if (path === '/depth.css') arrivalsOf(", "if (path === '/depth.csss') arrivalsOf("],
+    ['whom a search engine sends counts nowhere', 'node/arrivals.mjs', 'arrivalFrom(at) || said; if', 'arrivalFrom(at); if'],
+    ['a program that names Google and says it came from nowhere counts', 'node/arrivals.mjs', "m.site && m.site !== 'cross-site' && /^https?:/i.test(String(at.referer || '')) ? null : engineFrom(at)", 'engineFrom(at)'],
     ['whom a search engine sends stands among the assistants', 'node/arrivals.mjs', 'per = of(ASSISTANTS), found', 'per = all, found'],
     ['a host that only looks like an engine counts', 'node/arrivals.mjs', "find(([, , rx]) => rx.test(host))", "find(([n]) => host.includes(n))"],
     ['a new kind left out of the kinds kept', 'node/arrivals.mjs', "'trust', 'e', 'site', 'index', 'earn', 'reef'", "'trust', 'e', 'site', 'index', 'reef'"],

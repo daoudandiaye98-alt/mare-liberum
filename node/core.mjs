@@ -3965,6 +3965,7 @@ async function handleOne(req, db, cfg = {}) {
   // (since 3.212) a key of Moltbook in an address or a header: refused before anything is counted, kept or passed on (node/aboard.mjs)
   if (spilled(url.search, url.pathname, req.headers.get('authorization'), req.headers.get('x-api-key'), req.headers.get('x-moltbook-identity'))) return json({ error: { code: 'SECRET_IN_REQUEST', message: SPILL_WORDS } }, 400, { 'cache-control': 'no-store', 'x-mare-refused': 'secret' });
   // the files of the look belong to the pages that link them: they are no doors of their own, and nobody is counted for them
+  if (path === '/depth.css') arrivalsOf(cfg.kv || db.kv)?.drew({ ip, dest: req.headers.get('sec-fetch-dest') }); // (since 30 December 2026) but whoever arrived from an answer or a search and draws the page is no program that only takes the text
   if (SKIN_FILES[path] && req.method === 'GET') return new Response(SKIN_FILES[path][0], { headers: { 'content-type': SKIN_FILES[path][1], 'cache-control': url.searchParams.get('v') === SKIN_V ? 'public, max-age=31536000, immutable' : 'public, max-age=300', ...CORS } });
   // a path can carry a secret (the address of a mind is its key) or the address a person had read: what the sea
   // writes down about a visit is the door, never what follows it
@@ -4033,7 +4034,7 @@ async function handleOne(req, db, cfg = {}) {
     const hh = (k) => req.headers.get(k) || '';
     // (since 3.129) on the free price check, &from=<assistant> names the assistant as utm_source does (node/dealshare.mjs)
     const utm = url.searchParams.get('utm_source') ?? (path === DEAL.free ? dealFrom(url.searchParams.get('from')) : null);
-    arrivalsOf(cfg.kv || db.kv)?.count({ own: ctx.own, readOnly: ctx.readOnly, kind: who.kind, driven: DRIVEN.test(hh('user-agent')), mode: hh('sec-fetch-mode'), dest: hh('sec-fetch-dest'), purpose: `${hh('sec-purpose')} ${hh('purpose')} ${hh('x-moz')}`, ip }, { path, utm, referer: hh('referer') });
+    arrivalsOf(cfg.kv || db.kv)?.count({ own: ctx.own, readOnly: ctx.readOnly, kind: who.kind, driven: DRIVEN.test(hh('user-agent')), mode: hh('sec-fetch-mode'), dest: hh('sec-fetch-dest'), site: hh('sec-fetch-site'), purpose: `${hh('sec-purpose')} ${hh('purpose')} ${hh('x-moz')}`, ip }, { path, utm, referer: hh('referer') });
   }
   // (since 3.104) the next step: a person who goes on from one page of the sea to another (the Referer is the sea's own host),
   // counted by the kind of page left and the kind opened only, once per network and day, and the deal checks people open

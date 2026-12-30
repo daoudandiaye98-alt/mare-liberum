@@ -623,7 +623,7 @@ export async function openOf({ sea, ledger, version, base, tools = [], toll = nu
       what: 'Money the node itself counts: the paid route over x402 (POST /route, 0.02 USDC on Base), and since 3.37 the toll of the lossless levers (toll), apart. Money seen to arrive on chain counts; claims count apart as unconfirmed; tests and free samples never count as money', treasury: `${base}/treasury` },
     ...(pp ? { poppy: pp } : {}),
     ...(pu ? { pull: { door: `${base}/pull`, ...pu } } : {}),
-    ...(ar ? { arrivals: { line: ar.line, today: ar.today, total_today: ar.total_today, last_7_days: ar.last_7_days, rule: ar.rule, ...(ar.from_search ? { from_search: ar.from_search } : {}) } } : {}),
+    ...(ar ? { arrivals: { line: ar.line, today: ar.today, total_today: ar.total_today, last_7_days: ar.last_7_days, ...(ar.drew ? { drew: ar.drew } : {}), rule: ar.rule, ...(ar.from_search ? { from_search: ar.from_search } : {}) } } : {}),
     costs: COSTS.map((c) => ({ what: c.what, eurPerMonth: c.eurPerMonth, vatIncluded: c.vatIncluded, statedBy: c.statedBy })),
     releases: RELEASES, current: { version, released: RELEASES.find((r) => r.version === version)?.at || null },
     endpoints: ENDPOINTS.flatMap(([group, list]) => list.map(([path, what, since]) => ({ group, path, url: `${base}${path}`, what, ...(since ? { since } : {}) }))),
