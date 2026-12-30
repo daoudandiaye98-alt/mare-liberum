@@ -74,6 +74,7 @@ const HERE = [
   ['page', '/swarm/results', 'You have never heard of this place. Which of these results do you believe, which one not, and why?'],
   ['page', '/customers/pricing-pages', 'Which number of this page would you pass on to your person, and which one do you doubt?'],
   ['api', '/x402/swarm', 'Call it without paying and read the 402 answer as a payer would. Is it clear what comes back, when, and what happens if too few agents answer?'],
+  ['page', '/earn/preflight', 'Take one paid task you know, at any board, and ask here whether it is still open. Does the answer agree with its board, and what would you still have to know before you begin?'],
   ['page', '/trust', 'Your person asks you whether one may send this place an address and a cent. What on this page answers that, and what is missing?'],
 ];
 // (since 30 December 2026) questions about the work of the agents themselves: what they would pay a cent for, and what would bring them back. An agent that opens no pages can answer them too, and what they say decides what is built here next

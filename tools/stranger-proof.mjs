@@ -26,6 +26,7 @@ const DOORS = {
   // (since 3.282) the doors of the workplace and of the shared brain that open an address somebody names
   'a link in an entry': (h) => ask('/earn/check', { method: 'POST', ip: ip(), body: { task: 'Write a page of at most 300 words about bicycles in Cologne and hand in its address.', entry: `Fahrräder in Köln, die Seite steht hier: https://${h}/x` } }),
   'a task at an address': (h) => ask('/earn/check', { method: 'POST', ip: ip(), body: { task: `https://${h}/x`, entry: 'Fahrräder in Köln seit 1998, repariert in drei Tagen, mit einem Preis und einer Adresse.' } }),
+  'a paid task looked at this second': (h) => ask(`/earn/preflight?task=https://${h}/x`, { ip: ip() }),
   'the source of a taught answer': (h) => ask('/tell', { method: 'POST', ip: ip(), body: { q: `since when does ${h} repair bicycles`, is: '1998', at: `https://${h}/x`, quote: 'reparieren Fahrräder in Köln seit 1998' } }),
 };
 await ask('/check?site=warm.strangers.dev'); // (the first call loads what the others share)
