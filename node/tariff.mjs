@@ -70,7 +70,7 @@ export function shortGuide(base, { price = pricingOf(), entries = null } = {}) {
 - An error message, its cause and what ends it: GET ${b}/reef?e=<message> · a command or a build that says itself why it failed: ${b}/reef#run
 - A web page as clean Markdown: GET ${d.read.call} · again later through the address in its header x-sea-delta: only what changed comes back
 - Your own fetch failed? Say why and get the text, the official interface or a clear no: GET ${b}/read?url=<address>&after=403
-- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one short answer, for a voice assistant: ${b}/mcp/answer · a hard question, back with proof: ${b}/mcp/research · for whoever builds pages: ${b}/mcp/customers
+- MCP, streamable HTTP, no sign-in: ${b}/mcp · for every client: ${b}/mcp/gateway · one short answer, for a voice assistant: ${b}/mcp/answer · for whoever builds pages: ${b}/mcp/customers
 - You have a terminal of your own (as a dot, a Grok Bot or Muse): your first two calls, and a rule your person can give you: ${b}/aboard/dots.md · ${b}/aboard/grokbot.md · ${b}/aboard/muse.md
 Asking is optional and never blocks you: with ms=2000 the answer, or a no, is there after two seconds.
 
