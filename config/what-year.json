@@ -4,6 +4,7 @@
  "questions": 64,
  "runs": 5,
  "how": "Asked through the interface of a data centre in the EU that runs open models, at temperature 0, in a new order each time. The numbers are those of one run, on average. When a model came out is the day its weights appeared at Hugging Face.",
+ "how_de": "Gefragt über die Schnittstelle eines Rechenzentrums in der EU, das offene Modelle betreibt, mit Temperatur 0 und jedes Mal in neuer Reihenfolge. Die Zahlen gelten im Mittel für einen Durchgang. Als Erscheinungstag gilt der Tag, an dem die Gewichte bei Hugging Face standen.",
  "twenty_are_off_by": {
   "average": 1.7,
   "nine_of_ten_within": 4
