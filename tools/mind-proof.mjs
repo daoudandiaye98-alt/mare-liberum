@@ -104,6 +104,8 @@ await proof('small models judge last: in both questions the place and the answer
 });
 await proof('the cut for the model keeps the row of a table that holds none of the words of the question, beside its head; a page written to keep the node busy is cut in no time; dashes part two words', () => {
   const rows = Array.from({ length: 300 }, (_, i) => `| ${1700 + i} | Person ${i} of a far place with a rather long name | gas | remark ${i} |`).join('\n'), md = `# Medal\n\nA medal.\n\n${'Words about something else entirely, again and again. '.repeat(500)}\n\n## Winners\n\n| Year | Name | Field | Remark |\n| --- | --- | --- | --- |\n${rows}\n`, cut = M.passage(md, 'Who won the medal in 1995?', { tokens: 700 }); assert.match(cut, /1995 \| Person 295/); assert.match(cut, /1994 \| Person 294/); assert.match(cut, /Year \| Name/); assert.match(cut, /## Medal › Winners/); assert.ok(cut.length < 700 * 4.6, String(cut.length)); assert.equal(M.passage('# T\n\nshort [page](https://x.example/a_(b))', 'q', {}), '# T\n\nshort page');
+  // who asks for calories is answered in kcal, and the row that holds them has no word of the question
+  const apple = `# Apfel\n\nDer Apfel ist eine Frucht.\n\n${'Sorten gibt es sehr viele, und jede hat ihren Namen von einem Ort oder einem Menschen. '.repeat(400)}\n\n## Inhalt\n\n| Bestandteil | je 100 g |\n| Wasser | 85 g |\n| Brennwert | 217–228 kJ (52–55 kcal) |\n\n${'Der Baum blüht im Mai, und die Bienen kommen von weit her. '.repeat(400)}`; assert.match(M.passage(apple, 'Wie viele Kalorien hat ein Apfel?', { tokens: 1400 }), /52–55 kcal/);
   const n = 60_000; for (const [k, t] of Object.entries({ spaces: `a${' '.repeat(n)}b`, brackets: '['.repeat(n), links: '[a]('.repeat(n / 4), heads: `# ${'h'.repeat(n / 4)}\n## ${'i'.repeat(n / 4)}\n${'a\n\n'.repeat(n / 6)}`, rows: 'a | b | c\n'.repeat(n / 10), notes: '[^1'.repeat(n / 3) })) { const t0 = performance.now(); M.passage(t, 'who was the first a b director in 1995', { tokens: 3200 }); const ms = performance.now() - t0; assert.ok(ms < 1500, `${k}: ${Math.round(ms)} ms`); }
   assert.equal(M.holdsValue('the signature piece—Lucy in the Field with Flowers—was found', 'Lucy in the Field with Flowers'), true); assert.equal(M.holdsValue('Deputy Mayor (1973–1974) and', '1973'), true); assert.equal(M.holdsValue('It was −12.5 °C there.', '12.5'), false); assert.equal(M.holdsValue('a night (–12.5 °C)', '12.5'), false); assert.equal(M.flatText('the “Jewel in the Ring”'), M.flatText("the 'Jewel in the Ring'"));
 });
@@ -194,7 +196,7 @@ await finish('mind-proof.mjs', [
   ['what stands in brackets spoils the answer', 'node/mind.mjs', 'if (!inText(left).length) answer = left;', ''],
   ['Hiszpania is not Spain', 'node/mind.mjs', '&& !landNames(value).some((v) => near.some((t) => holdsValue(t, v)))', ''],
   ['a sentence ends behind every number', 'node/mind.mjs', '(?<!(?<!\\d)\\d{1,2}\\.)', ''],
-  ['a torn sentence is read out', 'node/mind.mjs', 'unseen(mended(out.answer))', 'unseen(out.answer)'],
+  ['a torn sentence is read out', 'node/mind.mjs', 'const told = mended(out.answer),', "const told = String(out.answer ?? ''),"],
   ['an order goes out', 'node/mind.mjs', "if (ORDERS.test(answer) || wardenOf(", 'if (false && wardenOf('],
   ['it speaks before its examination', 'node/mind.mjs', 'return !!up && !!passed && now() >= off;', 'return !!up && now() >= off;'],
   ['what is not known yet is taken for never', 'node/mind.mjs', "if (!kept && h.kv?.isUnsure?.('mind:exam') && ++waits <= MIND.examWaits)", 'if (false)'],
