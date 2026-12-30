@@ -14,11 +14,17 @@ export const TIERS = Object.freeze([
   Object.freeze({ sku: 'meer_fleet_30', calls: 10_000 }),
 ]);
 export const NEXT_HEADERS = 'x-mare-next,x-mare-next-cheapest,x-mare-deadline-seconds';
-// (since 3.126) the floor of the funnel: 1,000 calls for 1 USD over x402, 30 days, for a key that has used 150 of its free calls;
+// (since 3.126) the floor of the funnel: 1,000 calls for 1 USD over x402, for a key that has used 150 of its free calls (thirty days, and since 30 December 2026 a year like every larger credit: a small
+// website settles two questions in some months, and what it paid for must not lapse before it is used);
 // and the ladder a key climbs once it bought it, each rung at most ten times the one before
 // (since 4.4, "Ein Request bis zum Geld") 0.99 USDC, for everyone, in one request: a caller without a key gets one in the same
 // answer. minUsed now marks the key that sees packs only (its single paid call is no longer offered)
-export const MICRO = Object.freeze({ sku: 'micro_pack_1000', calls: 1_000, usd: 0.99, days: 30, minUsed: 30 });
+export const MICRO = Object.freeze({ sku: 'micro_pack_1000', calls: 1_000, usd: 0.99, days: 365, minUsed: 30 });
+// (since 29 December 2026) the same credit in two larger sizes, valid for a year: who pays 49 cents for a question his front desk settled (node/frontdesk.mjs) bought two of them with the small one, and the
+// card took a third of its price. Twenty and a hundred questions, or 980 and 4,900 pieces of work of a cent. Over x402 at once; by card as soon as the slot in config/kasse.json holds a payment link
+// many: whoever needs more than a hundred questions takes the larger one several times in one payment (the number is chosen on the page of Stripe, 1 to 99): a website with a lot of visitors settles thousands
+// a month, and nobody pays by hand every third day
+export const CREDITS = Object.freeze([Object.freeze({ sku: 'credit_9800', calls: 9_800, usd: 9.8, days: 365, cta: 'credit10', slot: 'guthaben_10' }), Object.freeze({ sku: 'credit_49000', calls: 49_000, usd: 49, days: 365, cta: 'credit49', slot: 'guthaben_49', many: 99 })]);
 // (since 3.144, the order "Kasse ohne Wallet", block 1) the first price an agent sees at a wall: 50 calls for 0.05 USDC over x402,
 // no key needed beforehand (bought without one, the answer opens it). Never the seat (24 USD), never an invoice. Stripe takes 0.50
 // USD at least, so a caller without a wallet is named the micro pack by payment link (LINK) right after it, the invoice last

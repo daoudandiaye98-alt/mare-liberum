@@ -108,7 +108,7 @@ console.log('prices');
 // the list as the order of 19 Dec 2026 sets it, written out here: [euro, USDC, days, pages, calls, methods, sold over USDC to]
 const CARD = 'card_browser', X402 = 'x402_usdc_base', INVOICE = 'invoice_seven_days', ALL = [CARD, X402, INVOICE];
 const LIST = {
-  route_call: [null, 0.01, null, undefined, undefined, [X402], 'everyone'], calls_50: [null, 0.05, 30, undefined, 50, [X402], 'everyone'], micro_pack_1000: [null, 0.99, 30, undefined, 1_000, [X402, CARD], 'everyone'],
+  route_call: [null, 0.01, null, undefined, undefined, [X402], 'everyone'], calls_50: [null, 0.05, 30, undefined, 50, [X402], 'everyone'], micro_pack_1000: [null, 0.99, 365, undefined, 1_000, [X402, CARD], 'everyone'],
   meer_fleet_30: [49, 49, 30, 100_000, 10_000, ALL, 'everyone'], meer_fleet_365: [490, 490, 365, 1_200_000, 120_000, ALL, 'everyone'], meer_fleet_large_30: [299, 299, 30, 1_000_000, 50_000, ALL, 'everyone'],
   meer_website: [149, null, null, undefined, undefined, [CARD], 'business'], meer_kanzlei_365: [990, 990, 365, undefined, undefined, ALL, 'business'], meer_node_90: [2900, 2900, 90, undefined, undefined, ALL, 'business'],
   // (since 3.249) the two a provider pays for, so that the agent does not (tools/freeline-proof.mjs, tools/zeugnis-proof.mjs)

@@ -162,7 +162,7 @@ export async function checkSite(host) {
   const sitemap = robotsOk && /^[ \t]*sitemap[ \t]*:/im.test(robots.body) ? true : (await Promise.all([grab(`${root}/sitemap.xml`, { max: 4000 }), grab(`${root}/sitemap_index.xml`, { max: 4000 })])).some((r) => r.status === 200);
   const reach = { status: home.status, https: /^https:/.test(home.url || ''), final: home.url ? (() => { try { const u = new URL(home.url); return u.hostname + (u.pathname === '/' ? '' : u.pathname); } catch { return null; } })() : null };
   // (read beside the node, with a time limit: see aside.mjs)
-  const page = home.status === 200 && /html/i.test(home.type) ? await aside(import.meta.url, 'readPage', [home.body]).catch(() => null) : null;
+  const isPage = home.status === 200 && /html/i.test(home.type), [page, pictures] = isPage ? await Promise.all([aside(import.meta.url, 'readPage', [home.body]).catch(() => null), aside(new URL('./alttext.mjs', import.meta.url).href, 'silentIn', [home.body, home.url || `${root}/`]).catch(() => null)]) : [null, null];
   if (page && shutsAll(home.robotsTag)) page.noindex = true;
   const llmsOk = llms.status === 200 && !/<html/i.test(llms.body || '') && (llms.body || '').trim().length > 20;
   const cardOf = (r) => { if (r.status !== 200) return null; try { const j = JSON.parse(r.body); return j && (j.name || j.skills) ? { name: String(j.name || '').slice(0, 80) || null, skills: Array.isArray(j.skills) ? j.skills.length : 0 } : null; } catch { return null; } };
@@ -187,7 +187,7 @@ export async function checkSite(host) {
   const training = agents.filter((a) => a.role === 'training');
   // (since 3.113) the beacon line of Mare Liberum (Mare-Liberum: https://mareliberum.dev/mcp) where the site carries it: named only then
   const beacon = robots.status === 200 && BEACON.test(robots.body || '') ? 'robots.txt' : llms.status === 200 && BEACON.test(llms.body || '') ? 'llms.txt' : null;
-  return { host, reachable: reach.status > 0, at: new Date().toISOString(), score: Math.max(0, score), grade: score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 50 ? 'C' : score >= 30 ? 'D' : 'E', reach, page, llms: llmsOk, agentCard, sitemap, robots: robotsOk, ...(beacon ? { beacon } : {}),
+  return { host, reachable: reach.status > 0, at: new Date().toISOString(), score: Math.max(0, score), grade: score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 50 ? 'C' : score >= 30 ? 'D' : 'E', reach, page, ...(pictures?.on_the_home_page ? { pictures } : {}), llms: llmsOk, agentCard, sitemap, robots: robotsOk, ...(beacon ? { beacon } : {}),
     agents: agents.map(({ name, op, role, allowed, named }) => ({ name, op, role, allowed, named })), parts,
     robotsStatus: robots.status, training: { allowed: training.filter((a) => a.allowed).length, of: training.length, note: 'letting AI models train on the site is your choice — it is shown, not scored' },
     note: 'read from what the site publishes: robots.txt, llms.txt, the home page and the agent card. robots.txt states wishes; most large AI operators say they follow it.' };
