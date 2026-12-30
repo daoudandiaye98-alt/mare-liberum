@@ -34,6 +34,12 @@ await proof('several engines give one list: a place two of them name stands firs
   const { w } = web(), s = await w.search({ q: 'postgres index types' }); assert.match(s.rows[0].url, TOUR); assert.deepEqual(s.rows[0].engines.sort(), ['hackernews', 'mwmbl']); assert.ok(s.rows.some((r) => r.url === 'https://pganalyze.com/postgres-index')); assert.ok(!s.rows.some((r) => /Cooking|index funds/.test(r.title)), JSON.stringify(s.rows.map((r) => r.title))); const pg = s.rows.find((r) => r.title === 'PostgreSQL'); assert.ok(!pg || /index rich database & more/.test(pg.content)); assert.equal(s.unresponsive.length, 0); assert.equal(canonUrl('https://a.com/x?utm_source=y&b=1#z'), 'https://a.com/x?b=1'); assert.equal(canonUrl('javascript:alert(1)'), null); assert.equal(plain('<b>a</b>&#39;<script>x</script>'), "a'");
   const rare = mergeResults([{ engine: 'e', rows: [{ title: 'deploy node app to heroku', url: 'https://a.com/1' }, { title: 'deploy node app', url: 'https://a.com/2' }, { title: 'node app on hetzner', url: 'https://a.com/3' }, { title: 'deploy app', url: 'https://a.com/4' }] }], wordsOf('how do I deploy a node app to hetzner')); assert.ok(rare.findIndex((r) => r.url.endsWith('/3')) < rare.findIndex((r) => r.url.endsWith('/4')), 'the rare word weighs more');
 });
+// (since 30 December 2026) "Tour de France 2026 Sieger" has one small word of Dutch and was looked up in the Dutch Wikipedia: a home in Germany heard that nobody knows who won
+await proof('the language of whoever asks is heard: where the words show none plainly it counts alone, where they show another one both Wikipedias are asked, and without it all stays as it was', async () => {
+  const wikis = async (q, also, language) => { const b = web({ route: async () => ({ topics: [], language }) }); await b.w.search({ q, ...(also ? { also } : {}) }); return [...new Set(b.calls.map(([u]) => /^https:\/\/(\w+)\.wikipedia/.exec(u)?.[1]).filter(Boolean))]; };
+  assert.deepEqual(await wikis('Tour de France 2026 Sieger', 'de', 'nl'), ['de']); assert.deepEqual(await wikis('Tour de France 2026 Sieger', null, 'nl'), ['nl']); assert.deepEqual(await wikis('résultats des élections pour le Parlement', 'de', 'fr'), ['fr', 'de']); assert.deepEqual(await wikis('Wer ist der Bundeskanzler', 'de', 'de'), ['de']); assert.deepEqual(await wikis('Tour de France 2026 winner', 'en', 'nl'), ['en']); assert.deepEqual(await wikis('postgres index types', 'de', 'en'), ['en', 'de']); assert.deepEqual(await wikis('postgres index types', 'xx', 'en'), ['en']);
+  const b = web({ route: async () => ({ topics: [], language: 'nl' }) }); await b.w.search({ q: 'Tour de France 2026 Sieger', also: 'de' }); const n = b.calls.length; b.pass(1000); await b.w.search({ q: 'Tour de France 2026 Sieger', also: 'fr' }); assert.ok(b.calls.length > n, 'two languages are two questions');
+});
 await proof('every engine keeps its pace, its day and the pause it asks for; one that fails is named, the others answer', async () => {
   for (const e of ENGINES) { assert.ok(e.gap >= 60 && e.day > 0 && e.name && /^https:/.test(e.from), e.id); const u = [].concat(e.url({ q: 'a b', words: 'a b', lang: 'en', topics: [], range: undefined, since: 0 })); assert.ok(u.every((x) => /^https:\/\//.test(x)), e.id); }
   assert.ok(!ENGINES.some((e) => /google|bing|yahoo|yandex|baidu|duckduckgo|startpage/i.test(JSON.stringify(e) + String(e.url))), 'no results page of a big engine');
@@ -135,6 +141,9 @@ let caught = 0, missed = 0;
 if (!process.argv.includes('--no-controls')) {
   console.log('\nnegative controls: each rule broken in a copy, the proof must fail there');
   const CONTROLS = [
+    ['a small word decides the language', 'node/websearch.mjs', "mine && guess !== 'en' && !plainLang(goal) ? mine : guess", 'guess'],
+    ['only one Wikipedia is asked', 'node/websearch.mjs', "e.id === 'wikipedia' && mine && mine !== lang ?", 'false ?'],
+    ['two languages share one answer', 'node/websearch.mjs', ', ...(mine ? [mine] : [])', ''],
     ['a pause that is not kept', 'node/websearch.mjs', "if (t < s.rest) return { engine: e.id, why: 'rests' };", ''],
     ['a file somebody looks for is searched in the web', 'node/webdoor.mjs', "path.startsWith('/s/') && path.slice(3).includes('/')", 'false'],
     ['an empty list, sent in time', 'node/websearch.mjs', 'if (!one && bare()) {', 'if (!one && bare() && timed0) {'.replace(' && timed0', ' && Number(a.ms) > 0')],
