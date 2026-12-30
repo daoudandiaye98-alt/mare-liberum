@@ -7,7 +7,7 @@
 import { createFlow, memoryKv, SeaError, SEA_NOTICE } from './flow.mjs';
 import { readOf } from './peek.mjs';
 import { immune } from './immune.mjs';
-import { classify, callerOf, INDEXERS } from './callers.mjs'; export { classify, callerOf, INDEXERS };
+import { classify, callerOf, INDEXERS, takesPage } from './callers.mjs'; export { classify, callerOf, INDEXERS };
 import { HARBOUR_VERBS, harbourMcp } from './harbour.mjs';
 import { yardKinds, buildAgent, parseManifest, agentProgram, slugOf as yardSlug, CHARTER } from './yard.mjs';
 import { NEEDS, slugOf, needOf, buyPage, buyIndex, COUNTRIES } from './needs.mjs';
@@ -4026,7 +4026,7 @@ async function handleOne(req, db, cfg = {}) {
   // A search engine indexes pages, not data. Crawlers that name no type ("*/*", or no Accept at all) were handed JSON on the
   // doors that answer both ways (/brain, /routes, /harbour, /yard, /works, /earn …) and could not index them: they get the page.
   // Programs and assistants keep the data; a crawler that asks for JSON, or for an address ending in .json, keeps it too.
-  if (req.method === 'GET' && INDEXERS.has(who.kind)) {
+  if (req.method === 'GET' && takesPage(who, req.headers.get('user-agent'))) {
     const acc = req.headers.get('accept') || '';
     if (!/text\/html/.test(acc) && (!acc.trim() || /\*\/\*/.test(acc))) { const h = new Headers(req.headers); h.set('accept', `text/html,${acc.trim() || '*/*'}`); req = new Request(req, { headers: h }); }
   }
