@@ -53,7 +53,7 @@ export async function smallRoutes(x) {
   const S = x.swarm(), open = async () => S.board().catch(() => []);
   if (path === SWARM.path || path === SWARM.data) {
     const byForm = path === SWARM.path && req.method === 'POST'; if (!get1 && !byForm) return only(path === SWARM.path ? 'GET, HEAD, POST' : 'GET, HEAD'); const b1 = byForm ? await swarmByCard(x, S, { asPage, none, hdr, wrong, net }) : null; if (b1?.res) return b1.res; const [l, days, own] = await Promise.all([open(), S.numbers().catch(() => []), S.houseOrders().catch(() => [])]), example = own.filter((o) => o.kind !== 'fact' && o.entries.filter((e) => e.ok).length >= 3).sort((a, b) => b.entries.length - a.entries.length)[0] || null, s = swarmDoc(base, { open: l, days, example, card: true }), h = b1 ? none : { 'cache-control': 'public, max-age=60' };
-    return path === SWARM.data ? json(s, 200, { ...CORS, ...h }) : out(s, () => swarmMd(s), () => swarmPage(base, s, { example: example ? S.resultOf(example, base) : null, card: true, ...(b1 ? { said: b1.said, asked: b1.asked } : {}) }), h, b1?.status || 200);
+    return path === SWARM.data ? json(s, 200, { ...CORS, ...h }) : out(s, () => swarmMd(s), () => swarmPage(base, s, { example: example ? S.resultOf(example, base) : null, card: true, ...(b1 ? { said: b1.said, asked: b1.asked } : { asked: { target: url.searchParams.get('target'), ask: url.searchParams.get('ask') } }) }), h, b1?.status || 200);
   }
   if (path === SWARM.work) { if (!get1) return only('GET, HEAD'); const l = await open(), s = workDoc(l, base); return out(s, () => workMd(s), () => workPage(base, s), { 'cache-control': 'public, max-age=20' }); }
   if (path.startsWith(SWARM.at)) {
