@@ -3,8 +3,19 @@
 //   openTill(x, pack, via)   → { key, pay: { h, id, url, sku, usd, … } } or { res }, the answer that says why not
 //   lookForPay(x, pays)      asks the till once whether one of the open payments has come, also when the buyer closed the window before he was sent back
 //   tillBox(…)               the button to the payment page; the page looks every ten seconds and goes on by itself
+//   pursesOf(keys, units, …) the credits that lie at one place r: r.key pays first, r.more wait behind it, r.pays are open at the till
 // A leaf: the router hands in its own helpers (node/smallroutes.mjs).
 import { esc } from './pages.mjs';
+
+export function pursesOf(keys, units, payMs, now) {
+  const bought = (key) => Promise.resolve(keys.bought(key)).catch(() => 0), holds = async (key) => (key ? Math.floor((await bought(key)) / units) : 0), credit = async (r) => { let n = 0; for (const k of [r.key, ...(r.more || [])]) n += await holds(k); return n; };
+  // a credit somebody is paying for by card right now is laid down by itself as soon as calls stand on its key; the first key that holds enough for one piece of work pays, the others wait. Says whether anything changed
+  async function tilled(r) {
+    let hit = false; if (r.pays?.length) { const open = []; for (const p of r.pays) { if (now() - p.at > payMs) hit = true; else if ((await bought(p.h)) > 0) { hit = true; if (r.key) (r.more ||= []).push(p.h); else r.key = p.h; } else open.push(p); } if (open.length) r.pays = open; else delete r.pays; }
+    while (r.more?.length && (await holds(r.key)) < 1) { r.key = r.more.shift(); hit = true; } if (r.more && !r.more.length) delete r.more; return hit;
+  }
+  return { holds, credit, tilled };
+}
 
 export async function openTill(x, pack, via) {
   const no = (status, message) => ({ res: x.json({ error: { code: status === 429 ? 'RESOURCE_EXHAUSTED' : 'UNAVAILABLE', message } }, status, { ...x.CORS, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }), message }), rests = x.tillRests(); if (rests) return { res: rests, message: 'The till rests for a moment. Nothing was charged.' };

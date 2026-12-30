@@ -25,6 +25,7 @@ import { check as holdsUp, languageOf } from './mind.mjs';
 import { tellOf, bodyFor } from './standing.mjs';
 import { bellSign } from './wake.mjs';
 import { FRONTDESK, DESK_ID, DESK_WAYS } from './deskterms.mjs';
+import { pursesOf } from './tillhere.mjs';
 import { WORDS, speak } from './deskwords.mjs';
 import { gatherSite, digestSite, contactIn, findIn, indexed, widened, signsOf, siteShelf, line, hostOf } from './desksite.mjs';
 export { FRONTDESK, DESK_ID, gatherSite, digestSite, contactIn, findIn, indexed, widened, signsOf, siteShelf };
@@ -100,13 +101,7 @@ export function createFrontdesk(h) {
   // ---- what a case may cost: the free ones first, then calls of the key
   // the ten free cases belong to the website and not to whoever names it: a desk whose line was found in its pages draws on them; any other has ten of its own, and all such desks of a site have fifty together
   const freeLeft = async (r) => Math.max(0, r.seen ? FRONTDESK.free - (await count(FREE(r.host))) : Math.min(FRONTDESK.free - (r.loose || 0), FRONTDESK.loose - (await count(LOOSE(r.host))))), today = (r) => (r.today?.d === day() ? r.today.n : 0);
-  const holds = async (key) => (key ? Math.floor((await h.keys.bought(key).catch(() => 0)) / FRONTDESK.units) : 0), credit = async (r) => { let n = 0; for (const k of [r.key, ...(r.more || [])]) n += await holds(k); return n; };
-  // (since 30 December 2026) a credit somebody is paying for by card right now (r.pays): its key is laid down here by itself as soon as calls stand on it, so that nobody has to copy one. The first key that
-  // holds a case pays; the others wait behind it. Says whether anything changed
-  async function tilled(r) {
-    let hit = false; if (r.pays?.length) { const open = []; for (const p of r.pays) { if (now() - p.at > FRONTDESK.payMs) hit = true; else if ((await h.keys.bought(p.h).catch(() => 0)) > 0) { hit = true; if (r.key) (r.more ||= []).push(p.h); else r.key = p.h; } else open.push(p); } if (open.length) r.pays = open; else delete r.pays; }
-    while (r.more?.length && (await holds(r.key)) < 1) { r.key = r.more.shift(); hit = true; } if (r.more && !r.more.length) delete r.more; return hit;
-  }
+  const { credit, tilled } = pursesOf(h.keys, FRONTDESK.units, FRONTDESK.payMs, now);
   const atTill = (id) => serial(id, async () => { const r = await get(id); if (r && (r.pays || r.more) && (await tilled(r))) await put(r); return r; });
   async function funds(r) { const free = await freeLeft(r), left = await credit(r); if (free > 0) return { ok: true, free, left }; if (!r.key) return { ok: false, why: 'free', left }; if (today(r) >= (r.cap || FRONTDESK.cap)) return { ok: false, why: 'cap', left }; return left > 0 ? { ok: true, free: 0, left } : { ok: false, why: 'empty', left }; }
   const why = { free: `the ${FRONTDESK.free} free cases of this site are used`, empty: 'the key of this desk holds no calls for another case', cap: 'the owner pays for no more cases today' };
