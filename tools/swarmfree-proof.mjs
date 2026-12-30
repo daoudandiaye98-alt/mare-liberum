@@ -68,7 +68,7 @@ await proof('the same over JSON and as a tool in a chat; without the word free b
 say('way on');
 await proof('under the three answers stands the order of the twenty-five with everything filled in, and no second free button; when the tries are used up the button is gone everywhere', async () => {
   const r = await form({ target: page, ask: 'What does it cost?', free: '1' }, '203.0.113.25'), u = at(r.h.get('location')), id = (await ask('/swarm/work')).j.tasks.map((t) => at(t.brief)); for (let i = 1; i <= 3; i++) for (const b of id) await ask(b, { method: 'POST', body: answer(i), ip: `203.0.113.${40 + i}` });
-  const x = (await ask(u, { accept: 'text/html' })).x; assert.match(x, /And with 25\?/); assert.match(x, /3 agents are 3 opinions/); assert.deepEqual(buttons(x), [['Order 25 agents for $0.99', false]]); assert.ok(x.includes(`value="${page}"`)); const j = (await ask(u)).j; assert.equal(j.free_try, true); assert.equal(j.agents, 3);
+  const x = (await ask(u, { accept: 'text/html' })).x; assert.match(x, /And with 25\?/); assert.match(x, /3 agents are 3 opinions/); assert.match(x, /the sea pays these agents/); assert.doesNotMatch(x, /\$0\.00/); assert.deepEqual(buttons(x), [['Order 25 agents for $0.99', false]]); assert.ok(x.includes(`value="${page}"`)); const j = (await ask(u)).j; assert.equal(j.free_try, true); assert.equal(j.agents, 3);
   has = 0; const p = (await ask('/swarm', { accept: 'text/html' })).x; assert.deepEqual(buttons(p), [['Order 25 agents for $0.99', false]]); assert.doesNotMatch((await ask('/swarm', { accept: 'text/markdown' })).x, /Free: 3 agents/); const n = await form({ target: page, free: '1' }, '203.0.113.26'); assert.equal(n.s, 429); assert.match(n.x, /The free tries of today are used up/);
 });
 
