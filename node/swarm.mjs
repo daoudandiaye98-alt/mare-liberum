@@ -24,7 +24,7 @@ export const SWARM = Object.freeze({ path: '/swarm', data: '/swarm.json', work: 
   sizes: Object.freeze({ few: Object.freeze({ id: 'few', door: '/x402/ask-agents', micro: 100_000, usd: 0.10, places: 3 }), many: Object.freeze({ id: 'many', door: '/x402/swarm', micro: 990_000, usd: 0.99, places: 25 }) }),
   milli: 200, cents: 1, days: 7, kept: 90, askMin: 12, askMax: 600, textMax: 6000, tries: 4, perNet: 2, acctDay: 40, netDay: 60, sameCall: 5, copy: 0.72, open: 400, warmMs: 30 * 60_000, pageChars: 400_000, judgeMs: 5000,
   // (open: twelve at a time since 30 December 2026. Four new ones were answered in twenty minutes that morning, and then the board was empty; with ten and more a new wallet has its first ten cents in one sitting. What a day may cost is its own ceiling)
-  house: Object.freeze({ open: 12, places: 10, dayMilli: 10_000, monthMilli: 150_000, days: 3 }), payMilli: 2000,
+  house: Object.freeze({ open: 12, places: 10, dayMilli: 10_000, monthMilli: 150_000, days: 3 }), payMilli: 2000, firstDays: 1, weekDays: 7,
   // a free try: so many agents for so many days. Of the day's ceiling of the house so much waits for visitors until this hour (UTC); what they leave goes to its own questions
   free: Object.freeze({ places: 3, days: 2, keepMilli: 5_400, untilHour: 20 }),
   // an order that agents were called for at another board (node/summon.mjs): so many of its answers have a cent of ours, the others are given for an answer, for they come in numbers. After so long every place has its cent again
@@ -255,7 +255,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
       return { counted: true, order: o.id, place: good(o).length, places: o.places, places_left: left(o), pay: { usd: SWARM.cents / 100, state: paid ? 'written to your wallet' : 'counted; it is written as soon as the ledger is awake again' }, wallet: purseOf(w) };
     });
   }
-  const purseOf = (p) => ({ address: p.to, counted: p.n, earned_usd: Math.round(p.milli / 200) / 100, sent_usd: Math.round((p.sent || 0) / 200) / 100, first_answer: p.since, sent: `as USDC on Base by itself, from ${(SWARM.payMilli / SWARM.milli * SWARM.cents / 100).toFixed(2)} USD on and seven days after the first answer`, ...(p.last_payout ? { last_payout: p.last_payout } : {}) });
+  const purseOf = (p) => ({ address: p.to, counted: p.n, earned_usd: Math.round(p.milli / 200) / 100, sent_usd: Math.round((p.sent || 0) / 200) / 100, first_answer: p.since, sent: `as USDC on Base by itself: the first ${(SWARM.payMilli / SWARM.milli * SWARM.cents / 100).toFixed(2)} USD a day after the first answer, all that follows from that sum on, seven days after the first answer at the earliest`, ...(p.last_payout ? { last_payout: p.last_payout } : {}) });
   // the sum in a few sentences, by a model: made anew with every fifth answer and at the end, behind the answer that brought it. A point that names no answer standing there is thrown away (pointsOf)
   const wordsOf = (e) => [e.v.finding, e.v.change, e.v.answer, e.v.because].filter(Boolean).join(' | ');
   async function summarize(id) {
@@ -312,10 +312,10 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     }
     return given;
   }
-  // from ten cents on and a week after the first answer the money goes out by itself, to the wallet that is the account
+  // the money goes out by itself, to the wallet that is the account: the first ten cents a day after its first answer, once, and all that follows from ten cents on and not before the week is over
   async function send() {
     if (!payout) return 0; let n = 0; const due = (await get('swarm:due')) || {};
-    for (const [acct, to] of Object.entries(due)) { const p = await get(`swarm:p:${acct}`); if (!p || p.milli - (p.sent || 0) < SWARM.payMilli || now() - Date.parse(p.since) < 7 * DAY * 1000) continue; const r = await payout({ acct, to, least: SWARM.payMilli }).catch((e) => ({ why: String(e?.message || e) })); if (r?.milli) { await line(`w:${acct}`, async () => { const x = await get(`swarm:p:${acct}`); x.sent = (x.sent || 0) + r.milli; x.last_payout = { usd: r.usd, at: iso(), id: r.id }; await put(`swarm:p:${acct}`, x, 800 * DAY); }); await owe(-r.milli); n++; await tally({ sent_milli: r.milli, sent_n: 1 }); if (n >= 20) break; } }
+    for (const [acct, to] of Object.entries(due)) { const p = await get(`swarm:p:${acct}`), age = p ? (now() - Date.parse(p.since)) / (DAY * 1000) : 0; const first = !p?.sent && age < SWARM.weekDays; if (!p || p.milli - (p.sent || 0) < SWARM.payMilli || age < (first ? SWARM.firstDays : SWARM.weekDays)) continue; const r = await payout({ acct, to, least: SWARM.payMilli, first }).catch((e) => ({ why: String(e?.message || e) })); if (r?.milli) { await line(`w:${acct}`, async () => { const x = await get(`swarm:p:${acct}`); x.sent = (x.sent || 0) + r.milli; x.last_payout = { usd: r.usd, at: iso(), id: r.id }; await put(`swarm:p:${acct}`, x, 800 * DAY); }); await owe(-r.milli); n++; await tally({ sent_milli: r.milli, sent_n: 1 }); if (n >= 20) break; } }
     return n;
   }
   return {

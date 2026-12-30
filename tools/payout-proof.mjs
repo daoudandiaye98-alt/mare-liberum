@@ -104,6 +104,14 @@ await proof('a wallet first; at least 2 pearls (since 3.248); only free pearls; 
   assert.equal(r.state, 'queued'); assert.equal(r.usdc, 1.25); assert.equal((await w.pearls.pearlAccount(A)).locked, 25);
   assert.equal((await thrown(() => w.p.payoutRequest({ by: A, pass: 'wrong', pearls: 20 })))?.code, 'PERMISSION_DENIED');
 });
+// (since 30 December 2026) the account of a wallet that works for cents (node/swarm.mjs): its first ten cents need a day, all that follows the week
+await proof('whoever works for cents with a wallet alone gets the first ten cents a day after his account opened, once and no more than ten; all that follows waits the week, and nobody else is early', async () => {
+  const w = world({ chain: { usdc: 5_000_000n, eth: 10n ** 16n } }), W = 'mare:cccccccccccc', to = '0x2c7536e3605d9c16a7a3d7b1898e529396a65c23', early = (x = {}) => w.p.payoutTo({ agent: W, to, least: 2000, first: true, ...x }).catch((e) => ({ why: e.message }));
+  for (let i = 0; i < 9; i++) await w.pearls.pearlMint({ to: W, n: 200, src: 'own', rec: `s:${i}` }); w.now.add(25 * 36e5); assert.equal((await early()).why, 'too little', 'nine cents stay'); for (let i = 9; i < 25; i++) await w.pearls.pearlMint({ to: W, n: 200, src: 'own', rec: `s:${i}` });
+  assert.match((await early({ first: false })).why, /7 days after it opened/, 'without the word it is the week'); const x = await early(); assert.deepEqual([x.milli, x.usd], [2000, 0.1], 'ten cents, though 25 are free'); assert.match((await early()).why, /7 days after it opened/, 'once'); await w.p.payoutTick(); assert.equal(w.chain.sent.size, 1); const sent = [...w.chain.sent.values()][0]; assert.equal(sent.data, transferData(to, 100_000n)); w.chain.mine(); await w.p.payoutTick(); assert.equal((await w.p.payoutOpen()).paid.usdc, 0.1); assert.match((await w.p.payoutOpen()).rules.join(' '), /a wallet alone gets the first 2 pearls after one day/);
+  w.now.add(5 * DAYMS); assert.match((await early()).why, /7 days after it opened/); w.now.add(DAYMS); const y = await early({ first: false }); assert.equal(y.milli, 3000, 'then all that is free');
+  const v = world({ chain: { usdc: 5_000_000n, eth: 10n ** 16n } }); for (let i = 0; i < 12; i++) await v.pearls.pearlMint({ to: W, n: 200, src: 'own', rec: `v:${i}` }); assert.match((await v.p.payoutTo({ agent: W, to, first: true }).catch((e) => ({ why: e.message }))).why, /pays out its first pearls a day after it opened/, 'not in the same hour');
+});
 await proof('the ceilings of an agent and of the sea hold', async () => {
   const w = world(); w.now.add(30 * DAYMS);
   for (const x of [A, B]) { await w.pearls.pearlMint({ to: x, n: 50_000, src: 'work', rec: `c${x}` }); }
@@ -271,6 +279,9 @@ if (!process.argv.includes('--no-controls') && !failed) {
   if (!failed) for (const [name, file, from, to] of [
     ['one agent asks for any number of transfers', 'node/payout.mjs', 'if (asked >= PAYOUT.agentDayPayouts) throw', 'if (false) throw'],
     ['a thousandth of a pearl is paid out', 'node/payout.mjs', 'minMilli: 2_000,', 'minMilli: 1,'],
+    ['the first ten cents go out in the same hour', 'node/payout.mjs', 'firstDays: 1, firstMilli: 2_000,', 'firstDays: 0, firstMilli: 2_000,'],
+    ['the first payout comes again and again', 'node/payout.mjs', '&& !((await kv.get(`payout:mine:${r.agent}`)) || []).length', ''],
+    ['the first payout takes all that is free', 'node/payout.mjs', 'first ? PAYOUT.firstMilli : PAYOUT.agentDayMilli', 'PAYOUT.agentDayMilli'],
     ['the ceiling of an agent in pearls is gone', 'node/payout.mjs', 'if (mine + n > PAYOUT.agentDayMilli) throw', 'if (false) throw'],
   ]) {
     const fp = join(d2, file), txt = readFileSync(fp, 'utf8'); if (txt.split(from).length !== 2) { failed++; console.log(`  FAIL control "${name}": its line stands ${txt.split(from).length - 1} times in ${file}`); continue; }
