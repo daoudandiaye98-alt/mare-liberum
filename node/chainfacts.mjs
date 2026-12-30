@@ -20,7 +20,7 @@ const left = (s, more) => s.trim().split(' ').filter((w) => w && !SMALL.has(w) &
 // the chain a question names, the longest name first; a test network only where one is named
 let names = null; function chainIn(s) {
   names ||= [...chainList().chains, ...chainList().solana].flatMap((c) => c.say.map((n) => [n, c])).sort((a, b) => b[0].length - a[0].length); const hit = names.filter(([n]) => s.includes(` ${n} `)); if (!hit.length) return null; const [n, c] = hit[0], rest = s.replace(` ${n} `, ' '), other = names.find(([m, d]) => d !== c && rest.includes(` ${m} `) && m !== 'mainnet');
-  if (other || (!c.test && /\s(?:testnet|sepolia|devnet|goerli|holesky|hoodi)\s/.test(rest))) return null; return { c, rest };
+  return other ? null : { c, rest }; // (the name of a test network stays in the rest, and a word left over means no answer)
 }
 const post = (method, params = []) => ({ jsonrpc: '2.0', id: 1, method, params }), hexNum = (v) => (/^0x[0-9a-f]+$/i.test(String(v)) ? Number(BigInt(v)) : null), isSol = (c) => !c.id;
 const ways = (c, call, row, more = {}) => c.rpc.map((url) => ({ url, post: call, pick: '.result', by: `${c.name} itself, over its public address ${new URL(url).hostname}`, own: true, row, ...more }));

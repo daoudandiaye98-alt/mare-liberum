@@ -71,4 +71,4 @@ const CONTROLS = [
   ['one of two plans that were asked for is dropped', 'node/forplan.mjs', 'if (asked.length !== 1 || v.length > 400) return null;', 'if (!asked.length || v.length > 400) return null;'],
   ['the brain does not look', 'node/core.mjs', 'const came = ctx.readOnly ? null : addedAsk(goal);', 'const came = null;'],
 ];
-await finish(FILE, CONTROLS);
+await finish('addedin-proof.mjs', CONTROLS);
