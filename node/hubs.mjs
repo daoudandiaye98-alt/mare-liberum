@@ -14,6 +14,7 @@ import { TERMS_PATHS } from './boardterms.mjs';
 import { sincePaths } from './changed.mjs';
 import { KIND_PATHS } from './bought.mjs';
 import { KINDS, THEMES } from './workfind.mjs';
+import { PAGE_PATHS, PAGE_ALT } from './tablepages.mjs';
 export const STATIC_DAY = '2026-11-24';
 // [path, how often it changes, live]
 export const HUBS = [
@@ -36,7 +37,7 @@ export const HUBS = [
   ['/home-assistant', 'weekly', 1], ['/de/home-assistant', 'weekly', 1], // (since 29 December 2026) web answers for an assistant at home (node/homedoor.mjs)
   ['/earn/buyers', 'daily', 1], ...Object.keys(NAMED).map((a) => [`/earn/buyers/${a}`, 'daily', 1]), ['/earn/odds', 'daily', 1], ['/earn/how-much', 'daily', 1], ['/earn/post', 'daily', 1], ['/earn/what-agents-buy', 'daily', 1], ['/x402-apis/most-used', 'daily', 1], ...KIND_PATHS.map((p) => [p, 'daily', 1]), ['/earn/find/each', 'hourly', 1], ['/earn/find/new', 'hourly', 1], ['/earn/find/few', 'hourly', 1], ['/earn/check', 'weekly', 1], ['/earn/me', 'weekly', 1], ['/earn/learned', 'daily', 1], ['/earn/newcomers', 'hourly', 1], ['/earn/top', 'daily', 1], ['/earn/draft', 'weekly', 1], ['/earn/trial', 'weekly', 1], ['/earn/report', 'weekly', 1], ['/earn/loop', 'weekly', 1], ...[...KINDS, ...THEMES].filter((k) => !['code', 'research', 'data', 'onchain', 'testing'].includes(k.id)).map((k) => [`/earn/find/${k.id}`, 'daily', 1]), // (since 3.276) until 3.275 four of the nine kinds stood on no map: writing, design, video, translation
   ['/orders', 'weekly', 1], ['/frontdesk', 'weekly', 1], ['/de/tresen', 'weekly', 1], // (since 29 December 2026) standing orders, and the front desk of a website (node/standingroutes.mjs, node/frontdeskroutes.mjs)
-  ['/table', 'weekly', 1], ['/de/tabelle', 'weekly', 1], // (since 30 December 2026) the workbench (node/tableroutes.mjs)
+  ['/table', 'weekly', 1], ['/de/tabelle', 'weekly', 1], ...PAGE_PATHS.map((p) => [p, 'weekly', 1]), // (since 30 December 2026) the workbench (node/tableroutes.mjs)
   ['/alt', 'weekly', 1], ['/de/alternativtexte', 'weekly', 1], // (since 30 December 2026) the text of every picture of a website (node/altroutes.mjs)
   ...TERMS_PATHS.map((p) => [p, 'hourly', 1]), ...PLACE_PATHS.map((p) => [p, 'daily', 1]), // (since 3.274) who buys from agents and what, which paid tasks pay, what pays every entry, and each place on a page of its own
   ['/quiet', 'weekly', 1], ['/offline', 'daily', 1], // (since 3.250) ask without telling the question, and the whole book as one file (node/quiet.mjs, node/bottle.mjs)
@@ -54,7 +55,7 @@ export const HUBS = [
   ['/de/agb', 'monthly', 0], ['/de/datenschutz', 'monthly', 0], ['/de/preise', 'monthly', 0], ['/de/widerruf', 'monthly', 0],
 ];
 // the same page in English and German; the English one is the default for every other language (as the pages' own heads say)
-export const HUB_ALT = { '/': '/de', '/what-year': '/de/welches-jahr', '/show': '/de/show', '/mcp-server': '/de/mcp-server', '/check': '/de/ki-sichtbarkeit', '/business': '/de/unternehmen', '/ai-crawlers': '/de/ki-crawler', '/weather': '/de/agentenwetter', '/web-to-markdown': '/de/webseite-als-markdown', '/terms': '/de/agb', '/privacy': '/de/datenschutz', '/mandate': '/de/budget', '/halves': '/de/vergleich', '/0800': '/de/0800', '/zeugnis': '/de/zeugnis', '/home-assistant': '/de/home-assistant', '/customers': '/de/kunden', '/frontdesk': '/de/tresen', '/alt': '/de/alternativtexte', '/table': '/de/tabelle' };
+export const HUB_ALT = { '/': '/de', '/what-year': '/de/welches-jahr', '/show': '/de/show', '/mcp-server': '/de/mcp-server', '/check': '/de/ki-sichtbarkeit', '/business': '/de/unternehmen', '/ai-crawlers': '/de/ki-crawler', '/weather': '/de/agentenwetter', '/web-to-markdown': '/de/webseite-als-markdown', '/terms': '/de/agb', '/privacy': '/de/datenschutz', '/mandate': '/de/budget', '/halves': '/de/vergleich', '/0800': '/de/0800', '/zeugnis': '/de/zeugnis', '/home-assistant': '/de/home-assistant', '/customers': '/de/kunden', '/frontdesk': '/de/tresen', '/alt': '/de/alternativtexte', '/table': '/de/tabelle', ...PAGE_ALT };
 export const HUB_PATHS = HUBS.map(([p]) => p);
 export const HUB_SET = new Set(HUB_PATHS);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
