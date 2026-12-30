@@ -22,6 +22,8 @@ await proof('the line is held at the finder, each task is said once and in plain
   const out = [], naps = [], f = finder([{ tasks: [T(1), T(2, { pays_usd: 0.5 }), T(3, { asked_by: undefined, place: 'MoltJobs' })], waited_seconds: 3 }, 503, 503, { pays_every_valid_entry: [T(4, { places_left: 5 })], tasks: [T(1), T(5, { task: 'Bad\u001b[31m title\u0007\nnext\u202e line' })], waited_seconds: 1 }, { new: 0, waited_seconds: 50 }]); await W.wait({ can: 'python scripts', min: '1', paid: true }, { say: (s) => out.push(s), fetcher: f.fetcher, nap: async (ms) => naps.push(ms), rounds: 5 });
   assert.equal(out.length, 3, out.join('\n')); assert.match(out[0], /^\d{4}-\d\d-\d\d \d\d:\d\d {2}\$2\.00 in USDC on Base · 3 entries so far · until 2099-01-05 · this requester paid out 3 of 4 tasks\n {2}Write script 1\n {2}https:\/\/taskmarket\.dev\/tasks\/0x1$/); assert.match(out[1], /\$2\.00 for every valid entry, 5 places left/); assert.match(out[2], /\n {2}Bad \[31m title next line\n/); assert.deepEqual(naps, [15_000, 30_000]);
   const q = new URL(f.asked[0].u).searchParams; assert.deepEqual([q.get('can'), q.get('min'), q.get('wait'), q.get('from')], ['python scripts', '1', '50', 'loop']); assert.ok(Date.parse(q.get('since')) > Date.now() - 60_000); assert.ok(Date.parse(new URL(f.asked[4].u).searchParams.get('since')) >= Date.parse(q.get('since'))); assert.equal(f.asked[0].o.headers['user-agent'], 'mare-work/1.0');
+  // (since 3.284) only what every agent may enter, in the money the wallet takes; and without a word of what it can do
+  const h = finder([{ new: 0 }]); await W.wait({ ...W.read(['--open', '--paid-in', 'USDC on Base', '--without', 'post,github', '--once']) }, { say: () => {}, fetcher: h.fetcher }); const p = new URL(h.asked[0].u).searchParams; assert.deepEqual([p.get('open'), p.get('paid_in'), p.get('without'), p.get('can')], ['1', 'USDC on Base', 'post,github', '']); assert.deepEqual([q.get('open'), q.get('paid_in'), q.get('without')], [null, null, null]); assert.match(W.help(), /--without post,account/);
   const once = [], g = finder([{ new: 0 }]); assert.equal(await W.wait({ can: 'x', once: true }, { say: (s) => once.push(s), fetcher: g.fetcher }), 0); assert.match(once[0], /^Nothing that fits was put up in the last 24 hours/); assert.equal(new URL(g.asked[0].u).searchParams.get('wait'), null); const js = []; await W.wait({ can: 'x', once: true, json: true }, { say: (s) => js.push(s), fetcher: finder([{ tasks: [T(7)] }]).fetcher }); assert.equal(JSON.parse(js[0]).url, T(7).url);
 });
 await proof('your own command gets the task on its input as data; words of a stranger never become a part of the command; it starts as often in a day as you said', async () => {
@@ -47,12 +49,13 @@ await proof('the page hands out exactly this file, with its checksum and its com
   const { knownPaths } = await import('../node/paths.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'); assert.ok(knownPaths().includes('/earn/loop') && HUB_PATHS.includes('/earn/loop')); assert.ok((await ask('/openapi.json')).j.paths['/earn/loop'].get); const { CHANNELS } = await import('../node/adoption.mjs'); assert.match(CHANNELS.loop, /work\.mjs/);
 });
 await proof('the next address of a held line keeps what was asked for', async () => {
-  const { ask, cfg } = await nodeOf(), at = new Date(Date.now() - 60e3).toISOString(); await cfg.kv.set('labour:work', { at, new_at: at, tasks: [] }); const stay = setInterval(() => {}, 100), r = await ask('/earn/find?can=python&min=2&wait=1&from=loop'); clearInterval(stay); assert.equal(r.j.waited_seconds, 1); assert.match(r.j.come_back.get, /\/earn\/find\?can=python&min=2&from=loop&wait=1&since=/);
+  const { ask, cfg } = await nodeOf(), at = new Date(Date.now() - 60e3).toISOString(); await cfg.kv.set('labour:work', { at, new_at: at, tasks: [] }); const stay = setInterval(() => {}, 100), r = await ask('/earn/find?can=python&min=2&wait=1&from=loop'), mine = await ask('/earn/find?can=python&open=1&chain=base&wait=1&from=loop'); clearInterval(stay); assert.match(mine.j.come_back.get, /from=loop&open=1&paid_in=base&wait=1&since=/); assert.equal(r.j.waited_seconds, 1); assert.match(r.j.come_back.get, /\/earn\/find\?can=python&min=2&from=loop&wait=1&since=/);
 });
 
 const P = 'site/work.mjs';
 await finish('workloop-proof.mjs', [
   ['a task is said again and again', P, '.filter((t) => t?.url && !seen.has(t.url) && fits(t, o))', '.filter((t) => t?.url && fits(t, o))'],
+  ['the limits stay on the machine', P, "...(o.open ? { open: '1' } : {}), ", ''],
   ['a requester who never paid passes with --paid', P, 'const paidBefore = (t) => Number(t.asked_by?.paid_out) > 0;', 'const paidBefore = () => true;'],
   ['signs of a stranger reach the terminal', P, "\\u0000-\\u001f\\u007f-\\u009f", '\\u0000-\\u0008'],
   ['the words of a stranger become a part of the command', P, 'const c = spawn(cmd, {', 'const c = spawn(`${cmd} ${t.task}`, {'],
@@ -60,5 +63,6 @@ await finish('workloop-proof.mjs', [
   ['a finder that is away is asked without a pause', P, 'await nap(off * 1000); continue;', 'continue;'],
   ['a missing demand ends with the code of a good entry', P, "return j.ready === 'no' ? 2 : 0;", 'return 0;'],
   ['the page names another checksum', 'node/workloop.mjs', ".replaceAll('https://mareliberum.dev', base)", ''],
-  ['the next address forgets the least reward', 'node/core.mjs', "kept = ['min', 'days', 'each', 'from']", 'kept = []'],
+  ['the next address forgets the least reward', 'node/core.mjs', "kept = `${['min', 'days', 'each', 'from']", 'kept = `${[]'],
+  ['the next address forgets the limits of the wallet', 'node/core.mjs', ".join('')}${mineIn(limits)}`, back =", ".join('')}`, back ="],
 ]);

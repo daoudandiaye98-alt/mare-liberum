@@ -67,6 +67,10 @@ say('words');
 await proof('what a proposed text claims and the page does not say is put in brackets; gaps are listed; people who are not there are not counted', async () => {
   const r = await look(make(), { url }), c = r.change_first[0]; assert.equal(c.helps, 9); assert.ok(!c.for.includes(77) && !c.for.includes(1)); assert.equal(c.put_behind, 'A lamp for bicycles'); assert.equal(c.text, 'It weighs [grams] grams. [confirm: We deliver to every country within two days]. A lamp for bicycles.'); assert.deepEqual(c.fill_in, ['grams']); assert.deepEqual(c.confirm, ['We deliver to every country within two days.']);
   const page = P.pageOf('x', 'It costs 19 euros a month.'); assert.equal(P.honest('It costs 29 euros a month.', page).confirm.length, 1, 'another number is another claim'); assert.equal(P.honest('It costs 19 euros a month. What if I leave? [yes or no, e.g. at once].', page).confirm.length, 0); assert.deepEqual(P.sentences('Costs [n. a.] now. Next one! Last'), ['Costs [n. a.] now.', ' Next one!', ' Last']);
+  assert.deepEqual(P.sentences('It costs 19.90 euros. See acme.com/x.y for more.'), ['It costs 19.90 euros.', ' See acme.com/x.y for more.'], 'a price and an address are no end of a sentence'); assert.equal(P.honest('It costs 29.90 euros a month.', page).text, '[confirm: It costs 29.90 euros a month].');
+  // an address breaks with one letter: what does not stand on the page exactly like that is a gap, and what does stays as it is
+  const raw = 'Contact\nWrite to hello@acmestudio.com or call +49 (0)221 123 45-67. Our shop: https://acmestudio.com/shop. Acme Studio, hello, com.', same = 'Questions? Write to hello@acmestudio.com. Call +49 (0) 221 1234567, or see https://acmestudio.com/shop.', off = P.honest('Write to hello@acme-studio.com, or call +49 221 1234568. Our shop: https://acmestudio.co/shop. See acme-studio.com.', P.pageOf('Contact', raw), raw);
+  assert.equal(P.honest(same, P.pageOf('Contact', raw), raw).text, same); assert.ok(!/acme-studio|1234568|acmestudio\.co\//.test(off.text), off.text); assert.match(off.text, /Write to \[the e-mail address\]/); assert.ok(off.fill_in.includes('the e-mail address') && off.fill_in.includes('the address')); assert.match(P.honest('Write to hello@acme-studio.com for [the price].', P.pageOf('Contact', raw), raw).text, /^Write to \[the e-mail address\] for \[the price\]\.$/);
 });
 
 say('pick');
@@ -151,6 +155,9 @@ await finish('panel-proof.mjs', [
   ['the end of a mark in a map is looked for from every mark again', 'node/pack.mjs', 'if (to < from) { to =', 'if (true) { to ='],
   ['a draft is read by the node itself', 'node/core.mjs', "toText: (h, at) => aside(new URL('./reader.mjs', import.meta.url).href, 'toMarkdown', [h, at], { ms: 5000 })", 'toText: (h) => h'],
   ['a draft that could not be read is taken for an empty one', 'node/panel.mjs', "if (t == null) fail('INVALID_ARGUMENT', 'this draft could not be read in time", "if (false) fail('INVALID_ARGUMENT', 'this draft could not be read in time"],
+  ['a full stop inside a price ends a sentence', 'node/panel.mjs', '(i + 1 >= t.length || /\\s/.test(t[i + 1]))', 'true'],
+  ['a changed letter in an address is pasted', 'node/panel.mjs', 'if (there(w, name)) return m;', 'return m;'],
+  ['a gap beside it hides the changed address', 'node/panel.mjs', '|| /\\?\\s*$/.test(s)) return exact(s);', '|| /\\?\\s*$/.test(s)) return s;'],
   ['an answer without its words on the page counts', 'node/panel.mjs', "found = v.found === 'yes' && (one || two) ? 'yes'", "found = v.found === 'yes' ? 'yes'"],
   ['the model keeps the count of what is gone', 'node/panel.mjs', "return o?.found === 'yes' && o.words && stands(o.words, page.bare) ?", "return o?.found === 'yes' ?"],
   ['the same page is charged twice', 'node/panel.mjs', 'if (back && back.last?.hash === page.hash && (!rival || back.last.against?.hash === rival.hash)) fail(', 'if (false) fail('],

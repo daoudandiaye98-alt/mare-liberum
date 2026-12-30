@@ -118,7 +118,7 @@ await proof('POST /session without a body: 201, a key mls_ with 192 random bits 
   assert.match(A.id, /^[0-9a-f]{24}$/); assert.equal(A.id, sessionHash(A.key).slice(0, 24), 'the id is the head of the hash');
   assert.equal(r.h.location, `${BASE}/session/${A.id}`); assert.equal(A.bookmark, r.h.location);
   assert.equal(A.probe.calls, SESSION.probe); assert.equal(A.probe.left, SESSION.probe); assert.equal(Date.parse(A.probe.until) - T0, 7 * 86_400_000); assert.equal(Date.parse(A.expires) - T0, 30 * 86_400_000);
-  assert.deepEqual(A.probe.doors, ['deal', 'check', 'read', 'route', 'pack', 'answer', 'claims', 'seller', 'package', 'domain', 'up', 'supplier', 'page', 'search', 'research', 'law', 'rfc', 'error', 'tool', 'site', 'shop', 'work']); assert.equal(A.state, 'ok'); assert.equal(A.calls, 0); assert.deepEqual(A.last, []); assert.equal(A.callback, null);
+  assert.deepEqual(A.probe.doors, ['deal', 'check', 'read', 'route', 'pack', 'answer', 'claims', 'seller', 'preflight', 'package', 'domain', 'up', 'supplier', 'page', 'search', 'research', 'law', 'rfc', 'error', 'tool', 'site', 'shop', 'work']); assert.equal(A.state, 'ok'); assert.equal(A.calls, 0); assert.deepEqual(A.last, []); assert.equal(A.callback, null);
   assert.match(A.once, /shown this one time/); assert.equal(A.use.doors.length, 6); assert.match(A.use.header, /^x-sea-session: <key>/); assert.match(A.use.get, /session\?as=key/);
   assert.equal(A.limits.calls_a_minute, 30); assert.equal(A.limits.sessions_a_network_a_day, 10); assert.equal(A.limits.probe_calls_of_the_sea_a_day, SESSION.probeDay);
   assert.equal(r.h['cache-control'], 'no-store'); assert.match(r.h['access-control-expose-headers'], /x-sea-session-left,x-sea-session,location$/); assert.match(r.h['access-control-allow-headers'], /authorization/);
@@ -429,7 +429,7 @@ await proof('/openapi.json: POST and GET /session and GET /session/{id}, free (s
   const o = (await call('/openapi.json', { ip: '127.0.0.1' })).j;
   for (const [p, m] of [['/session', 'post'], ['/session', 'get'], ['/session/{id}', 'get']]) { const op = o.paths[p]?.[m]; assert.ok(op, `${m} ${p}`); assert.deepEqual(op.security, []); assert.equal(op['x-payment-info'], undefined); }
   assert.deepEqual(Object.keys(o.paths['/session'].post.requestBody.content['application/json'].schema.properties), ['callback_url', 'agent']);
-  const paid = Object.entries(o.paths).flatMap(([p, ops]) => Object.entries(ops).filter(([, op]) => op['x-payment-info']).map(([m]) => `${m.toUpperCase()} ${p}`)); assert.equal(paid.length, 31); assert.ok(!paid.some((x) => /session/.test(x)));
+  const paid = Object.entries(o.paths).flatMap(([p, ops]) => Object.entries(ops).filter(([, op]) => op['x-payment-info']).map(([m]) => `${m.toUpperCase()} ${p}`)); assert.equal(paid.length, 32); assert.ok(!paid.some((x) => /session/.test(x)));
 });
 await proof('llms.txt says how (one call, the doors, the header, the bookmark, the limits); the privacy notice says what is kept, in German and in English', async () => {
   const l = (await call('/llms.txt', { ip: '127.0.0.1', accept: 'text/plain' })).text;

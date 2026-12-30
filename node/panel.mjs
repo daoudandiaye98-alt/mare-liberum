@@ -88,14 +88,19 @@ export function stands(words, page) {
   const parts = String(words).split(/\s*(?:[,;|/•·…]|\.{3}|\n| - | – )\s*/).map(bare).filter(Boolean); return parts.length > 1 && parts.every((p) => page.includes(` ${p} `)) && parts.some((p) => p.split(' ').length >= 2 || /\d/.test(p));
 }
 export const pageOf = (title, text) => ` ${bare(`${title || ''} ${text}`)} `;
-// a sentence ends at a full stop outside of brackets
-export function sentences(text) { const out = []; let cur = '', deep = 0; const t = String(text || ''); for (let i = 0; i < t.length; i++) { const c = t[i]; cur += c; if (c === '[') deep++; else if (c === ']') deep = Math.max(0, deep - 1); if (!deep && (c === '\n' || (/[.!?]/.test(c) && /\s|$/.test(t[i + 1] ?? ' ')))) { out.push(cur); cur = ''; } } if (cur) out.push(cur); return out; }
-// what a proposed text says about the offer and the page does not: put in brackets, so that nobody pastes a promise nobody made
-export function honest(text, page) {
+// a sentence ends at a full stop outside of brackets, with a space or nothing behind it: the one in 19.90 or in an address ends nothing (until 30 December 2026 it did, and half of a price stood in brackets)
+export function sentences(text) { const out = []; let cur = '', deep = 0; const t = String(text || ''); for (let i = 0; i < t.length; i++) { const c = t[i]; cur += c; if (c === '[') deep++; else if (c === ']') deep = Math.max(0, deep - 1); if (!deep && (c === '\n' || (/[.!?]/.test(c) && (i + 1 >= t.length || /\s/.test(t[i + 1]))))) { out.push(cur); cur = ''; } } if (cur) out.push(cur); return out; }
+// an address, a link or a telephone number breaks with a single letter: one that does not stand on the page exactly like that is a gap (on 30 December 2026 a proposal had changed a letter in the e-mail address of a shop)
+const LETTERED = [[/[\w.+%-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{2,63}){1,4}/gi, 'the e-mail address'], [/\b(?:https?:\/\/|www\.)[^\s[\]()<>"']{3,200}/gi, 'the link'], [/(?<![\w@.-])(?:[a-z0-9-]{1,63}\.){1,4}(?:com|de|io|dev|app|net|org|ai|co|eu|shop|store|at|ch|uk|fr|it|es|nl|pl|info|biz)\b(?:\/[^\s[\]()<>"']{0,200})?/gi, 'the address'], [/(?:\+|\b0)\d[\d /().-]{6,22}\d\b/g, 'the telephone number']];
+const digitsOf = (t) => t.replace(/(?<=\d)[ /().-]{1,4}(?=\d)/g, '');
+// what a proposed text says about the offer and the page does not: put in brackets, so that nobody pastes a promise nobody made. raw: the text of the page as it is written, for what has to be the same letter by letter
+export function honest(text, page, raw = null) {
+  const low = raw == null ? null : raw.toLowerCase(), near = raw == null ? null : digitsOf(raw), there = (w, name) => (name === 'the telephone number' ? near.includes(digitsOf(w)) : low.includes(w.toLowerCase()));
+  const exact = (s, say = (name) => `[${name}]`) => (raw == null ? s : s.split(/(\[[^\]]{0,300}\])/).map((part, i) => (i % 2 ? part : LETTERED.reduce((t, [re, name]) => t.replace(re, (m) => { const end = /[.,;:!?]+$/.exec(m)?.[0] || '', w = m.slice(0, m.length - end.length); if (there(w, name)) return m; gaps.add(name); return `${say(name)}${end}`; }), part))).join('')), plain = (s) => (raw == null ? s : LETTERED.reduce((t, [re]) => t.replace(re, ' '), s));
   const gaps = new Set(), confirm = [], out = sentences(text).map((s) => {
-    for (const m of s.matchAll(/\[([^\]]{2,200})\]/g)) gaps.add(m[1].trim()); if (/\[/.test(s) || !s.trim() || /\?\s*$/.test(s)) return s;
-    const w = bare(s).split(' ').filter((x) => x.length > 3 || /\d/.test(x)); if (!w.length) return s; const has = (x) => page.includes(` ${x} `), hit = w.filter(has).length; if (hit / w.length >= 0.75 && w.filter((x) => /\d/.test(x)).every(has)) return s;
-    const lead = /^\s*/.exec(s)[0], tail = /\s*$/.exec(s)[0], body = s.trim(), end = /[.!]$/.test(body) ? body.slice(-1) : ''; confirm.push(body); return `${lead}[confirm: ${end ? body.slice(0, -1) : body}]${end}${tail}`; });
+    for (const m of s.matchAll(/\[([^\]]{2,200})\]/g)) gaps.add(m[1].trim()); if (/\[/.test(s) || !s.trim() || /\?\s*$/.test(s)) return exact(s);
+    const w = bare(plain(s)).split(' ').filter((x) => x.length > 3 || /\d/.test(x)); if (!w.length) return exact(s); const has = (x) => page.includes(` ${x} `), hit = w.filter(has).length; if (hit / w.length >= 0.75 && w.filter((x) => /\d/.test(x)).every(has)) return exact(s);
+    const lead = /^\s*/.exec(s)[0], tail = /\s*$/.exec(s)[0], body = exact(s.trim(), (name) => `(${name})`), end = /[.!]$/.test(body) ? body.slice(-1) : ''; confirm.push(body); return `${lead}[confirm: ${end ? body.slice(0, -1) : body}]${end}${tail}`; });
   return { text: out.join('').trim(), fill_in: [...gaps].slice(0, 12), confirm: confirm.slice(0, 6) };
 }
 // a page that asks for secrets under pressure is not made better here
@@ -193,7 +198,7 @@ export function createPanel({ kv, now = () => Date.now(), read, buttons = async 
   async function changesFor(people, rows, page, goal, paid, lang, note = '') {
     const open = rows.filter((r) => r.found !== 'yes'); if (!open.length) return [];
     const { json } = await ask('changes', ASK.changes, `THE NEXT STEP the page wants: ${goal}\nPAGE: ${page.title}${page.url ? ` (${page.url})` : ''}\n${note}\nREADERS WHO DID NOT FIND WHAT THEY NEED:\n${open.map((r) => `${r.n}. ${people[r.n - 1].who}. Question: ${people[r.n - 1].must} Thought: ${r.says}`).join('\n')}\n\nTEXT OF THE PAGE:\n${page.text.slice(0, 9000)}${lang === 'en' && english(page.text) ? '' : `\nWRITE why IN THIS LANGUAGE: ${lang === 'en' ? 'English' : lang}`}`, 1500, paid), left = new Set(open.map((r) => r.n));
-    return (json.changes || []).map((c) => { const who = [...new Set((c.for || []).map(Number).filter((n) => left.has(n)))], h = honest(clean2(c.text, 900), page.bare), at = stands(c.after, page.bare) ? clean(c.after, 160) : null; return { helps: who.length, for: who, put_behind: at, text: h.text, ...(h.fill_in.length ? { fill_in: h.fill_in } : {}), ...(h.confirm.length ? { confirm: h.confirm } : {}), why: clean(c.why, 260) }; }).filter((c) => c.helps && c.text.length > 8).sort((a, b) => b.helps - a.helps);
+    return (json.changes || []).map((c) => { const who = [...new Set((c.for || []).map(Number).filter((n) => left.has(n)))], h = honest(clean2(c.text, 900), page.bare, `${page.title || ''}\n${page.text}`), at = stands(c.after, page.bare) ? clean(c.after, 160) : null; return { helps: who.length, for: who, put_behind: at, text: h.text, ...(h.fill_in.length ? { fill_in: h.fill_in } : {}), ...(h.confirm.length ? { confirm: h.confirm } : {}), why: clean(c.why, 260) }; }).filter((c) => c.helps && c.text.length > 8).sort((a, b) => b.helps - a.helps);
   }
   const clean2 = (s, n) => unseen(String(s ?? '')).replace(/[\p{Cf}\u0000-\u0009\u000b-\u001f]+/gu, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
 
