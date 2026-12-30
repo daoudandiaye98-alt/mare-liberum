@@ -19,7 +19,7 @@ export function pursesOf(keys, units, payMs, now) {
 
 export async function openTill(x, pack, via) {
   const no = (status, message) => ({ res: x.json({ error: { code: status === 429 ? 'RESOURCE_EXHAUSTED' : 'UNAVAILABLE', message } }, status, { ...x.CORS, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }), message }), rests = x.tillRests(); if (rests) return { res: rests, message: 'The till rests for a moment. Nothing was charged.' };
-  const o = await Promise.resolve(x.order(null, { sku: pack.sku, via })).catch(() => null), raw = o?.doc?.key, sv = raw ? x.sessionOf(new Headers({ 'x-sea-session': raw })) : null;
+  const o = await Promise.resolve(x.order(null, { sku: pack.sku, via, advance: false })).catch(() => null), raw = o?.doc?.key, sv = raw ? x.sessionOf(new Headers({ 'x-sea-session': raw })) : null;
   if (o?.status !== 201 || !/^https:\/\//.test(String(o.doc?.url || '')) || !sv || sv.bad) return no(o?.status === 429 ? 429 : 503, o?.status === 429 ? 'Too many payment pages were opened from here. Try again in some minutes. Nothing was charged.' : 'No payment page could be opened just now. Nothing was charged.');
   return { key: raw, pay: { h: sv.h, id: sv.id, url: o.doc.url, sku: pack.sku, usd: pack.usd, at: Date.now() } };
 }
