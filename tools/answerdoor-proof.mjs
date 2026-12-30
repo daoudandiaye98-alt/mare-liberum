@@ -346,7 +346,7 @@ await finish('answerdoor-proof.mjs', [
   ['a figure in words is taken on trust', 'node/spokenline.mjs', "if (!figures(v).every((f) => here.some((x) => meets(x, f)))) return false; ", ''],
   ['another day of the week is no matter', 'node/spokenline.mjs', 'if (!days.has(d)) return false;', ''],
   ['20.00 is a number and no time', 'node/spokenline.mjs', "out.push({ raw: tok.replace('.', ':').replace(/^0/, '') });", ''],
-  ['another month is no matter', 'node/spokenline.mjs', 'if (!months.has(m)) return false;', ''],
+  ['another month is no matter', 'node/spokenline.mjs', 'if (!months.has(m)) return false;', 'if (false) return false;'],
   ['the sentence is not compared at all', 'node/mind.mjs', 'if (s && sameLine(s, line, value, lang))', 'if (s)'],
   ['a home that speaks French is not understood', 'node/core.mjs', "far = !!lang && !/^(?:de|en)$/.test(lang)", 'far = false'],
   ['the English words do not go along', 'node/core.mjs', "...(far && asked2 !== goal ? { english: asked2 } : {})", ''],
