@@ -206,7 +206,7 @@ await finish('table-proof.mjs', [
   ['a price is taken for the name of a column', 'node/tablefile.mjs', '/^[\\d.,\\s%€$£+-]+$|^https?:|@\\w/.test(s) || ', ''],
   ['the same cell is paid twice', 'node/tablescript.mjs', 'mark(JSON.stringify([W.door, a]))', 'mark(JSON.stringify([W.door, a, y]))'],
   ['two works share one memory', 'node/tablescript.mjs', 'mark(JSON.stringify([W.door, a]))', "mark(JSON.stringify([Object.values(a)[0], a.to || '']))"],
-  ['what was filled last month is paid again', 'node/tablescript.mjs', 'if (Array.isArray(v)) cells.set(k, v);', 'void k, v;'],
+  ['what was filled last month is paid again', 'node/tablescript.mjs', 'if (!cells.has(id) && Array.isArray(v.result[i])) cells.set(id, v.result[i]);', ''],
   ['the whole row goes out', 'node/tablescript.mjs', 'if (k) a[k] = v; return a; }', 'if (k) a[k] = v; return { ...a, row: row.join() }; }'],
   ['work begins as soon as the payment is there', 'node/tablescript.mjs', "clear(q('[data-open]')); offer(); if (!open) return; }", "clear(q('[data-open]')); offer(); work(); return; }"],
   ['what was too much for the moment is given up', 'node/tablescript.mjs', "{ rest1 = Date.now() + REST; line.push(x); }", "fails.set(x.id, 'busy');"],

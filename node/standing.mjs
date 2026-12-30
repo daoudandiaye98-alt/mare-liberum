@@ -59,7 +59,7 @@ export function fill(d, args, event) {
   for (const k of Object.keys(d.params)) if (out[k] == null || out[k] === '') { const x = flat(event?.[k]); if (x !== undefined && x !== '') out[k] = x.slice(0, 2000); } return { args: out, lack };
 }
 // (a text that is worked on may be longer than the words of a question: as long as its door says)
-const shaped = (v, d = null) => { const out = {}; for (const [k, x] of Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {})) { if (!/^[\w-]{1,40}$/.test(k)) continue; if (typeof x === 'string') out[k] = x.slice(0, Math.max(2000, d?.params?.[k]?.maxLength || 0)); else if (typeof x === 'number' || typeof x === 'boolean') out[k] = x; else if (x && JSON.stringify(x).length <= 8000) out[k] = x; } return out; };
+const shaped = (v, d = null) => { const out = {}; for (const [k, x] of Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {})) { if (!/^[\w-]{1,40}$/.test(k)) continue; if (typeof x === 'string') out[k] = x.slice(0, Math.max(2000, (d?.params?.[k]?.maxLength || 0) + 1)); else if (typeof x === 'number' || typeof x === 'boolean') out[k] = x; else if (x && JSON.stringify(x).length <= 8000) out[k] = x; } return out; };
 
 // ---- the table somebody has: comma or semicolon, quotes, a line of names on top
 export function csvRows(text) {
