@@ -47,6 +47,23 @@ export function tillsOf(card, tempo) {
   return { takes: (d) => card.takes(d) || tempo.takes(d), offer: (d) => [tempo.offer(d), card.offer(d)].filter(Boolean).join(', ') || null, has: (headers) => mppCredential(headers.get('authorization')), sale: (o) => of(o.cred).sale(o), tempo };
 }
 
+// (since 3.288) the older doors with a 402 of their own (the paid read, its list, the check, the pack, the deal check): the offer goes into the header of their answer, and who pays that way gets the work
+// they do for a key. run: that work, { answer } or { res }, the answer that says why not
+const SHOWN = 'www-authenticate,payment-receipt,x-payment-protocol';
+export function coinBeside(till, { json, hdr }) {
+  const shown = (h) => ({ ...h, 'access-control-expose-headers': [h['access-control-expose-headers'], SHOWN].filter(Boolean).join(',') });
+  const dress = (r, d) => { const o = till.offer(d); if (o) { r.headers.set('www-authenticate', o); r.headers.set('x-payment-protocol', 'x402, mpp'); r.headers.set('access-control-expose-headers', shown(Object.fromEntries(r.headers))['access-control-expose-headers']); } return r; };
+  const works = (run) => async () => ({ deliver: async () => { const x = await run(); if (x?.answer) return x.answer; const j = await x?.res?.json().catch(() => null); throw Object.assign(new Error(String(j?.error?.message || 'the work failed here.').replace(' The probe call was given back.', '')), { status: x?.res?.status, code: j?.error?.code }); } });
+  // → the answer to a call that carries such a payment, or null
+  async function serve(d, { headers, run, lacks, own, asked, slow }) {
+    const cred = mppCredential(headers.get('authorization')); if (!cred || !till.takes(d)) return null; const wait = slow?.(); if (wait) return wait; const s = await till.sale({ d, cred, make: works(run), lacks, own, asked });
+    if (s.refuse) return dress(json(s.refuse, 402, hdr), d); if (s.wrong) return json({ error: { code: 'INVALID_ARGUMENT', message: `${s.wrong}. Nothing was taken${s.held ? ' for this call; your payment still waits for its answer: call again with the same Authorization header' : ''}.` } }, 400, hdr); const h = shown({ ...hdr, 'payment-receipt': s.receipt });
+    if (s.failed) return json({ error: { code: s.failed.code || 'UNAVAILABLE', message: `${s.failed.message} Your payment stays yours: call this door again with the same Authorization header within a day, with another order as well, and nothing more is taken.` }, paid: s.paid }, Number(s.failed.status) || 502, h);
+    return json({ ...s.answer, paid: s.paid }, 200, h);
+  }
+  return { dress, serve };
+}
+
 const BUSY = new Map(); // calls with one payment at the same moment, across the requests of this node
 export function createTempoSale({ kv, realm, payTo = null, challengeSecret = null, call, now = () => Date.now(), off = () => false, sold = () => {}, sleep = (ms) => new Promise((r) => { setTimeout(r, ms).unref?.(); }) } = {}) {
   const key = mppKey(challengeSecret), open = () => !!(key && call && ADDR.test(String(payTo || ''))) && !off() && tempoOn(), what = (d) => `Mare Liberum: ${d.noun}`;
