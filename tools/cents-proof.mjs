@@ -2,7 +2,7 @@
 //   price    each door asks exactly one cent, says it within the lengths the catalogues allow, and its example fits its own schema
 //   work     a fact with its sentence and its page; claims held against their pages; a seller looked at before he is paid
 //   nothing  work that brought nothing is not sold, the payment is not taken and buys the next call
-//   key      a key with calls pays with one of them; the same Idempotency-Key is answered again
+//   key      a cent is a cent on every way: a key pays with ten of the calls somebody bought, a tenth of a cent each, and never with a free one; what brought nothing gives them back
 //   pace     whoever pays is not held back after 120 calls an hour, whoever sends payments that are none is
 //   shelf    one page and one table of everything under a dollar; the manifest, the openapi and the catalogue name the same doors
 // Negative controls at the end. No network. node tools/cents-proof.mjs [--no-controls]
@@ -10,13 +10,13 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
 process.env.MARE_X402_FACILITATOR = 'https://house.facilitator.test'; process.env.MARE_SWARM_HOUSE = 'off';
-const C = await import('../node/cents.mjs'), { SWARM_DOORS } = await import('../node/swarmdoor.mjs'), P = await import('../node/pay.mjs');
+const { sessionHash } = await import('../node/session.mjs'), C = await import('../node/cents.mjs'), { SWARM_DOORS } = await import('../node/swarmdoor.mjs'), P = await import('../node/pay.mjs');
 const PAYER = '0x3333333333333333333333333333333333333333', json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...h } }), hash = () => `0x${randomBytes(32).toString('hex')}`;
 const RIVER = `<html><head><title>The river Ister</title></head><body><main><h1>Ister</h1><p>The Ister is 2,850 kilometres long and flows through ten countries.</p>${'<p>It carries ships, grain and timber from west to east. </p>'.repeat(14)}</main></body></html>`, seen = []; let good = true;
 const terms = Buffer.from(JSON.stringify({ x402Version: 2, resource: { url: 'https://shop.example.org/lookup', description: 'Looks up a thing' }, accepts: [{ scheme: 'exact', network: 'eip155:8453', amount: '20000', payTo: PAYER, asset: P.USDC_BASE }] })).toString('base64');
 noNetwork(async (u, o) => { const { hostname: h, pathname: p } = new URL(u); if (h === 'house.facilitator.test') { seen.push(p); return p === '/verify' ? json(good ? { isValid: true, payer: PAYER } : { isValid: false, invalidReason: 'insufficient_funds' }) : json({ success: true, transaction: hash(), network: 'eip155:8453', payer: PAYER }); }
   if (p === '/robots.txt') return new Response('', { headers: { 'content-type': 'text/plain' } }); if (h === 'example.org') return p === '/ister' ? new Response(RIVER, { headers: { 'content-type': 'text/html' } }) : p === '/lookup' ? json({ error: 'pay' }, 402, { 'payment-required': terms }) : new Response('no', { status: 404 }); return null; });
-const pay = { ...P.payConfig(process.env) }, { ask } = await nodeOf({ cfg: { pay } }), E = encodeURIComponent; let n = 0; const net = () => `203.0.113.${(++n % 200) + 1}`;
+const pay = { ...P.payConfig(process.env) }, { ask, db } = await nodeOf({ cfg: { pay } }), E = encodeURIComponent; let n = 0; const net = () => `203.0.113.${(++n % 200) + 1}`;
 const signed = (micro = 10_000, extra = {}) => ({ 'payment-signature': Buffer.from(JSON.stringify({ x402Version: 2, accepted: { scheme: 'exact', network: 'eip155:8453', amount: String(micro), asset: P.USDC_BASE, payTo: pay.payTo }, payload: { signature: `0x${'ab'.repeat(65)}`, authorization: { from: PAYER, to: pay.payTo, value: String(micro), validAfter: '0', validBefore: String(Math.floor(Date.now() / 1000) + 300), nonce: hash() } }, ...extra })).toString('base64') });
 const head = (r) => JSON.parse(Buffer.from(r.h.get('payment-required'), 'base64').toString());
 const fits = (v, s, at = 'input') => { if (s.const !== undefined) assert.equal(v, s.const, at); if (s.enum) assert.ok(s.enum.includes(v), at); if (s.type === 'object') { assert.equal(typeof v, 'object', at); for (const k of s.required || []) assert.ok(k in v, `${at}.${k}`); if (s.additionalProperties === false) for (const k of Object.keys(v)) assert.ok(k in (s.properties || {}), `${at}.${k} is not allowed`); for (const [k, x] of Object.entries(s.properties || {})) if (k in v) fits(v[k], x, `${at}.${k}`); } if (s.type === 'array') { assert.ok(Array.isArray(v), at); for (const x of v) fits(x, s.items || {}, `${at}[]`); } if (s.type === 'string') assert.equal(typeof v, 'string', at); };
@@ -24,7 +24,7 @@ const fits = (v, s, at = 'input') => { if (s.const !== undefined) assert.equal(v
 say('price');
 await proof('every door asks exactly its price, in both shapes of x402, in words a catalogue takes; its example fits its own schema; a free twin is named', async () => {
   for (const d of [...C.SHELF, ...SWARM_DOORS]) { const r = await ask(d.path, { method: d.method, ip: net() }); assert.equal(r.s, 402, d.path); const t = head(r), b = t.extensions.bazaar, x = t.resource; assert.equal(t.accepts[0].amount, String(d.micro)); assert.equal(r.j.accepts[0].maxAmountRequired, String(d.micro)); assert.equal(x.url, `${BASE}${d.path}`); assert.ok(x.description.replaceAll(BASE, 'https://mareliberum.dev').length <= 500, `${d.path}: ${x.description.length}`); assert.ok(x.serviceName.length <= 32 && x.tags.length <= 5 && x.tags.every((g) => g.length <= 32)); assert.match(x.description, /Try it free: GET https:\/\/mare\.test\//); assert.equal(b.info.input.method, d.method); fits(b.info.input, b.schema.properties.input, d.path); assert.match(r.j.free_get, /^https:\/\/mare\.test\//); assert.ok(d.micro <= 990_000); }
-  for (const d of C.SHELF) assert.equal(d.micro, 10_000); const r = await ask('/x402/answer?q=how%20long%20is%20the%20Ister', { headers: signed(20_000), ip: net() }); assert.equal(r.s, 402); assert.match(r.x, /exactly 0\.010000/);
+  for (const d of C.SHELF) { assert.equal(d.micro, d.id === 'research' ? 50_000 : 10_000, d.id); assert.equal(d.units, d.micro / 1000, `${d.id}: a call is bought for a tenth of a cent, so a cent is ten of them`); } const r = await ask('/x402/answer?q=how%20long%20is%20the%20Ister', { headers: signed(20_000), ip: net() }); assert.equal(r.s, 402); assert.match(r.x, /exactly 0\.010000/);
 });
 
 say('work');
@@ -47,8 +47,9 @@ await proof('work that brought nothing is not sold: the facilitator is not asked
 });
 
 say('key');
-await proof('a key pays with one of its calls and gets it back when nothing came of it', async () => {
-  const k = (await ask('/session?as=key', { ip: '203.0.113.240' })).j, key = { 'x-sea-session': k.key }, one = await ask(`/x402/seller?host=${E('https://example.org/lookup')}`, { headers: key, ip: '203.0.113.240' }); assert.equal(one.s, 200, one.x.slice(0, 200)); assert.equal(one.j.session.left, k.calls_left - 1); const none = await ask('/x402/seller?host=nobody.example.org', { headers: key, ip: '203.0.113.240' }); assert.equal(none.s, 422); assert.equal(none.h.get('x-sea-session-left'), String(k.calls_left - 1)); const swarm = await ask('/x402/swarm?target=https%3A%2F%2Fexample.org%2Fister', { headers: key, ip: '203.0.113.240' }); assert.equal(swarm.s, 402, 'an order of 99 cents is not one call');
+await proof('a key pays a cent with ten of the calls somebody bought, never with a free one, and gets them back when nothing came of it', async () => {
+  const k = (await ask('/session?as=key', { ip: '203.0.113.240' })).j, key = { 'x-sea-session': k.key }, look = `/x402/seller?host=${E('https://example.org/lookup')}`, free = await ask(look, { headers: key, ip: '203.0.113.240' }); assert.equal(free.s, 402, 'forty free calls are no cent'); assert.match(free.j.error, /takes 10 bought calls/); await db.sessions.grant(sessionHash(k.key), { seat: 'c'.repeat(24), sale: 'pi_9', days: 30, paths: 25, pp: 0.001 });
+  const one = await ask(look, { headers: key, ip: '203.0.113.240' }); assert.equal(one.s, 200, one.x.slice(0, 200)); assert.equal(one.j.session.left, 15); const none = await ask('/x402/seller?host=nobody.example.org', { headers: key, ip: '203.0.113.240' }); assert.equal(none.s, 422); assert.equal(none.h.get('x-sea-session-left'), '15'); assert.equal((await ask(look, { headers: key, ip: '203.0.113.240' })).j.session.left, 5); assert.equal((await ask(look, { headers: key, ip: '203.0.113.240' })).s, 402, 'five are too few, and nothing is taken'); assert.equal((await db.sessions.peek(sessionHash(k.key))).seat.left, 5); const swarm = await ask('/x402/swarm?target=https%3A%2F%2Fexample.org%2Fister', { headers: key, ip: '203.0.113.240' }); assert.equal(swarm.s, 402, 'an order of 99 cents is not one call');
 });
 
 say('pace');
@@ -68,5 +69,6 @@ await finish('cents-proof.mjs', [
   ['claims on pages nobody could read are sold', 'node/cents.mjs', "if (!r.sources_read) no('UNAVAILABLE'", "if (false) no('UNAVAILABLE'"],
   ['an unknown seller is sold', 'node/cents.mjs', 'if (!listed && !doors.length && door.status !== 402) no(', 'if (false) no('],
   ['a door asks another price than it says', 'node/cents.mjs', "atomic = String(d.micro), extra", "atomic = String(d.micro + 1), extra"],
+  ['with a key a cent costs a tenth', 'node/smallroutes.mjs', 'JSON.stringify(a).slice(0, 400), d.units); }', 'JSON.stringify(a).slice(0, 400)); }'],
   ['the claim on a payment is not given back', 'node/core.mjs', "try { w = await make(); } catch (e) { await book.release(claim);", "try { w = await make(); } catch (e) {"],
 ]);

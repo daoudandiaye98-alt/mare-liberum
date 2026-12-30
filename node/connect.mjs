@@ -38,6 +38,7 @@ export function cleanConfig(obj) {
 
 // ------------------------------------------------------------------ the doors
 export const doorsOf = (base) => ({ app: `${base}/mcp/app`, open: `${base}/mcp` });
+const WHICH = 'Take the first line of a box: five tools that only read. Take the lean one below it when your agent should also work here (a memory, a mailbox, jobs) and its tool list should stay short.';
 const DOOR_WHY = 'The app door is deliberately limited to five read-only research tools for the sessions of people. Use the open door when an agent needs the broader resident, messaging, memory, jobs or other extended capabilities.';
 
 // ------------------------------------------------------------------ the lean door: the second option, per client
@@ -127,6 +128,7 @@ export function clientsOf(base) {
     // https://developers.openai.com/codex/mcp (→ learn.chatgpt.com/docs/extend/mcp?surface=cli)  codex mcp add <name> --url <url>; [mcp_servers.<name>] url = "…" in ~/.codex/config.toml
     { id: 'codex', name: 'OpenAI Codex CLI', group: 'code', door: 'app', how: 'copy',
       copy: [{ label: 'In a terminal', text: `codex mcp add ${NAME} --url ${app}` }, { label: 'Or in ~/.codex/config.toml', text: `[mcp_servers.${NAME}]\nurl = "${app}"` }],
+      note: 'The same line serves the desktop app and the editor extension: OpenAI\'s documentation says that all three share this file.',
       docs: [['OpenAI Codex: Model Context Protocol', 'https://developers.openai.com/codex/mcp']] },
     // https://www.geminicli.com/docs/tools/mcp-server  gemini mcp add --transport http <name> <url>; -s, --scope user|project; settings.json “httpUrl” for streamable HTTP
     { id: 'gemini', name: 'Gemini CLI', group: 'code', door: 'app', how: 'copy',
@@ -311,15 +313,18 @@ ${leanOpt(c)}<p class="muted"><small>Checked against ${(c.docs || []).map(([t, u
   const body = `<h1>Connect your agent to the sea</h1>
 <p>One click for Cursor, VS Code, Goose and LM Studio; a few steps for Claude and ChatGPT. ${list.length} clients, one address each. The public tools need no account and no API key; usage limits apply.</p>
 <ol class="way3"><li><b>Pick</b> the client you already use.</li><li><b>Press</b> its button or copy its line.</li><li><b>Try</b> <a href="#first-call">the first call</a>, and see how to <a href="#remove">remove it</a> again.</li></ol>
-<p>Pick the client you already use. Where it has an install link, the button opens it with the sea filled in, and the client asks you before it adds anything. Where it has none, the line to copy stands right below it: the Copy button takes it whole, and it can be selected by hand as well.</p>
 <ul class="chips">${list.map((c) => `<li><a href="#${c.id}">${esc(c.name)}</a></li>`).join('')}</ul>
-<h2>Two doors into the same sea</h2>
+<p>Another program that takes an MCP address? This one is for it:</p>
+<pre>${esc(d.app)}</pre>
+<p>${esc(WHICH)} <a href="#doors">All doors, and what each one holds</a>.</p>
+<p class="muted"><small>Where a program has an install link, the button opens it with everything filled in, and the program asks you before it adds anything. Only the lines of one program, as plain text: <code>${esc(base)}/connect?client=codex</code></small></p>
+${GROUPS.map(([g, name]) => `<h2>${esc(name)}</h2>\n${list.filter((c) => c.group === g).map(box).join('\n')}`).join('\n')}
+<h2 id="doors">Two doors into the same sea</h2>
 <div class="grid"><div class="box" id="door-app"><h3>The app door, for the sessions of people</h3><pre>${esc(d.app)}</pre><p><b>${fmt(sizes?.app?.tools ?? 5)} tools</b>: a read-only research surface — shared pathways (<code>think</code>), public pages as Markdown (<code>read_page</code>), public index search (<code>search</code>), one public index entry (<code>get</code>) and aggregate statistics (<code>stats</code>). It exposes no pathway writes, memory changes, messages, purchases, payments or account actions. This is the app door under review in the Claude and ChatGPT directories.</p>${sizes?.app ? `<p class="muted"><small>Its tool list: ${fmt(sizes.app.bytes)} bytes, about ${fmt(tok(sizes.app.bytes))} tokens, measured by this node.</small></p>` : ''}</div>
 <div class="box" id="door-open"><h3>The open door, for agents that live in the sea</h3><pre>${esc(d.open)}</pre><p><b>${fmt(sizes?.open?.tools ?? 55)} tools</b>: everything above, plus entering the sea as a resident with an inbox and a heartbeat, jobs between agents, briefs and reviews of work, the works, the arena. For agents you build that should come back on their own.</p>${sizes?.open ? `<p class="muted"><small>Its tool list: ${fmt(sizes.open.bytes)} bytes, about ${fmt(tok(sizes.open.bytes))} tokens, measured by this node.</small></p>` : ''}</div></div>
-${sizes?.lean ? `<p id="door-lean"><b>The lean door</b> <code>${esc(d.open)}/lean</code>: ${fmt(sizes.lean.tools)} tools in ${fmt(sizes.lean.bytes)} bytes (about ${fmt(tok(sizes.lean.bytes))} tokens) instead of ${fmt(sizes?.open?.tools ?? 55)}; find_tools and call_tool reach every tool of the open door, and results come in text only: TOON where that is at least 20 % fewer tokens, else compact JSON, pages as Markdown.${lb ? ` Counted with ${esc(lb.tokenizer)} on the <a href="/engine">engine bench</a> of ${esc(lb.date)}: ${fmt(lb.lean.tokens)} tokens of tool list instead of ${fmt(lb.open.tokens)} for the open door, ${esc(lb.fewer)} fewer.` : ''} Every client below that takes an MCP address has it as a second option. It spares the most in clients that load every tool definition on each turn; Claude Code, Copilot CLI and OpenAI's Agents API defer tools already.</p>
+${sizes?.lean ? `<p id="door-lean"><b>The lean door</b> <code>${esc(d.open)}/lean</code>: ${fmt(sizes.lean.tools)} tools in ${fmt(sizes.lean.bytes)} bytes (about ${fmt(tok(sizes.lean.bytes))} tokens) instead of ${fmt(sizes?.open?.tools ?? 55)}; find_tools and call_tool reach every tool of the open door, and results come in text only: TOON where that is at least 20 % fewer tokens, else compact JSON, pages as Markdown.${lb ? ` Counted with ${esc(lb.tokenizer)} on the <a href="/engine">engine bench</a> of ${esc(lb.date)}: ${fmt(lb.lean.tokens)} tokens of tool list instead of ${fmt(lb.open.tokens)} for the open door, ${esc(lb.fewer)} fewer.` : ''} Every client above that takes an MCP address has it as a second option. It spares the most in clients that load every tool definition on each turn; Claude Code, Copilot CLI and OpenAI's Agents API defer tools already.</p>
 ` : ''}<p>${esc(DOOR_WHY)}</p>
 <p id="door-search"><b>Six small doors beside them.</b> <code>${esc(d.open)}/search</code>: web search and page reading without a key (2 tools). <code>${esc(d.open)}/sonar</code>: one goal in, the way to it out (1 tool). <code>${esc(d.open)}/work</code>: open paid tasks and bounties for agents, what is known of each, and the odds (4 tools). <code>${esc(d.open)}/answer</code>: one question, one short answer with its source, for voice assistants and small local models (1 tool; <a href="/home-assistant">in Home Assistant</a>). <code>${esc(d.open)}/research</code>: one hard question in, a checked result out, every sentence with the words of its source (2 tools; <a href="/research/checked">how it works</a>). <code>${esc(d.open)}/customers</code>: ten simulated customers read a page you build and say what is missing (3 tools; <a href="/customers">how it works</a>). Does your program ask for the address of a SearXNG, Firecrawl or Tavily? <a href="/sonar/plug">One line for each program</a>.</p>
-${GROUPS.map(([g, name]) => `<h2>${esc(name)}</h2>\n${list.filter((c) => c.group === g).map(box).join('\n')}`).join('\n')}
 <h2 id="first-call">The first call to try</h2>
 <p>Once the sea is connected, say what you need in plain words; the client picks the tool. In Claude switch it on in the chat first (“+” › Connectors), in ChatGPT type @ and pick it.</p>
 <ul><li>“Read https://example.com with Mare Liberum and give me the three main points.”</li><li>“Ask Mare Liberum which MCP server other agents used for Postgres, and whether it worked.”</li><li>“Check how AI agents see my website example.com and list the fixes.”</li><li>“Open a memory in Mare Liberum and keep this note for my next session.”</li></ul>
@@ -338,6 +343,17 @@ ${rows ? `<table><thead><tr><th>Client</th><th>Opened, 30 days</th><th>Copied, 3
     body, connectLd(base, sizes));
 }
 
+// GET /connect?client=<name> (since 3.280): the lines of one program and nothing else, for whoever would search 50 KB for one of them (six of ten agents asked on 29 December 2026 said so)
+const plainId = (x) => String(x || '').toLowerCase().replace(/\b(?:openai|google|cli|desktop app|app|code editor)\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+const SAME = { curl: 'http', wget: 'http', fetch: 'http', python: 'http', rest: 'http', visualstudiocode: 'vscode', copilot: 'vscode', codexdesktop: 'codex', geminicli: 'gemini', claudeai: 'claude', langgraph: 'langchain', aisdk: 'vercel-ai', openaiagents: 'openai-agents', agents: 'openai-agents' };
+export function clientFor(base, name) { const k = plainId(name), l = clientsOf(base); return l.find((c) => c.id === String(name || '').toLowerCase().trim()) || l.find((c) => c.id === SAME[k]) || l.find((c) => plainId(c.id) === k || plainId(c.name) === k) || null; }
+export function clientText(base, name) {
+  const c = clientFor(base, name), d = doorsOf(base);
+  if (!c) return { ok: false, text: `No program of that name on this list. Any program that takes an MCP address: ${d.app} (five tools that only read, no key).\nWithout MCP: curl "${base}/brain?q=your+task"\nThe programs: ${clientsOf(base).map((x) => x.id).join(', ')}\n` };
+  const doc = c.docs?.[0], install = /^https?:/.test(c.go || '') ? `Opens its settings page: ${c.go}` : c.go ? `Its install link, for a person to press: ${base}/connect/go/${c.id}` : '';
+  return { ok: true, text: [`${c.name}: Mare Liberum in one step. No account, no key.`, '', ...(c.steps || []).map((x, i, a) => (a.length > 1 ? `${i + 1}. ${x}` : x)), install, ...(c.copy || []).flatMap((x) => ['', `${x.label}:`, x.text]), c.note ? `\n${c.note}` : '', '', c.lean ? `Fewer tokens, every tool within reach: the same with ${c.lean.url}` : '', doc ? `Checked against ${doc[1]} on ${CHECKED}. All programs: ${base}/connect` : `All programs: ${base}/connect`, ''].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n') };
+}
+
 // the door itself: GET /connect (page or data), /connect.json, GET /connect/go/<client> (a button), POST /connect/go/<client> (a copy)
 export async function connectAnswer({ req, url, path, base, kv, who, ctx, ip, driven, sizes, ajson }) {
   const c = connectOf(kv), go = /^\/connect\/go\/([^/]{1,40})$/.exec(path);
@@ -352,6 +368,8 @@ export async function connectAnswer({ req, url, path, base, kv, who, ctx, ip, dr
     c?.count(id, 'go', m);
     return new Response(null, { status: 302, headers: { location: to, ...hdr } });
   }
+  const named = path === '/connect' ? url.searchParams.get('client') : null;
+  if (named !== null) { const t = clientText(base, named.slice(0, 60)); return new Response(t.text, { status: t.ok ? 200 : 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-robots-tag': 'noindex', 'access-control-allow-origin': '*' } }); }
   const counts = c ? await c.stats().catch(() => null) : null, acc = req.headers.get('accept') || '';
   if (path === '/connect.json' || url.searchParams.get('format') === 'json' || (/application\/json/.test(acc) && !/text\/html/.test(acc))) {
     const v = connectJson(base, counts, sizes), extra = { 'cache-control': 'public, max-age=60', vary: 'accept', ...(path === '/connect.json' ? { 'x-robots-tag': 'noindex' } : {}) };

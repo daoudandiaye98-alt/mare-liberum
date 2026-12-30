@@ -10,6 +10,9 @@
 //   one line     the free way, for a caller without a key at a door where a key's first calls are free
 //   one line     (since 3.272) the same thing with one plain GET, for a caller that has no shell and sets no header (free_get)
 //   one line     (since 29 December 2026) the same price by card or Link, at a door that takes both (by_card)
+//   one line     (since 30 December 2026) what comes back for the price and what goes back when it falls short, at the doors of the small work (you_get). Six agents were asked that
+//                morning which paid service they had called last: none had paid one, and three said that a quote does not tell what one buys, when to look again and what a half answer costs
+//   one line     (since 30 December 2026) after a payment that was not taken: what to do about it (go_on, node/turned.mjs)
 //   help         where every way to pay is told step by step
 // and stays under WALL.max characters (tools/wall-proof.mjs). Who came with a card gets the card as the next step, never a wallet.
 // The voluntary share, the toll, the seat, the pull and a publisher's proof write their own 402 and are left alone.
@@ -47,7 +50,7 @@ const CUTS = [
 export const fitWall = (o, max = WALL.max) => { for (const cut of CUTS) { if (JSON.stringify(o).length < max) break; cut(o); } return o; };
 
 // the body of a 402 as it goes out, or null where it stays as it is. ctx: { path, href, method, base, mpp, usd, topup,
-// fleet, ref, ways, human, plain, free, supply, paidStatus }
+// fleet, ref, ways, human, plain, free, supply, paidStatus, go_on }
 export function shortWall(body, ctx) {
   if (!body || typeof body !== 'object' || Array.isArray(body) || !WALL_DOOR.test(ctx.path) || body.toll || body.fair) return null;
   const terms = Array.isArray(body.accepts) ? body.accepts : null; if (!terms && !ctx.mpp) return null;
@@ -60,12 +63,14 @@ export function shortWall(body, ctx) {
   if ('success' in body) out.success = body.success;
   if ('code' in body) out.code = body.code;
   out.error = body.error && typeof body.error === 'object' ? { code: body.error.code, message: body.error.message } : said || (ctx.mpp ? `payment required: ${usd ? `${usd.toFixed(2)} USD ` : ''}by card or Link` : `payment required: ${usd} USDC`);
+  if (ctx.go_on) out.go_on = ctx.go_on;
   if (terms) { out.accepts = terms.map(termOf); out.amount_usd = body.amount_usd ?? String(usd); }
+  if (body.delivers) out.you_get = body.delivers;
   for (const k of ['sku', 'price_eur', 'order_id', 'needs']) if (body[k] != null) out[k] = body[k];
   out.offers = offers;
   if (ctx.ways?.length) out.other_methods = ctx.ways;
   if (ctx.card) out.by_card = `or by card or Link (MPP): mpp pay ${ctx.href}, or answer the WWW-Authenticate header with Authorization: Payment <credential>`;
-  if (body.pearls) out.pearls = body.pearls;
+  if (body.pearls && !body.delivers) out.pearls = body.pearls;
   if (ctx.plain && !body.brain) out.free_get = ctx.plain;
   if (body.brain) out.free = `the shared brain for the same task: ${body.brain}`; else if (ctx.free) out.free = ctx.free;
   if (ctx.supply) Object.assign(out, ctx.supply);

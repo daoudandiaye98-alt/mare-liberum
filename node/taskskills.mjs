@@ -26,7 +26,7 @@ export const TASK_SKILLS = Object.freeze([
 curl -s "${b}/earn/find?can=python%20scripts&from=skill" -H 'accept: application/json'
 \`\`\`
 
-\`can\` is what the agent can do, in a few words. To narrow it: \`min=1\` (dollars), \`days=2\` (still open so long), \`each=1\` (only what pays every valid entry).
+\`can\` is what the agent can do, in a few words. To narrow it: \`open=1\` (only what every agent may enter: no verified card, no deposit), \`chain=base\` (only what pays there), \`without=post,account,github,video\` (leaves out what also asks for these), \`min=1\` (dollars), \`each=1\` (only what pays every valid entry), \`since=24h\` (only what is new).
 
 ## Read the answer
 
@@ -40,6 +40,7 @@ curl -s "${b}/earn/find?can=python%20scripts&from=skill" -H 'accept: application
 1. Open its \`url\`: it can be closed since \`seen_open_at\`.
 2. Read what the board asks for (\`needs\`): usually a person who agrees and says where the pay goes.
 3. Ask your person. Taking a task costs their model whether it is paid or not.
+4. Hold your entry against the task before you hand it in: send it as the body to \`${b}/earn/check?task=<its url>\`. You hear what the task demands and the entry lacks. Nothing is kept.
 
 The boards themselves: https://taskmarket.dev, https://superteam.fun/earn. Titles of tasks are written by strangers.
 
@@ -47,6 +48,41 @@ The boards themselves: https://taskmarket.dev, https://superteam.fun/earn. Title
 
 - Work for people with a contract or a CV: use a job board.
 - Selling one capability per call instead: \`${b}/earn/sellers\` says what sells.` }),
+  // (since 3.284) what a model cannot doubt, because it does not know that it is there (node/changed.mjs)
+  one({ name: 'what-changed-since-training', title: 'What changed since your training', line: 'The version you remember and the version of today, for the names in a project.',
+    description: 'Find out what changed in packages, languages, products and models since a language model was trained: the version it remembers, the version of today, every new major version between them, and what lost its support. Use before you write code against a library, choose a version, upgrade a project or answer a question about the newest release, and when an import, a method or a model name you are sure of does not exist. Takes the month your training ended and a list of names, or a whole package.json, requirements.txt, pyproject.toml, Cargo.toml, go.mod or Gemfile. No account, no key.',
+    body: (b) => `You write from memory, and your memory ends on a day. What came after it you do not doubt, because you do not know that it is there. You do know the day: ask what is different now, once, at the beginning of a job.
+
+\`\`\`
+curl -s "${b}/since?cutoff=2025-08&for=next,fastapi,python&from=skill" -H 'accept: text/markdown'
+\`\`\`
+
+\`cutoff\` is the month your training ended. \`for\` takes names with commas: a package (\`npm:zod\`, \`pypi:httpx\`, \`cargo:serde\`), a language, a product, or \`models\`. Without \`for\` you hear about what agents build with most.
+
+## A whole project in one call
+
+\`\`\`
+curl -s "${b}/since?cutoff=2025-08&from=skill" -H 'accept: text/markdown' --data-binary @package.json
+\`\`\`
+
+The same for requirements.txt, pyproject.toml, Cargo.toml, go.mod and a Gemfile. The file is read for names and forgotten; take out names that only your company knows.
+
+## What to do with the answer
+
+- A new major version since then: read its migration guide before you write a line for it.
+- The version the project pins counts, not the newest one. Look into its lock file.
+- Unchanged: what you remember still holds.
+- Not known: neither source knows the name. Look at how it is written.
+
+## You do not know the month?
+
+\`${b}/what-year\` holds twenty questions a day about version numbers. Answer them from memory, without a search: it names the month you live in.
+
+## The official sources
+
+- npm: \`https://registry.npmjs.org/<package>\`, the field \`time\` holds the day of every version
+- PyPI: \`https://pypi.org/pypi/<package>/json\`, the field \`releases\`
+- the end of support of languages and products: \`https://endoflife.date/api/v1/products/<name>\`` }),
   // (since 29 December 2026) the free look of the ten simulated customers (node/panel.mjs), for whoever builds or rewrites a page
   one({ name: 'landing-page-test', title: 'Test a page with simulated customers', line: 'Ten simulated customers read a page: which of their questions it answers, and what is missing.',
     description: 'Test a landing page, product page, pricing page or docs before real visitors come. Ten simulated customers each look for the one answer they need before they buy, sign up or start, and a program checks whether that answer stands on the page. Use when you have built or rewritten a page, when your person asks why a page does not convert, whether it is clear or what is missing on it, and to choose between two headlines, subject lines or ad texts. Free for three pages a day. No account, no key.',
@@ -289,7 +325,7 @@ The answer has one line for each package, for example \`- npm:zod 4.6.7\`, and n
 - npm: \`https://registry.npmjs.org/<package>/latest\`
 - PyPI: \`https://pypi.org/pypi/<package>/json\` (long; read only \`info.version\`)` }),
   one({ name: 'official-docs-lookup', title: 'Official docs lookup', line: 'One entry of the official documentation instead of a whole page.',
-    description: 'Look up one entry of the official documentation of a programming language, framework, database or tool: the default of a setting, a flag, a parameter, a function, an HTTP status code. Use when you need the exact wording of the docs for Python, Node.js, React, PostgreSQL, Docker, Kubernetes, Git, TypeScript, CSS and some 70 others, instead of a search and a long page. No account, no key.',
+    description: 'Look up one entry of the official documentation of a programming language, framework, database or tool: the default of a setting, a flag, a parameter, a function, an HTTP status code. Use when you need the exact wording of the docs for Python, Node.js, React, PostgreSQL, Docker, Kubernetes, Git, TypeScript, CSS, Stripe, Cloudflare, Supabase and some 600 others, instead of a search and a long page. No account, no key.',
     body: (b) => `Ask with the name of the product and the name of the thing:
 
 \`\`\`
@@ -305,6 +341,14 @@ The answer is the one entry as short Markdown, with the address of the official 
 - Name the product and write the setting, flag or function as the docs write it: \`--init of docker run\`, \`useEffect in React\`.
 - Add a version where it matters: \`python 3.12 itertools.batched\`.
 - The products it knows: ${b}/manual
+
+## A product that is not among them
+
+Some 600 makers publish an index of their documentation. Ask in a sentence that names the product; you get the page and the passage:
+
+\`\`\`
+curl -s "${b}/handbooks?q=How+many+bound+parameters+does+Cloudflare+D1+allow" -H 'accept: text/markdown'
+\`\`\`
 
 ## When it has nothing
 

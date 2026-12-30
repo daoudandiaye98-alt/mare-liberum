@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "dev.mareliberum/frontdesk",
+  "title": "Front desk",
+  "description": "One line of code, and a website answers its visitors out of its own pages.",
+  "version": "3.284.0",
+  "websiteUrl": "https://mareliberum.dev/frontdesk",
+  "repository": {
+    "url": "https://github.com/daoudandiaye98-alt/mare-liberum",
+    "source": "github",
+    "id": "1462954038"
+  },
+  "icons": [
+    {
+      "src": "https://mareliberum.dev/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mareliberum.dev/mcp/frontdesk"
+    }
+  ]
+}
