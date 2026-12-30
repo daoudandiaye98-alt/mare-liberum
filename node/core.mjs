@@ -831,10 +831,10 @@ async function leadsFor(db, cfg, base, task) {
 }
 // who asks what something is, and not for something to be done, is offered nothing that costs money
 const asksFact = (q) => /^\s*(?:what|which|when|where|who|why|how (?:many|much|often|long|big|large|old|far|high|tall)|does|do|did|is|are|was|can|could|in (?:which|what)|from (?:which|what)|on (?:which|what)|wie|was|wer|wann|wo|warum|welche\w*)\b|\?\s*$|\b(?:limits?|maximum|minimum|latest|current|versions?|default|errors?|exception|failed|denied|not found|unknown|invalid|cannot)\b/i.test(q);
-// a place that only opened is handed out where its text speaks of at least half of the question
+// a place that only opened is handed out where its text speaks of at least half of the question; a passage that was chosen for it and says what it lacks (the guide, a handbook) goes out as it is
 // (a title of two words and more that stands whole in the question is its subject: "Polanyi Medal - Wikipedia", or the first titles a search of the place brought)
 const titlesOf = (got) => [String(got.name || ''), ...[...String(got.text || '').slice(0, 4000).matchAll(/"title": ?"([^"]{5,80})"/g)].slice(0, 2).map((m) => m[1])].map((t) => t.replace(/\s+[-–—|·(].*$/, '').trim());
-const speaks = (task, got) => !!got && (/^(?:answered|verified)$/.test(got.stage || '') || !got.text || coversTask(task, `${got.name || ''} ${got.text}`) >= 0.5 || titlesOf(got).some((t) => wordsOf(t).length > 1 && ` ${wordsOf(task).join(' ')} `.includes(` ${wordsOf(t).join(' ')} `)));
+const speaks = (task, got) => !!got && (/^(?:answered|verified)$/.test(got.stage || '') || !got.text || !!got.lacks || coversTask(task, `${got.name || ''} ${got.text}`) >= 0.5 || titlesOf(got).some((t) => wordsOf(t).length > 1 && ` ${wordsOf(task).join(' ')} `.includes(` ${wordsOf(t).join(' ')} `)));
 // (since 3.272) Poseidon's mind (node/mind.mjs): once per store, and none on a node without a line to a model (cfg.mindLine, serve.mjs)
 const mindOf = (db, cfg, base) => (cfg.mindLine ? (db.mind ||= createMind({ ...cfg.mindLine, kv: hKv(db, cfg), base, log: (tag, m) => console.error(tag, m), clean: (t) => cleanGoal(t).goal, rest: () => immune.atRest('mind') || immune.atRest('sonar'),
   search: async (q, { also } = {}) => (await sonarOf(db, cfg, base).web.search({ q, limit: 12, ...(also ? { also } : {}) }, { own: true }))?.rows || [], own: (q, o) => ownPages(db, cfg, base, q, o),
