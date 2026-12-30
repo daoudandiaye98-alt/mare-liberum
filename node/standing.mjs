@@ -27,6 +27,8 @@ const MORE = {
   answer: { facts: (x) => ({ answer: x.value ?? x.answer }) },
   seller: { facts: (x) => ({ door: x.door?.opens ? 'opens' : 'does not open', price: x.door?.price_usd ?? null, wallet: x.door?.pays_to ?? null }) },
   claims: { facts: (x) => ({ verdicts: (x.rows || []).map((r) => r.verdict).join(', ') }) },
+  // (a paid task that is watched: it closes, fills up, or its text changes. How many places are left moves with every entry and is no news by itself)
+  preflight: { facts: (x) => ({ state: x.state, 'text of the task': x.terms?.sum ?? null, pays: x.pays?.usd ?? null }) },
 };
 export function orderable(shelf) { return shelf.map((d) => (d.facts || d.lines ? d : MORE[d.id] ? Object.freeze({ ...d, ...MORE[d.id] }) : null)).filter(Boolean); }
 
