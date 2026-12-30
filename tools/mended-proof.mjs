@@ -53,6 +53,12 @@ await proof('four cents for every answer that is missing: the page, the data and
   assert.match(en, /4 cents for each missing one/); assert.match(de, /für jede fehlende 4 Cent zurück/); assert.match(list, /4 Cent zurück für jede von 25 fehlende Antwort/);
 });
 
+await proof('how many different agents there are stands beside the number of answers: a wallet counts once, a refused answer not at all', async () => {
+  process.env.MARE_SWARM_HOUSE = 'off'; const W = await import('../node/swarm.mjs'), { memoryKv } = await import('../node/flow.mjs'), kv = memoryKv(), s = W.createSwarm({ kv, read: async () => ({ text: 'x', title: 'x' }), look: async () => null, pay: async () => {} }), at = new Date().toISOString(), e = (n, acct, ok = true) => ({ n, ok, acct, net: `n${n}`, at, v: { quote: 'x', finding: `A finding of its own, number ${n}, that is long enough.`, change: 'Say it.' } });
+  assert.equal(await s.hands(), 0); for (const [target, entries] of [['https://mare.test/a', [e(1, 'a1'), e(2, 'a2'), e(3, 'a9', false)]], ['https://mare.test/b', [e(1, 'a1'), e(2, 'a3')]]]) { const o = await s.open({ kind: 'page', ask: 'Is the price clear to you?', target, title: 'T', lang: 'en' }, { size: 'many', places: 10, house: true, usd: 0, sale: 'x' }); await s.set(o.id, { entries }); }
+  assert.equal(await s.hands(), 3); await kv.set(`swarm:day:${at.slice(0, 10)}`, { entries: 5, counted: 4, refused: 1 }); const N = await nodeOf({ cfg: { kv } }), j = (await N.ask('/swarm.json')).j, h = text((await N.ask('/swarm', { accept: 'text/html' })).x); assert.equal(j.counted.different_agents, 3); assert.match(h, /4 answers of 3 different agents have counted here so far, 1 was refused/);
+});
+
 await finish('mended-proof.mjs', [
   ['a list needs its empty lines', 'node/sonarjudge.mjs', 'm[4].split(PARAGRAPH)', 'm[4].split(/\\n\\s*\\n/)'],
   ['the amount stands behind the cut', 'node/sonarjudge.mjs', 'best = sums.length && chosen.length > JUDGE.line && lines.length > 1 ?', 'best = false ?'],
@@ -64,5 +70,6 @@ await finish('mended-proof.mjs', [
   ['one program is the whole page', 'node/connect.mjs', "path === '/connect' ? url.searchParams.get('client') : null", 'null'],
   ['a name has to be ours', 'node/connect.mjs', 'l.find((c) => c.id === SAME[k])', 'null'],
   ['the page forgets the missing answers', 'node/swarmdoor.mjs', 'that is missing then you get ${BACK} back.', 'that is missing then you get nothing back.'],
+  ['a wallet counts as often as it answers', 'node/swarm.mjs', 'if (e.ok && e.acct) s.add(e.acct); return s.size;', 'if (e.ok && e.acct) s.add(e); return s.size;'],
   ['the terms say something else', 'node/legal.mjs', 'we pay back 4 cents for each missing one', 'we pay back nothing for a missing one'],
 ]);

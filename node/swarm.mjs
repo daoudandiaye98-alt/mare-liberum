@@ -245,6 +245,8 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     async next(wallet, net, not = null) { return nextFor(WALLET.test(String(wallet || '')) ? acctOf(wallet) : null, net, not); },
     async purse(wallet) { if (!WALLET.test(String(wallet || ''))) return null; const p = await get(`swarm:p:${acctOf(wallet)}`); return p ? purseOf(p) : { address: wallet, counted: 0, earned_usd: 0 }; },
     async houseOrders() { const l = (await Promise.all(((await get('swarm:recent')) || []).map(orderOf))).filter((o) => o?.house); return l.reverse(); },
+    // how many different wallets have had an answer counted: whoever orders 25 agents wants to know whether there are as many
+    async hands() { const s = new Set(); for (const o of await Promise.all(((await get('swarm:recent')) || []).map(orderOf))) for (const e of o?.entries || []) if (e.ok && e.acct) s.add(e.acct); return s.size; },
     async numbers(days = 30) { const out = []; for (let i = 0; i < days; i++) { const d = iso(now() - i * DAY * 1000).slice(0, 10), x = await get(`swarm:day:${d}`); if (x) out.push({ day: d, ...x }); } return out; },
   };
 }
