@@ -3,7 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 
-export const WPDESK = Object.freeze({ path: '/frontdesk/wordpress.zip', name: 'mare-liberum-front-desk', files: ['mare-liberum-front-desk.php', 'readme.txt'], sea: 'https://mareliberum.dev' });
+export const WPDESK = Object.freeze({ path: '/frontdesk/wordpress.zip', name: 'mare-liberum-front-desk', dir: 'wordpress', files: ['mare-liberum-front-desk.php', 'readme.txt'], sea: 'https://mareliberum.dev' });
+// (since 30 December 2026) and the picture texts (node/altsite.mjs) for the media library: clients/wordpress-alt/
+export const WPALT = Object.freeze({ path: '/alt/wordpress.zip', name: 'mare-liberum-alt-text', dir: 'wordpress-alt', files: ['mare-liberum-alt-text.php', 'readme.txt'], sea: WPDESK.sea });
 const TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 export const crc32 = (b) => { let c = 0xffffffff; for (const x of b) c = TABLE[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 // a zip archive of a few files ([name, bytes]), every one of them dated alike, so that the same files give the same archive
@@ -18,7 +20,7 @@ export function zipOf(files, [y, m, d] = [2026, 12, 29]) {
 }
 const made = new Map();
 // the plugin of this node: it speaks to the address it was fetched from. null when the files are not beside the node
-export function wpPlugin(base = WPDESK.sea) {
-  const b = String(base).replace(/\/+$/, ''); if (made.has(b)) return made.get(b); if (made.size > 20) made.clear(); let z = null;
-  try { z = zipOf(WPDESK.files.map((f) => [`${WPDESK.name}/${f}`, readFileSync(new URL(`../clients/wordpress/${f}`, import.meta.url), 'utf8').replaceAll(WPDESK.sea, b)])); } catch { return null; } made.set(b, z); return z;
+export function wpPlugin(base = WPDESK.sea, which = WPDESK) {
+  const b = String(base).replace(/\/+$/, ''), key = `${which.name} ${b}`; if (made.has(key)) return made.get(key); if (made.size > 20) made.clear(); let z = null;
+  try { z = zipOf(which.files.map((f) => [`${which.name}/${f}`, readFileSync(new URL(`../clients/${which.dir}/${f}`, import.meta.url), 'utf8').replaceAll(which.sea, b)])); } catch { return null; } made.set(key, z); return z;
 }
