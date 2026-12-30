@@ -468,7 +468,7 @@ await finish('answerdoor-proof.mjs', [
   ['two cells of a table are one number', 'node/mind.mjs', "places(flatText(cells(s)))", 'places(flatText(s))'],
   ['a range is one number', 'node/mind.mjs', ".replace(/(?<=\\d)-(?=\\d)/g, ' / ')", ''],
   ['three places are three thousands', 'node/mind.mjs', 'places(flatText(cells(s)))', 'flatText(cells(s))'],
-  ['a sentence is no value', 'node/mind.mjs', '|| tellingOf(value, near) ||', '||'],
+  ['a sentence is no value', 'node/mind.mjs', 'if (telling) return telling;', ''],
   ['any names make a value', 'node/mind.mjs', 'return l.every((x) => p.includes(', 'return l.some((x) => p.includes('],
   ['a Friday of another year', 'node/mind.mjs', 'if (w && weekdayBy(w) !== at) { off = true; continue; }', ''],
   ['the year a model added is read out', 'node/mind.mjs', 'if (!code) answer = yearless(answer, ', 'if (false) answer = yearless(answer, '],
