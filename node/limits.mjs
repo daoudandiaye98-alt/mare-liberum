@@ -221,5 +221,13 @@ export function findLimit(text, has = () => true) {
   for (const r of LIMITS) { if (!amount && !SUMS.has(r.id)) continue; const hit = r.need.map((g) => g.filter((a) => a.every((x) => w.includes(x)))); if (hit.some((g) => !g.length)) continue; const own = new Set([...hit.flat(2), ...r.may]); if (!w.every((x) => own.has(x) || FREE.has(x) || /^\d+(?:\.\d+)?$/.test(x)) || !has(r)) continue; const n = r.need.length * 4 + w.filter((x) => own.has(x)).length; if (!best || n > best.n) { best = { n, r }; tie = false; } else if (n === best.n && best.r !== r) tie = true; }
   return best && !tie ? best.r : null;
 }
+// (since 30 December 2026) two of eight agents that were paid to look said it, and three more that nobody can tell which number belongs to which plan: who asks for one plan got the numbers of all. Where a question names
+// one plan and no other, the value is that of the plan; the sentence still says them all. Every number here stands in the answer of its row (tools/lookedat-proof.mjs)
+export const PLANS = Object.freeze({
+  'vercel-memory': { hobby: '2 GB', pro: '4 GB', enterprise: '4 GB' }, 'vercel-time': { hobby: '300 seconds', pro: '300 seconds by default, 800 at most', enterprise: '300 seconds by default, 800 at most' }, 'vercel-deploys': { hobby: '100', pro: '6,000' },
+  'workers-cpu': { free: '10 ms', paid: '30 seconds by default, up to 5 minutes' }, 'workers-requests': { free: '100,000 a day', paid: 'no limit' }, 'workers-subrequests': { free: '50', paid: '10,000' }, 'd1-size': { free: '500 MB', paid: '10 GB' },
+  'notion-rate': { business: '600 requests a minute', enterprise: '600 requests a minute' }, 'gitlab-repo': { free: '10 GiB', paid: '500 GiB', premium: '500 GiB', ultimate: '500 GiB' }, 'supabase-edge': { free: '150 seconds on the clock', paid: '400 seconds on the clock', pro: '400 seconds on the clock' }, 'docker-pull': { paid: 'no limit' },
+});
+export function planIn(r, goal) { const P = PLANS[String(r?.id || '').replace(/^limit:/, '')], g = String(goal || '').toLowerCase(), hit = P ? Object.keys(P).filter((k) => new RegExp(`(?<![\\p{L}\\p{N}])${k}(?![\\p{L}\\p{N}])`, 'u').test(g)) : []; return hit.length === 1 ? { plan: hit[0], value: P[hit[0]] } : null; }
 // the shortest ways to name it, for the doors that know a question only by its key (what is asked of them stands in node/known.mjs, class limit)
 export function saysOf(r, most = 9) { const g = r.said.filter((x) => x[0] !== '?').map((x) => x.split('/').filter((w) => !/^(?:limit|size|large|big|long)$/.test(w))).map((x, i) => (x.length ? x : r.said.filter((y) => y[0] !== '?')[i].split('/').slice(0, 1))); let out = ['']; for (const x of g) out = out.flatMap((o) => x.map((w) => `${o} ${w}`.trim())); return [...new Set(out)].slice(0, most); }

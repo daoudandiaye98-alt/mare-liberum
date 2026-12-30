@@ -235,7 +235,7 @@ import { bottleAnswer, bottlePage, createBottle } from './bottle.mjs';
 import { IMPLIED, impliedDoc } from './implied.mjs';
 import { findTool, counted } from './toolbox.mjs'; // (since 3.257)
 import { FACTS, TABLES as FACTTABLES, factsAnswer } from './factpages.mjs'; // (since 3.257) the tables of the book as pages
-import { brainResult, RESULT_TYPE, againOf, printedOf } from './reuse.mjs';
+import { brainResult, RESULT_TYPE, againOf, printedOf } from './reuse.mjs'; import { planIn } from './limits.mjs';
 import { createPlanways, PLANWAYS } from './planways.mjs';
 import { workflowOf, checkWork } from './workflow.mjs';
 import { asLean, leanOf } from './leanhead.mjs';
@@ -2764,7 +2764,7 @@ const toolSays = (goal) => { const t = findTool(goal); return !t ? lineSays(goal
 // (the book is put together when the node starts, in serve.mjs; it takes seconds, so it is never begun while somebody waits for this answer)
 const bookSays = (cfg, goal, own = false) => {
   const k = knownOf(cfg); if (!k?.find) return null; if (!k.made) return toolSays(goal); const r = k.find(goal); if (!r) return toolSays(goal); if (!r.a || k.hitOf(r) !== 'exact_hit') return null; if (!own) k.note?.('exact_hit');
-  const src = k.sourceOf(r), say = `${r.for[0].toUpperCase()}${r.for.slice(1)}: ${r.a}`; return { id: r.id, ticket: { steps: [{}] }, got: { ...(src ? { proof: { hash: src.hash, at: src.at, uri: src.uri } } : {}), name: src?.by || r.by || 'the book of Mare Liberum', endpoint: r.at, stage: src && !r.one ? 'verified' : 'answered', found: say, text: say, at: src?.at, again: againOf(r, printedOf(r)) || undefined, answer: { value: r.v ?? r.a, ...(r.unit ? { unit: r.unit } : {}), what: r.for, ...(r.year ? { as_of: String(r.year) } : {}) } } };
+  const src = k.sourceOf(r), say = `${r.for[0].toUpperCase()}${r.for.slice(1)}: ${r.a}`; return { id: r.id, ticket: { steps: [{}] }, got: { ...(src ? { proof: { hash: src.hash, at: src.at, uri: src.uri } } : {}), name: src?.by || r.by || 'the book of Mare Liberum', endpoint: r.at, stage: src && !r.one ? 'verified' : 'answered', found: say, text: say, at: src?.at, again: againOf(r, printedOf(r)) || undefined, answer: { value: planIn(r, goal)?.value ?? r.v ?? r.a, ...(planIn(r, goal) ? { plan: planIn(r, goal).plan } : {}), ...(r.unit ? { unit: r.unit } : {}), what: r.for, ...(r.year ? { as_of: String(r.year) } : {}) } } };
 };
 // (since 3.272) what fits in the code book is counted by its id and day, nothing of the question
 let codeChain = Promise.resolve(); const codeHit = (db, cfg, id) => { const kv = hKv(db, cfg), k = `code:day:${new Date().toISOString().slice(0, 10)}`; codeChain = codeChain.then(async () => { const v = { ...((await kv.get(k)) || {}) }; v[id] = (v[id] || 0) + 1; await kv.set(k, v, 60 * 86_400); }).catch(() => {}); };
