@@ -3,7 +3,7 @@
 // A leaf: the router hands in the request and its own helpers. A path it does not know gives null, and the router goes on.
 import { AGENTEN, agentenPage, deutschZuerst, gesagt, inGerman } from './agenten.mjs';
 import { CENTS, SHELF, centApi, centOf, centRun, centWrong, doorExact, doorRequired, doorTerms, shelfDoc, shelfMd, shelfPage } from './cents.mjs';
-import { CARD_LEAST } from './cardsale.mjs';
+import { CARD_LEAST } from './cardsale.mjs'; import { payInfo } from './temposale.mjs';
 import { SWARM } from './swarm.mjs'; import { SWAP, bookIn } from './swap.mjs'; import { swapDoc, swapMd, swapPage } from './swapdoor.mjs';
 import { PANEL } from './panel.mjs';
 import { PANEL_DOORS, cardDoc, cardPage, lookedDoc, looksIn, panelDoc, panelDoorOf, panelMd, panelPage, pickPage, pickedDoc, planDoc, reportMd, reportPage, siteDoc, tastedDoc, ticketDoc, versusDoc, versusMd, versusPage } from './paneldoor.mjs';
@@ -16,6 +16,7 @@ import { standingPaths, standingRoutes } from './standingroutes.mjs';
 import { STANDING, orderable } from './standing.mjs';
 import { frontdeskPaths, frontdeskRoutes } from './frontdeskroutes.mjs';
 import { altPaths, altRoutes } from './altroutes.mjs';
+import { tablePaths, tableRoutes } from './tableroutes.mjs';
 import { LANGS } from './deskwords.mjs';
 import { FRONTDESK } from './deskterms.mjs';
 import { TRY, WIDE } from './wide.mjs';
@@ -30,7 +31,7 @@ export const SMALL_DOORS = Object.freeze([...SHELF, ...SWARM_DOORS, ...PANEL_DOO
 const smallDoorOf = (p) => centOf(p) || swarmDoorOf(p) || panelDoorOf(p), PICKING = '/pick', PANELS = new Set([PANEL.path, KUNDEN.path, PANEL.data, PANEL.plan, PANEL.useless, PANEL.card, PANEL.run, PANEL.versus, WATCH.path, BUILDERS.path, CLIENTS.path, STUDY.path, STUDY.data, PICKING]), panelled = (p) => PANELS.has(p) || p.startsWith(PANEL.report);
 const mine = (p) => p === CENTS.path || p === CENTS.data || p === SWARM.path || p === AGENTEN.path || p === SWARM.data || recommendedPaths(p) || p.startsWith(`${SWARM.path}/`) || panelled(p) || !!smallDoorOf(p);
 export async function smallRoutes(x) {
-  if (standingPaths(x.path)) return standingRoutes(x); if (frontdeskPaths(x.path)) return frontdeskRoutes(x); if (altPaths(x.path)) return altRoutes(x); const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
+  if (standingPaths(x.path)) return standingRoutes(x); if (frontdeskPaths(x.path)) return frontdeskRoutes(x); if (altPaths(x.path)) return altRoutes(x); if (tablePaths(x.path)) return tableRoutes(x); const { path, url, req, base, accept, ip, ctx, json, CORS } = x; if (!mine(path)) return null;
   const get1 = req.method === 'GET' || req.method === 'HEAD', asPage = /text\/html/.test(accept), asText = !asPage && x.wantsMarkdown(accept), hdr = { vary: 'accept', ...CORS }, none = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' }, net = ctx.own ? null : x.workNet(ip);
   const out = (data, md, page1, h, status = 200) => (asPage || asText ? new Response(req.method === 'HEAD' ? null : asPage ? page1() : md(), { status, headers: { 'content-type': `${asPage ? 'text/html' : 'text/markdown'}; charset=utf-8`, ...hdr, ...h } }) : json(data, status, { ...hdr, ...h }));
   const wrong = (code, message, status = 400, more = {}) => json({ error: { code, message, ...more } }, status, { ...hdr, ...none }), only = (m) => json({ error: { code: 'METHOD_NOT_ALLOWED', message: m } }, 405, { allow: m, ...CORS });
@@ -40,10 +41,12 @@ export async function smallRoutes(x) {
     if (!get1 && req.method !== 'POST') return only('GET, HEAD, POST'); const rests = x.tillRests(); if (rests) return rests;
     const swarming = !!swarmDoorOf(path), looking = !!panelDoorOf(path), t = doorTerms(d, x.payCfg, { base }), a = looking ? await sentOf(x) : await x.args(), pay = await x.payOf(a), required = (tt, o) => doorRequired(tt, { ...o, card: x.card?.offer(d) }), lacks = swarming || looking ? null : centWrong(d, a);
     const make = swarming ? () => order(x, d, a) : looking ? () => looked(x, d, a) : async () => { const r = await centRun(d, a, x.hands()); return { deliver: () => r }; };
-    // whoever holds no USDC pays the same by card or Link, from 50 cents on (node/cardsale.mjs)
+    // whoever holds no USDC on Base pays the same by card or Link, from 50 cents on (node/cardsale.mjs), or in a dollar coin on Tempo, from a tenth of a cent on (node/temposale.mjs)
     const cred = pay ? null : x.card?.has(req.headers); if (cred && x.card.takes(d)) {
-      const slow = x.tooFast?.(); if (slow) return slow; let s; try { s = await x.card.sale({ d, cred, make, own: ctx.own, asked: x.askedAs?.(a) || null }); } catch (e) { if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return wrong(e?.code || 'UNAVAILABLE', `${e?.status ? say(e) : 'the work failed here.'} Nothing was charged.`, Number(e?.status) || 502); }
+      const slow = x.tooFast?.(); if (slow) return slow; let s; try { s = await x.card.sale({ d, cred, make, lacks, own: ctx.own, asked: x.askedAs?.(a) || null }); } catch (e) { if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return wrong(e?.code || 'UNAVAILABLE', `${e?.status ? say(e) : 'the work failed here.'} Nothing was charged.`, Number(e?.status) || 502); }
       if (s.refuse) return json(s.refuse, 402, { ...hdr, ...none, 'www-authenticate': x.card.offer(d), 'x-payment-protocol': 'mpp', 'access-control-expose-headers': 'www-authenticate, payment-receipt, x-payment-protocol' });
+      if (s.wrong) return wrong('INVALID_ARGUMENT', `${s.wrong}. Nothing was taken${s.held ? ' for this call; your payment still waits for its answer: call again with the same Authorization header' : ''}.`);
+      if (s.failed) { const e = s.failed; if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return json({ error: { code: e?.code || 'UNAVAILABLE', message: `${e?.status ? say(e) : 'the work failed here.'} Your payment stays yours: call this door again with the same Authorization header within a day, with another order as well, and nothing more is taken.` }, paid: s.paid }, Number(e?.status) || 502, { ...none, ...CORS, 'payment-receipt': s.receipt, 'access-control-expose-headers': 'payment-receipt' }); }
       return json({ ...s.answer, paid: s.paid }, 200, { ...none, ...CORS, 'payment-receipt': s.receipt, 'access-control-expose-headers': 'payment-receipt' });
     }
     if (!pay) {
@@ -268,7 +271,7 @@ const briefMd = (d) => [`# ${d.ask}`, '', d.state === 'open' ? `One cent for eve
 // how all of it stands in the description of the interface; q and ok are the router's own helpers
 export function smallApi(q, ok) {
   const ORDER_IN = { name: 'order', in: 'path', required: true, schema: { type: 'string', pattern: '^so_[a-z0-9]{16}$' } }, STANDING_DOORS = orderable(SHELF).map((d) => d.id);
-  const pays = (d) => ({ 'x-payment-info': { price: { mode: 'fixed', currency: 'USD', amount: (d.micro / 1e6).toFixed(2) }, protocols: [{ x402: {} }, ...(d.micro >= CARD_LEAST ? [{ mpp: { method: 'stripe', intent: 'charge', currency: 'USD' } }] : [])] } }), paid = { 402: { description: 'the price and how to pay it (x402: header PAYMENT-REQUIRED, v2; the v1 body)' } };
+  const pays = (d) => ({ 'x-payment-info': payInfo(d.micro, d.micro >= CARD_LEAST ? [{ mpp: { method: 'stripe', intent: 'charge', currency: 'USD' } }] : []) }), paid = { 402: { description: 'the price and how to pay it (x402: header PAYMENT-REQUIRED, v2; the v1 body)' } };
   return {
     ...centApi(ok),
     ...Object.fromEntries(SWARM_DOORS.map((d) => [d.path, { get: { operationId: d.size === 'many' ? 'orderAgents' : 'askAgents', summary: d.what('', false), parameters: Object.entries(d.params).map(([k, p]) => q(k, p.says, !!p.required)), ...pays(d), responses: { ...ok('the address of the answers, as they come'), ...paid } } }])),

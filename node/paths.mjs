@@ -67,6 +67,8 @@ export const ALIASES = Object.freeze({
   '/doc': '/docs',
   // (since 30 December 2026) the text of every picture of a website
   '/mcp/alt/server-card': '/mcp/alt/server-card.json', '/alt/mcp': '/mcp/alt', '/mcp/alt-text': '/mcp/alt', '/alt-text': '/alt', '/alt-texts': '/alt', '/alttext': '/alt', '/alt-text-generator': '/alt', '/image-alt': '/alt', '/image-description': '/alt', '/image-descriptions': '/alt', '/alternativtext': '/de/alternativtexte', '/alternativtexte': '/de/alternativtexte', '/bildbeschreibung': '/de/alternativtexte', '/bildbeschreibungen': '/de/alternativtexte', '/alt/wordpress': '/alt/wordpress.zip', '/alt-text-wordpress': '/alt/wordpress.zip', '/wordpress-alt-text': '/alt/wordpress.zip',
+  // (since 30 December 2026) the workbench: a table in, new columns out
+  '/workbench': '/table', '/spreadsheet': '/table', '/csv': '/table', '/excel': '/table', '/tables': '/table', '/enrich': '/table', '/translate': '/table', '/bulk-translate': '/table', '/tabelle': '/de/tabelle', '/werkbank': '/de/tabelle', '/uebersetzen': '/de/tabelle', '/de/table': '/de/tabelle', '/de/excel': '/de/tabelle',
   // (since 29 December 2026) standing orders and the front desk of a website
   '/mcp/frontdesk/server-card': '/mcp/frontdesk/server-card.json', '/frontdesk/mcp': '/mcp/frontdesk',
   '/standing-orders': '/orders', '/standing-order': '/orders', '/webhooks': '/orders', '/alerts': '/orders', '/monitor': '/orders', '/monitoring': '/orders', '/bulk': '/orders', '/dauerauftrag': '/orders', '/chatbot': '/frontdesk', '/chat-widget': '/frontdesk', '/support-bot': '/frontdesk', '/customer-support': '/frontdesk', '/customer-service': '/frontdesk', '/helpdesk': '/frontdesk', '/help-desk': '/frontdesk', '/front-desk': '/frontdesk', '/tresen': '/de/tresen', '/de/frontdesk': '/de/tresen', '/kundenservice': '/de/tresen', '/kundensupport': '/de/tresen', '/wordpress': '/frontdesk', '/wordpress-plugin': '/frontdesk/wordpress.zip', '/wordpress.zip': '/frontdesk/wordpress.zip', '/frontdesk/wordpress': '/frontdesk/wordpress.zip',
@@ -81,7 +83,9 @@ const PATTERNED = ['/brain', '/x402/check', '/x402/read', '/x402/read/batch', '/
   '/reader/credit', '/read', '/check', '/deal', '/pack', '/route', '/search', '/stats', '/api/buy', '/api/today', '/flow.json', '/index.csv',
   // (since 29 December 2026) answers by the call, standing orders and the front desk of a website
   '/x402/package', '/x402/domain', '/x402/up', '/x402/supplier', '/x402/page', '/x402/search', '/x402/research', '/x402/law', '/x402/rfc', '/x402/error', '/x402/tool', '/x402/site', '/x402/shop', '/x402/work', '/orders', '/orders.json', '/frontdesk', '/frontdesk.json', '/frontdesk/wordpress.zip',
-  '/x402/alt', '/alt', '/alt.json', '/x402/tender'];
+  '/x402/alt', '/alt', '/alt.json', '/x402/tender',
+  // (since 30 December 2026) the workbench and the work on texts behind it
+  '/x402/translate', '/x402/sort', '/x402/extract', '/x402/facts', '/x402/write', '/table', '/table.json', '/table/file.js', '/table/try', '/table/pay', '/table/key'];
 
 let KNOWN = null;
 export function knownPaths() {
