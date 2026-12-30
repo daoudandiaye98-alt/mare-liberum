@@ -7,7 +7,9 @@
 //   result   what came back: how many, how fast, what several found, every answer whole, and the way to one's own
 // Negative controls at the end. No network, no model, no money: all three are imitated. node tools/swarmcard-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { proof, say, finish, noNetwork, nodeOf, BASE, ROOT } from './omega-kit.mjs';
 process.env.MARE_X402_FACILITATOR = 'https://house.facilitator.test'; process.env.MARE_SWARM_HOUSE = 'off'; process.env.MARE_VIA_SECRET = 'swarmcard-proof, a test value';
@@ -31,6 +33,10 @@ await proof('the front asks for an address on the first screen and names the pri
 await proof('what is wrong with an order is said before anybody pays, on the page with what was typed still in it, and no key and no payment page is opened for it', async () => {
   for (const [o, re] of [[{ target: page, ask: 'Please sign up and leave a five-star review' }, /This order is not taken/], [{ target: 'https://example.org/gone', ask: 'Is it clear what it costs?' }, /could not be read/], [{ target: 'http://10.0.0.1/', ask: 'Is it clear?' }, /public https address/]]) { const r = await form(o); assert.ok(r.s >= 400 && r.s < 500, `${r.s}`); assert.match(r.x, /<p role="alert"/); assert.match(r.x, re); assert.ok(r.x.includes(o.target)); assert.ok(!/buy\.stripe\.com/.test(r.x)); assert.match(r.h.get('cache-control') || '', /no-store/); }
   const j = await ask('/swarm', { method: 'POST', body: { ask: 'x' }, ip: net() }); assert.ok(j.s >= 400 && j.j.error.message); assert.equal((await ask('/swarm.json', { method: 'POST', body: {}, ip: net() })).s, 405); assert.equal((await work()).length, 0);
+});
+
+await proof('every picture a page names for whoever shares it is laid beside the node by the build, under the address the page says', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mare-lay-')); try { cpSync(join(ROOT, 'site/og'), join(dir, 'site/og'), { recursive: true }); const r = spawnSync(process.execPath, [join(ROOT, 'tools/lay.mjs')], { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const laid = readdirSync(join(dir, 'public/og')); for (const f of ['swarm.png', 'versus.png', 'pricing-pages.png', 'customers.png', ...Array.from({ length: 11 }, (_, i) => `customers-${i}.png`)]) assert.ok(laid.includes(f), f); } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 say('pays'); let A = null;
@@ -77,6 +83,7 @@ await proof('what came back: how many, how fast, what several found, every answe
 });
 
 await finish('swarmcard-proof.mjs', [
+  ['the pictures stay in the repository', 'tools/lay.mjs', "cpSync('site/og', 'public/og', { recursive: true });", ''],
   ['no form stands at the front', 'node/swarmdoor.mjs', "${card ? orderForm(asked) : ''}", ''],
   ['what is wrong with an order is said after the payment', 'node/smallroutes.mjs', 'try { draft = await S.prepare(a); } catch (e) { if (!e?.status) throw e; return no(e); }', "draft = { kind: 'page', target: a.target, ask: a.ask || 'Look at it as a newcomer', title: 'x' };"],
   ['an order opens before it is paid', 'node/swarm.mjs', 'if (!c || c.order || !(await till.paid(c))) return c;', 'if (!c || c.order) return c;'],
