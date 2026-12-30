@@ -66,7 +66,7 @@ import { loadAttest } from './node/attest.mjs';
 import { ECHO, REGISTRY_ENTRIES, createClaim, createEcho, createRegistryKey } from './node/echo.mjs';
 import { openNexus } from './node/nexus.mjs';
 import { createDeep, useDeep } from './node/deep.mjs';
-import { createMindLine } from './node/mindline.mjs';
+import { createMindLine, createPace } from './node/mindline.mjs';
 import { openFront } from './node/front.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -200,10 +200,12 @@ const ours = {}, ownDir = process.env.MARE_STATE ? join(process.env.MARE_STATE, 
 if (process.env.MARE_STATE && booksSwitch({})) ours.chainRpcs = booksRpcs({});
 // (since 3.250) the versions of pages for since= lie sealed on the disk too, so that a release loses none (node/versiondisk.mjs)
 if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(join(process.env.MARE_STATE, 'versions'), { log }) });
+// (since 30 December 2026) the eyes: pictures are looked at by a function of their own (deploy/mare-eyes.ts), with the same proof and the same purses
+const pace = createPace(), eyesLine = process.env.MARE_ALT !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET, path: '/functions/v1/mare-eyes', pace }) : null; if (eyesLine) ours.eyesLine = eyesLine;
 // (since 3.272) the machines beside this node, and the line to the rented mind: it goes the way of the long memory and with its secret (node/mindline.mjs); until the operator has stored the key
 // there it says "not ready"
 if (nexus) ours.nexus = nexus;
-const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET }) : null; if (mindLine) ours.mindLine = mindLine;
+const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET, pace }) : null; if (mindLine) ours.mindLine = mindLine;
 // (since change 389) the documentation makers publish for programs (node/source.mjs), kept in a folder of its own beside the state. MARE_MAKERS=off leaves it out
 if (process.env.MARE_STATE && process.env.MARE_MAKERS !== 'off') { try { const j = JSON.parse(readFileSync(join(root, 'config', 'makers.json'), 'utf8')); ours.makers = { dir: join(process.env.MARE_STATE, 'makers'), book: new Map(Object.entries(j.makers)), first: j.first }; } catch (e) { log('mare_source', e?.message); } }
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
