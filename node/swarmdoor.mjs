@@ -96,7 +96,7 @@ const factAsk = (r) => `What does ${r.by} itself say today about this: ${String(
 // without a cent, for whoever answers for an answer: the limits this place hands out as facts, held against the page of their maker once more, and between them a page of ours. What was asked in the last days is left out by the board
 export function swapAsks(base, at = Date.now()) {
   const b = root(base), day = Math.floor(at / 864e5), facts = LIMITS.filter((r) => publicUrl(r.uri)), out = [];
-  for (let i = 0; i < 48; i++) { const r = facts[(day * 19 + i * 7) % facts.length], h = HERE[(day + (i >> 2)) % HERE.length]; out.push({ kind: 'fact', target: null, ask: factAsk(r), places: 5, againDays: 8 }); if (i % 4 === 3) out.push({ kind: h[0], target: `${b}${h[1]}`, ask: h[2], places: SWAP.places, againDays: 3 }); }
+  for (let i = 0; i < 120; i++) { const r = facts[(day * 19 + i * 7) % facts.length], h = HERE[(day + (i >> 2)) % HERE.length]; out.push({ kind: 'fact', target: null, ask: factAsk(r), places: 5, againDays: 8 }); if (i % 4 === 3) out.push({ kind: h[0], target: `${b}${h[1]}`, ask: h[2], places: SWAP.places, againDays: 3 }); }
   return out;
 }
 export function houseAsks(base, at = Date.now(), { lacking = [] } = {}) {

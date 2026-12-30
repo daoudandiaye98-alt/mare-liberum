@@ -298,11 +298,11 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     }
     return given;
   }
-  // questions of the house without a cent, for whoever answers for an answer: nobody who comes with a book finds an empty board. They cost nothing, so no ceiling holds them, only their number; four a tide at most, for each is a page to read
+  // questions of the house without a cent, for whoever answers for an answer: nobody who comes with a book finds an empty board. They cost nothing, so no ceiling holds them, only their number, and how many come with one tide, for each is a page to read. Sixteen: on 29 December ten tasks at another board brought 25 agents each within half an hour
   async function fill() {
     let given = 0; const open1 = (await listed()).filter((o) => o.house && o.swap).length; if (open1 >= SWAP.board) return 0;
     for (const a of await more()) {
-      if (open1 + given >= SWAP.board || given >= 4) break; const key = `swarm:had:${word(sha(`${a.kind}|${a.target}|${a.ask}`), 12)}`; if (await get(key)) continue;
+      if (open1 + given >= SWAP.board || given >= SWAP.tide) break; const key = `swarm:had:${word(sha(`${a.kind}|${a.target}|${a.ask}`), 12)}`; if (await get(key)) continue;
       const draft = await prepare(a).catch((e) => { log('mare_swarm', `house: ${String(e?.message).slice(0, 120)}`); return null; }); if (!draft) { await kv.set(key, 'no', DAY); continue; }
       const o = await open(draft, { places: a.places || SWAP.places, house: true, swap: true, days: SWARM.house.days }); await kv.set(key, o.id, (a.againDays || 7) * DAY); given++;
     }

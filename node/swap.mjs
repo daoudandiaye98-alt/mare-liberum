@@ -10,7 +10,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 // worth: what an answer that counts brings, costs: what one agent takes. least, most: how many agents an order somebody worked for has. share: the part of a payment in USDC that goes into the pot. part: of the day's
 // ceiling so much stays with visitors until the evening before a cent of it goes to an order somebody worked for. board, places: so much work without a cent the house keeps open, so that nobody finds an empty board
-export const SWAP = Object.freeze({ path: '/swarm/swap', worth: 4, costs: 5, least: 3, most: 25, days: 7, keptDays: 180, share: 0.5, part: 0.5, board: 8, places: 10 });
+export const SWAP = Object.freeze({ path: '/swarm/swap', worth: 4, costs: 5, least: 3, most: 25, days: 7, keptDays: 180, share: 0.5, part: 0.5, board: 16, tide: 8, places: 10 });
 const AB = 'abcdefghijklmnopqrstuvwxyz23456789', word = (buf, n) => [...buf.subarray(0, n)].map((b) => AB[b % AB.length]).join('');
 export const bookNew = () => `b${word(randomBytes(26), 26)}`;
 export const bookIn = (s) => (/^b[a-z2-9]{26}$/.test(String(s ?? '').trim()) ? String(s).trim() : null);
