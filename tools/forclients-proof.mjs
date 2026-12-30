@@ -45,6 +45,6 @@ await finish('forclients-proof.mjs', [
   ['whoever comes from this page is counted like everybody else', 'node/smallroutes.mjs', "x.url.searchParams.get('from') === CLIENTS.from ? CLIENTS.from : ", ''],
   ['the form forgets where it stands', 'node/clientsdoor.mjs', '<input type="hidden" name="from" value="${CLIENTS.from}">', ''],
   ['no way leads from the report to its text', 'node/paneldoor.mjs', '<p><a href="${esc(path)}.md">${w.asText}</a></p>', ''],
-  ['the way on /earn stands nowhere', 'node/pages.mjs', '${answer}\\n${fourthWay()}\\n', '${answer}\\n'],
+  ['the way on /earn stands nowhere', 'node/pages.mjs', '\n${fourthWay()}\n', '\n'],
   ['the data of /earn know nothing of it', 'node/core.mjs', 'r.sell_to_people = fourthSays(base);', ''],
 ]);
