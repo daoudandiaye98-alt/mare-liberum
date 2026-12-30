@@ -5,6 +5,8 @@
 //   bookOf(files) → { sheets: [{ name, path }], strings, dates, old } (a promise) · sheetOf(xml, book) → { rows: [[text]], at: [number of the row] }, columns: how many
 //   sheetWith(xml, at, first, cells) → the same sheet with columns more · columnsMore(text, csv, cells) → the same CSV with columns more
 //   headed(rows) → does the first row hold names
+//   speechOf(rows) → which columns a file for translations has (Shopify: Settings, Languages, Export), or null · noText(value, field) → what is no text for a person · cellsIn(text, csv, column, say) → the same CSV with
+//   one of its own columns filled · csvFrom(rows) → a new one
 
 export function unzipOf(bytes) {
   var b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), v = new DataView(b.buffer, b.byteOffset, b.byteLength), n = b.length, end = -1, out = {}, i, at, count, nl, lo, name, dec = new TextDecoder();
@@ -72,6 +74,20 @@ export function sheetWith(xml, at, first, cells, style) {
     return '<' + p + 'row' + attrs.replace(/\s+spans="[^"]*"/, '') + '>' + (inner || '') + more + '</' + p + 'row>';
   });
 }
+// Shopify hands out what a shop says as one row for each text and language, with an empty column for what is missing, and takes the same file back
+export function speechOf(rows) { var head = (rows[0] || []).map(function (c) { return String(c).replace(/^\ufeff/, '').trim().toLowerCase(); }), o = { from: head.indexOf('default content'), into: head.indexOf('translated content'), lang: head.indexOf('locale'), field: head.indexOf('field'), status: head.indexOf('status') }; return o.from >= 0 && o.into >= 0 && o.lang >= 0 && o.field >= 0 ? o : null; }
+// the address of a page (a new one leads nowhere without a redirect, and Shopify makes none for other languages), numbers, colours, links, ids, files, and what only a program reads
+export function noText(v, field) {
+  var t = String(v).trim(); if (/^handle$/i.test(String(field).trim()) || !/\p{L}{2}/u.test(t) || /^(?:https?:|gid:|shopify:|mailto:|tel:|data:|\/|#)\S*$/i.test(t) || /^(?:true|false|null)$/i.test(t) || /^[\w%-]+\.(?:jpe?g|png|webp|gif|avif|svg|pdf|mp4|mov)$/i.test(t)) return true;
+  if (/^[[{]/.test(t)) try { return typeof JSON.parse(t) === 'object'; } catch (e) { return false; } return false;
+}
+// nothing but the cells of this one column changes. No sign stands before a formula here: the file goes back into the shop, and there it would be read
+export function cellsIn(text, csv, col, say) {
+  var out = [], from = 0, sep = csv.sep, i, r, c, v, end; function cell(s, was) { s = String(s); return was || s.indexOf(sep) >= 0 || /["\n\r]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  for (i = 1; i < csv.rows.length; i++) { v = say(i - 1); if (v === null || v === undefined || v === '') continue; r = csv.rows[i]; c = r[col]; end = r[r.length - 1].z; if (c) { out.push(text.slice(from, c.a), cell(v, text[c.a] === '"')); from = c.z; } else { out.push(text.slice(from, end), new Array(col - r.length + 2).join(sep), cell(v)); from = end; } }
+  out.push(text.slice(from)); return out.join('');
+}
+export function csvFrom(rows) { return rows.map(function (r) { return r.map(function (v) { v = String(v === null || v === undefined ? '' : v); return /[",\n\r]/.test(v) || /^\s|\s$/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n') + '\n'; }
 // a cell that a table program would run as a formula is handed on as text
 export function columnsMore(text, csv, cells) {
   var out = [], from = 0, wide = 0, sep = csv.sep, cell = function (v) { var s = v === null || v === undefined ? '' : String(v); if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d+(?:[.,]\d+)*$/.test(s)) s = "'" + s; return s.indexOf(sep) >= 0 || /["\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
