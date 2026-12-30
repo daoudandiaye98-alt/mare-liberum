@@ -19,6 +19,7 @@ Visitors ask about prices, delivery, opening hours or how something works. The f
 * Every number, every address and every quote of an answer is looked for on your pages before the visitor sees it. What does not stand there is not said.
 * No cookies, nothing stored in the browser, no fonts and no pictures from elsewhere.
 * It answers in the language of the question; the window speaks eleven languages, by the language of the page.
+* Under the message field of your contact form a button offers to look at once whether the answer is there already, and on the page of your search visitors who found nothing can ask. Both can be switched off on the page "Questions, answers and settings".
 * When you publish or change a page, the desk reads your website again by itself.
 * What a visitor writes for a person comes to you as a mail; you answer it directly. The dashboard shows what was settled and what your pages do not say.
 
@@ -27,7 +28,7 @@ Visitors ask about prices, delivery, opening hours or how something works. The f
 This plugin needs a service: mareliberum.dev, run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany.
 
 * Nothing is sent before an administrator presses the button under Settings > Front Desk. Then the address and the name of the website are sent, and the service reads its public pages, as far as robots.txt allows.
-* From then on every page loads one script from mareliberum.dev. What a visitor writes into the window is sent to the service, which answers it; a language model at Hetzner in the EU words the answer. Questions and answers are kept for 30 days, without an IP address. Against misuse the service counts, under a name for the network that is drawn anew every day, how often was asked, and deletes this after two days. What a visitor leaves for a person is passed on to this website, which mails it to the address of the administrator, and is not kept by the service.
+* From then on every page loads one script from mareliberum.dev. What a visitor writes into the window, and the message field of a contact form when he presses the button under it, is sent to the service, which answers it; a language model at Hetzner in the EU words the answer. Questions and answers are kept for 30 days, without an IP address. Against misuse the service counts, under a name for the network that is drawn anew every day, how often was asked, and deletes this after two days. What a visitor leaves for a person is passed on to this website, which mails it to the address of the administrator, and is not kept by the service.
 * After you publish, change or take back a page the plugin asks the service to read the website again. While an administrator is logged in it asks at most once an hour how the desk is doing.
 * When you remove the desk or delete the plugin, the service deletes the desk and everything kept of it.
 

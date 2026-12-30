@@ -243,7 +243,7 @@ await proof('(3.63) /for-agents.json: the value of a page, the free part, the tw
   const r = await call('/for-agents.json'); assert.equal(r.status, 200, r.text); assert.ok(Array.isArray(r.j?.packs), r.text.slice(0, 400));
   assert.deepEqual(r.j.packs.map((p) => [p.pack, p.price, p.pages, p.pay.checkout]), [['small', '0.99 USD', 1000, `${BASE}/c/micro?from=agents`], ['fleet', '49 EUR', 100_000, `${BASE}/c/fleet?from=agents`]]);
   for (const p of r.j.packs) assert.match(p.pay.wallet, /^POST https:\/\/mare\.test\/api\/buy \{"sku":"(?:micro_pack_1000|meer_fleet_30)","method":"x402"\}$/); assert.match(r.j.pay.small, /mpp pay https:\/\/mare\.test\/reader\/credit\/stripe/);
-  assert.equal(r.j.free.pages_a_day, 100); assert.match(r.j.for_your_person, /1,000 more pages for 0\.99 USD, valid 30 days/); assert.ok('today' in r.j.value); assert.ok(!r.text.includes('buy.stripe.com'));
+  assert.equal(r.j.free.pages_a_day, 100); assert.match(r.j.for_your_person, /1,000 more pages for 0\.99 USD, valid 365 days/); assert.ok('today' in r.j.value); assert.ok(!r.text.includes('buy.stripe.com'));
   const h = await call('/for-agents', { accept: 'text/html' }); assert.equal(h.status, 200); assert.match(h.h['content-type'], /^text\/html/);
   for (const [n, id] of [['small', 'micro'], ['fleet', 'fleet']]) assert.ok(h.text.includes(`id="pack-${n}"`) && h.text.includes(`href="/c/${id}?from=agents"`), n);
   assert.ok(!h.text.includes('buy.stripe.com'));

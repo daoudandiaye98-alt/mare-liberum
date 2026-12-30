@@ -59,6 +59,8 @@ await proof('facts are compared by name, a value that could not be read this tim
 say('try');
 await proof('five tries a day for one network, the whole answer each; a try that brought nothing comes back; then the ways on; a crawler tries nothing', async () => {
   const ip = '198.51.100.77', go = (q = 'name=react') => ask(`/cents/try/package?${q}`, { ip }); assert.equal((await go('name=no-such-thing')).s, 422); for (let i = 4; i >= 0; i--) { const r = await go(); assert.equal(r.s, 200); assert.equal(r.j.free.tries_left_today, i); } const end = await go(); assert.equal(end.s, 402); assert.match(JSON.stringify(end.j.go_on), /x402\/package.*c\/micro.*orders/); const bot = await ask('/cents/try/package?name=react', { ip: net(), ua: 'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com/gptbot)' }); assert.equal(bot.j.latest, undefined); assert.equal((await ask('/cents/try/nothing', { ip: net() })).s, 404);
+  // one customer of a provider holds 65,536 networks of IPv6: together they try three times as often as one, and his neighbour tries all the same
+  let k = 0; for (let i = 1; i <= 24; i++) if ((await ask('/cents/try/package?name=react', { ip: `2001:db8:55:${i.toString(16)}::1` })).s === 200) k++; assert.equal(k, 15); assert.equal((await ask('/cents/try/package?name=react', { ip: '2001:db8:56:1::1' })).s, 200);
 });
 
 say('order');
@@ -144,7 +146,8 @@ await finish('standing-proof.mjs', [
   ['a sign outside of Latin loses the whole answer', 'node/core.mjs', "String(v).replace(/[^\\x20-\\x7e]/g, (c) => `\\\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)", 'v'],
   ['Discord calls everybody', F, ', allowed_mentions: { parse: [] }', ''],
   ['a failed address is tried for ever', F, 'if (i >= STANDING.tries.length) { delete r.open;', 'if (false) { delete r.open;'],
-  ['tries without an end', R, 'if (n >= TRY.perNetDay || tries.all >= TRY.perDay) return', 'if (false) return'],
+  ['tries without an end', R, 'if (n >= TRY.perNetDay || m >= 3 * TRY.perNetDay || tries.all >= TRY.perDay) return', 'if (false) return'],
+  ['65,536 networks try 65,536 times', R, ' || m >= 3 * TRY.perNetDay', ''],
   ['a crawler uses up the tries', R, "if (req.method === 'HEAD' || ctx.readOnly) return json({ door: d.id,", "if (req.method === 'HEAD') return json({ door: d.id,"],
   ['down after one bad moment', D, 'let x = await one(); if (!x.ok) {', 'let x = await one(); if (false) {'],
   ['a silent tax office makes a number wrong', D, "/^(?:VALID|INVALID)$/.test(r.json?.userError || '')", 'true'],
