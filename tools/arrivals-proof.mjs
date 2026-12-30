@@ -41,7 +41,7 @@ for (const k of ['error', 'warn', 'info']) console[k] = () => {};
 const BASE = 'https://mare.test', SITE = { '/llms.txt': { body: readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'), type: 'text/plain; charset=utf-8' } };
 const core = await imp('core.mjs'), { createMem } = await imp('mem.mjs'), { memoryKv } = await imp('flow.mjs');
 const { immune } = await imp('immune.mjs'), { createLedger } = await imp('ledger.mjs'), { payConfig } = await imp('pay.mjs');
-const { ARRIVAL, arrivalFrom, arrivalDoor, arrivalsLine, createArrivals, engineFrom, searchLine } = await imp('arrivals.mjs');
+const { ARRIVAL, arrivalFrom, arrivalDoor, arrivalsLine, createArrivals, engineFrom, searchLine, placeFrom, postsLine } = await imp('arrivals.mjs');
 const dir = mkdtempSync(join(tmpdir(), 'mare-arrivals-')), file = join(dir, 'sea.tsv');
 process.once('exit', () => { try { rmSync(dir, { recursive: true, force: true }); } catch {} });
 writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: 0, lakes: {} }));
@@ -139,6 +139,16 @@ await proof('a person a search engine sends is counted under its name, once per 
   const o = await call('/open.json', { headers: { accept: 'application/json', 'user-agent': UA.tool }, ip: '127.0.0.1' }); assert.equal(o.j.arrivals.from_search.line, is.line); assert.equal(searchLine({ chatgpt: { earn: 4 } }), 'People who came from a search engine today: 0.');
 });
 
+console.log('posts');
+await proof('a person who follows a link somebody shared is counted under the place, once per network and day, apart from the assistants and the search engines; the robot that makes the card, a look-alike host and a program that says it came from nowhere are not', async () => {
+  for (const [r, want] of [['https://www.linkedin.com/', 'linkedin'], ['https://lnkd.in/abc', 'linkedin'], ['android-app://com.linkedin.android/', 'linkedin'], ['https://t.co/x1', 'x'], ['https://x.com/', 'x'], ['https://news.ycombinator.com/item?id=1', 'hackernews'], ['https://old.reddit.com/r/x', 'reddit'], ['https://l.facebook.com/l.php?u=y', 'facebook'], ['https://github.com/a/b', 'github'], ['https://www.linkedin.com.evil.dev/', null], ['https://notx.com/', null], ['https://ghost.co/', null], ['https://www.google.com/', null], ['https://chatgpt.com/', null], ['', null], [null, null]]) assert.equal(placeFrom({ referer: r }), want, String(r));
+  const all = async () => (await funnel()).arrivals, was = await all(), F = '198.18.8.8', go = (path, referer, o = {}, ip) => call(path, { headers: nav({ referer, ...o }), ...(ip ? { ip } : {}) });
+  await go('/swarm/results', 'https://www.linkedin.com/feed/secret-post', {}, F); await go('/swarm/results', 'https://lnkd.in/abc', {}, F); await go('/swarm', 'https://t.co/secret', {}, F); await go('/customers', 'https://news.ycombinator.com/item?id=7'); await go('/swarm', 'https://www.linkedin.com/', { 'user-agent': 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)' }, '198.18.8.9'); await go('/code', 'https://t.co/x', { 'sec-fetch-site': 'none' }, '198.18.8.10'); await go('/code', 'https://t.co.evil.dev/', {}, '198.18.8.11');
+  const is = await all(), more = (p, d) => (is.from_posts.today[p]?.[d] || 0) - (was.from_posts.today[p]?.[d] || 0); assert.deepEqual([more('linkedin', 'swarm'), more('x', 'swarm'), more('hackernews', 'customers')], [1, 1, 1]); assert.equal(is.from_posts.total_today - was.from_posts.total_today, 3); assert.equal(JSON.stringify([is.today, is.from_search.today]), JSON.stringify([was.today, was.from_search.today]), 'and nowhere else'); assert.match(is.from_posts.line, /^People who followed a shared link today: \d+ \((?:LinkedIn|X|Hacker News) 1/); assert.equal(is.from_posts.last_7_days.days.length, 7); assert.equal(is.from_posts.last_7_days.by_place.linkedin, more('linkedin', 'swarm')); assert.match(is.from_posts.rule, /never which post it was/); assert.equal(postsLine({ google: { earn: 4 } }), 'People who followed a shared link today: 0.');
+  await call('/depth.css?v=1', { headers: { accept: 'text/css,*/*;q=0.1', 'user-agent': UA.chrome, 'sec-fetch-mode': 'no-cors', 'sec-fetch-site': 'same-origin', 'sec-fetch-dest': 'style' }, ip: F }); assert.equal((await all()).from_posts.drew.today, was.from_posts.drew.today + 1); for (const k of kv.keys('arrival:')) assert.ok(!/secret|lnkd|198\.18/.test(JSON.stringify(await kv.get(k))), 'neither the post nor the address');
+  for (const p of ['/de/datenschutz', '/privacy']) { const r = await call(p, { headers: nav() }), t = r.text; assert.equal(r.status, 200, p); assert.match(t, p === '/privacy' ? /by a link somebody shared in a social network/ : /in einem sozialen Netz, einem Forum oder einem Chat geteilt/); }
+});
+
 console.log('drew');
 await proof('of those who arrive, the browsers that load the style sheet of the page stand apart; a program that takes only the text, one that asks for the file as anything else and a network that never arrived do not', async () => {
   const of = async () => { const a = (await funnel()).arrivals; return [a.drew.today, a.from_search.drew.today, a.drew.last_7_days, a.from_search.drew.last_7_days]; }, css = (ip, dest = 'style') => call('/depth.css?v=1', { headers: { accept: 'text/css,*/*;q=0.1', 'user-agent': UA.chrome, 'sec-fetch-mode': 'no-cors', 'sec-fetch-site': 'same-origin', ...(dest ? { 'sec-fetch-dest': dest } : {}) }, ip }), was = await of(), P = '198.18.9.1', Q = '198.18.9.2', R = '198.18.9.3';
@@ -155,7 +165,7 @@ await proof('the store holds only names and kinds of page: no address, no Refere
   for (const k of keys) {
     assert.match(k, /^arrival:(?:day|drew):\d{4}-\d{2}-\d{2}$/);
     const v = await kv.get(k), raw = JSON.stringify(v);
-    for (const [name, ds] of Object.entries(v)) { assert.ok([...ARRIVAL.names, ...ARRIVAL.engines].some(([x]) => x === name), name); for (const [d, c] of Object.entries(ds)) { assert.ok(ARRIVAL.doors.includes(d), d); assert.ok(Number.isInteger(c) && c > 0); } }
+    for (const [name, ds] of Object.entries(v)) { assert.ok([...ARRIVAL.names, ...ARRIVAL.engines, ...ARRIVAL.shared].some(([x]) => x === name), name); for (const [d, c] of Object.entries(ds)) { assert.ok(ARRIVAL.doors.includes(d), d); assert.ok(Number.isInteger(c) && c > 0); } }
     for (const bad of [A, B, C, '203.0.113', 'is-mare-liberum-safe', 'search', 'utm', 'Mozilla', 'perplexity.ai', 'chatgpt.com']) assert.ok(!raw.includes(bad), `${bad} is not kept`);
   }
 });
@@ -237,7 +247,10 @@ if (!process.argv.includes('--no-controls')) {
     ['an arrival waits all day for its style sheet', 'node/arrivals.mjs', 'drawMs: 120_000', 'drawMs: 86_400_000'],
     ['the page forgets to say that it is drawn', 'node/core.mjs', "if (path === '/depth.css') arrivalsOf(", "if (path === '/depth.csss') arrivalsOf("],
     ['whom a search engine sends counts nowhere', 'node/arrivals.mjs', 'arrivalFrom(at) || said; if', 'arrivalFrom(at); if'],
-    ['a program that names Google and says it came from nowhere counts', 'node/arrivals.mjs', "m.site && m.site !== 'cross-site' && /^https?:/i.test(String(at.referer || '')) ? null : engineFrom(at)", 'engineFrom(at)'],
+    ['a program that names Google and says it came from nowhere counts', 'node/arrivals.mjs', "m.site && m.site !== 'cross-site' && /^https?:/i.test(String(at.referer || '')) ? null : engineFrom(at) || placeFrom(at)", 'engineFrom(at) || placeFrom(at)'],
+    ['nobody counts who follows a shared link', 'node/arrivals.mjs', 'engineFrom(at) || placeFrom(at), name', 'engineFrom(at), name'],
+    ['a host that only ends like the place counts', 'node/arrivals.mjs', '/^(?:t\\.co|', '/(?:t\\.co|'],
+    ['people from posts stand among those of the search engines', 'node/arrivals.mjs', 'found = of(ENGINES)', 'found = of(new Set([...ENGINES, ...SHARED]))'],
     ['whom a search engine sends stands among the assistants', 'node/arrivals.mjs', 'per = of(ASSISTANTS), found', 'per = all, found'],
     ['a host that only looks like an engine counts', 'node/arrivals.mjs', "find(([, , rx]) => rx.test(host))", "find(([n]) => host.includes(n))"],
     ['a new kind left out of the kinds kept', 'node/arrivals.mjs', "'trust', 'e', 'site', 'index', 'earn', 'reef'", "'trust', 'e', 'site', 'index', 'reef'"],
