@@ -41,6 +41,8 @@ export function langInfo(text) {
   const words = t.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean), hits = words.filter((w) => STOPSETS[lang]?.has(w)).length;
   return { lang, sure: lang === 'en' ? hits >= 2 : hits >= 1 || lang !== 'en' };
 }
+// is it plain to see which language this is? By its script, by a letter only it has, or by two of its small words. "Tour de France 2026 Sieger" holds one small word of Dutch, and is German
+export function plainLang(text) { const lang = guessLang(text), t = String(text || ''); if (SCRIPTS.some(([re]) => re.test(t))) return true; const n = t.toLowerCase().split(/[^\p{L}]+/u).filter((w) => STOPSETS[lang]?.has(w)).length; return n > 1 || (n === 0 && lang !== 'en'); }
 function guessLang(text) {
   const t = String(text || '');
   for (const [re, code] of SCRIPTS) if (re.test(t)) {
