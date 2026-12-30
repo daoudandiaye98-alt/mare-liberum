@@ -35,10 +35,12 @@ export function sectionsOf(txt) {
 // (since 30 December 2026, found by an agent that was paid to look) a heading the question says in full, "too many requests", stands before one that shares a word of it with a long text
 export function rankSections(list, words, q = '') {
   if (!words.length) return []; const said = new Set(bits(q).map(stem)), named = (title) => { const t = bits(title).filter((w) => !/^\d/.test(w)).map(stem); return t.length > 1 ? t.filter((w) => said.has(w)).length / t.length : 0; };
+  // (since 3.283) and one that stands there whole and in its order is what was asked for, however often a longer text says its words
+  const line = ` ${bits(q).join(' ')} `, whole = (title) => { const b = bits(title).filter((w) => !/^\d+$/.test(w)); return b.length > 1 && line.includes(` ${b.join(' ')} `) ? b.length : 0; };
   const rows = list.map((s, i) => { const t = new Set(bits(s.title).map(stem)), body = bits(s.text).map(stem), f = new Map(); for (const w of body) f.set(w, (f.get(w) || 0) + 1); return { s, i, t, f, len: body.length }; });
   const idf = new Map(words.map((w) => [w, Math.log2(1 + rows.length / (1 + rows.filter((r) => r.t.has(w) || r.f.has(w)).length))]));
   const avg = rows.reduce((n, r) => n + r.len, 0) / Math.max(1, rows.length) || 1;
-  for (const r of rows) { r.got = 0; r.score = 0; for (const w of words) { const tf = r.f.get(w) || 0, k = idf.get(w); if (r.t.has(w)) r.score += 3.2 * k; if (tf) r.score += k * (tf * 2.2) / (tf + 1.2 * (0.4 + 0.6 * (r.len / avg))); if (tf || r.t.has(w)) r.got++; } r.score *= (0.5 + r.got / (2 * words.length)) * (1 + named(r.s.title)); if (!r.len) r.score *= 0.3; }
+  for (const r of rows) { r.got = 0; r.score = 0; for (const w of words) { const tf = r.f.get(w) || 0, k = idf.get(w); if (r.t.has(w)) r.score += 3.2 * k; if (tf) r.score += k * (tf * 2.2) / (tf + 1.2 * (0.4 + 0.6 * (r.len / avg))); if (tf || r.t.has(w)) r.got++; } r.score *= (0.5 + r.got / (2 * words.length)) * (1 + named(r.s.title)); if (!r.len) r.score *= 0.3; else r.score += 6 * whole(r.s.title); }
   return rows.filter((r) => r.score > 0).sort((a, b) => b.score - a.score || a.i - b.i);
 }
 // at most `max` characters of a section: whole when it fits, else the paragraphs that hold the words, in their order, or its start
