@@ -9,6 +9,7 @@ const body = (properties, required = [], example = null) => ({ properties, requi
 const HOWTO = { kind: 'do', task: 'Read a public page as Markdown', result: { shows: 'the page as clean Markdown', sample: '# Example prices' }, way: [{ do: 'GET /r/<address>', with: 'https://example.com/', gives: 'Markdown' }] };
 export const HTTP_WORDS = Object.freeze({
   research: { in: { q: { example: 'heat pump or gas boiler for an old house', first: true } } },
+  sendWorkedForAgents: { body: body({ book: { example: 'b23456789abcdefghijkmnpqrst' } }), needs: 'a book with five answers that count (GET /swarm/swap says how)' },
   oneCentTask: { in: { task: { description: 'the id of an open task, from GET /swarm/work' } }, needs: 'a task that stands open (GET /swarm/work)' }, handInAnswer: { in: { task: { description: 'the id of an open task, from GET /swarm/work' } }, body: body({ wallet: { example: '0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D' } }), needs: 'a task that stands open (GET /swarm/work), and a wallet of your own' },
   centPurse: { in: { wallet: { example: '0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D', description: 'your address on Base' } } },
   askQuietly: { in: { prefix: { example: 'a3f' } } }, compareHalves: { body: body({ units: { type: 'integer', minimum: 2, maximum: 100_000, description: 'how many agents or tasks take part' } }, [], { units: 20 }) },
