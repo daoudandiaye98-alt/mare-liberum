@@ -283,7 +283,7 @@ await proof(`ard.json and ai-catalog.json: the entries of ${REF} unchanged and i
   assert.ok(ref, `${REF}: no tree`);
   for (const p of ['/.well-known/ard.json', '/.well-known/ai-catalog.json']) {
     // (since 3.242) the sonar has an entry of its own in between, whatever the engine does (tools/sonar-proof.mjs); without it both are as before
-    const bare = (t) => { const j = JSON.parse(t), n = j.entries.length; j.entries = j.entries.filter((e) => !/^urn:air:mareliberum\.dev:(?:mcp:(?:sonar|search|paid-work|answer|customers|frontdesk)|catalog:ways)$/.test(e.identifier)); assert.equal(j.entries.length, n - 7, 'one entry of the sonar, one of the search (3.243), one of the ways (3.243), one of paid work (3.278), one of the answers, one of the simulated customers and one of the front desk (29 December 2026)'); return JSON.stringify(j); };
+    const bare = (t) => { const j = JSON.parse(t), n = j.entries.length; j.entries = j.entries.filter((e) => !/^urn:air:mareliberum\.dev:(?:mcp:(?:sonar|search|paid-work|answer|customers|frontdesk|alt)|catalog:ways)$/.test(e.identifier)); assert.equal(j.entries.length, n - 8, 'one entry of the sonar, one of the search (3.243), one of the ways (3.243), one of paid work (3.278), one of the answers, one of the simulated customers, one of the front desk (29 December 2026) and one of the texts for pictures (30 December 2026)'); return JSON.stringify(j); };
     const a = JSON.parse(bare((await on.call(p)).text)), z = bare((await off.call(p)).text), r = (await ref.call(p)).text;
     assert.equal(z, r, `${p}: the engine off is ${REF}`);
     const base = JSON.parse(r); assert.deepEqual({ ...a, entries: a.entries.slice(0, base.entries.length) }, base, `${p}: the entries before stay as they were`);
