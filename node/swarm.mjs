@@ -65,6 +65,8 @@ export const KINDS = Object.freeze({
 export const SOLD = Object.freeze(Object.keys(KINDS).filter((k) => !KINDS[k].house)); // what a customer can order
 const kindOf = (a) => { const k = String(a.kind || a.type || '').toLowerCase(); if (KINDS[k]) return KINDS[k]; if (/^(?:site|website|web|landing|url)$/.test(k)) return KINDS.page; if (/^(?:mcp|endpoint|interface|rest)$/.test(k)) return KINDS.api; if (/^(?:poll|opinion|survey|ask)$/.test(k)) return KINDS.question; if (k) return null; const t = publicUrl(a.target ?? a.about ?? a.url ?? a.site ?? ''); return t ? (/\/(?:api|v\d+|graphql|rest)(?:\/|$)|[?&]\w+=|\.json$/i.test(t) ? KINDS.api : KINDS.page) : KINDS.question; };
 
+// the rules that refuse an answer: the word of the count, what it says to a reader, and how its sentence is known
+export const WHYS = Object.freeze([['fields', 'a field was missing, too short or too long', /something is missing/], ['words', 'the words it quotes do not stand on the page', /quoted words do not stand/], ['value', 'the value does not stand in the words it quotes', /value does not stand/], ['call', 'the call it names gave the sea something else', /status \d|first words of the answer|has to be a public|very call already/], ['unread', 'the sea could not open the page or the address', /could not|no answer from that address/], ['short', 'too little was said', /too short|at least nine words/], ['copy', 'nearly the same text stood there already', /nearly the same text/], ['taken', 'the question had its answer already, or was not one of the task', /has its answer already|stood in the shared brain|one of the questions/], ['order', 'it held a sentence that speaks to an AI like an order', /speaks to an AI like an order/], ['beside', 'it did not answer what was asked', /$^/]]);
 export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payout = null, judge = null, sum = null, funds = null, dayMost = () => SWARM.house.dayMilli, teach = null, rest = () => false, asks = async () => [], SeaError = Error, log = () => {} } = {}) {
   const fail = (code, message, status = 400) => { throw new SeaError(code, message, status); }, iso = (t = now()) => new Date(t).toISOString(), day = () => iso().slice(0, 10), month = () => iso().slice(0, 7);
   const put = async (k, v, ttl) => { if (typeof kv.setNow === 'function' && kv.setNow(k, v, ttl) !== false) return; await kv.set(k, v, ttl); }, get = async (k) => (await kv.get(k)) ?? null;
@@ -72,6 +74,8 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   const lines = new Map(); const line = (k, f) => { const run = (lines.get(k) || Promise.resolve()).then(f, f), tail = run.catch(() => {}).finally(() => { if (lines.get(k) === tail) lines.delete(k); }); lines.set(k, tail); return run; };
   const orderOf = (id) => (/^sw[a-z2-9]{10}$/.test(String(id)) ? get(`swarm:o:${id}`) : null), keep = (o) => put(`swarm:o:${o.id}`, o, SWARM.kept * DAY), openIds = async () => (await get('swarm:open')) || [];
   const good = (o) => o.entries.filter((e) => e.ok), left = (o) => (o.state === 'open' && Date.parse(o.until) > now() ? Math.max(0, o.places - good(o).length) : 0);
+  // (since 30 December 2026) by which rule an answer was refused, as one word of the count of a day: a third of all answers was refused in the first two days, and nobody could say why
+  const whyOf = (w) => WHYS.find(([, , re]) => re.test(w))?.[0] || 'beside';
   const tally = (k, n = 1) => line('days', async () => { const key = `swarm:day:${day()}`, d = (await get(key)) || {}; for (const [a, b] of typeof k === 'string' ? [[k, n]] : Object.entries(k)) d[a] = Math.round(((d[a] || 0) + b) * 1e6) / 1e6; await kv.set(key, d, 400 * DAY); }).catch(() => {});
 
   // ---- the pages the answers speak of, read once and kept for half an hour: 25 agents are no reason to read a page 25 times
@@ -181,12 +185,12 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     if (o0.entries.some((e) => e.ok && e.acct === acct)) return { ...said(o0, { why: 'this wallet has a counted answer here already: one for each task' }), again: true }; if (!left(o0)) return said(o0, { why: 'every place of this task is taken', full: true });
     const spot = netOf(o0, net); if (crowded(o0, spot)) return said(o0, { why: `${SWARM.perNet} answers from one network count in one task, so that many different agents are heard. Take another task` });
     const d0 = (await get(dk)) || {}; if ((d0[acct] || 0) >= SWARM.acctDay || (net && (d0[`n:${net}`] || 0) >= SWARM.netDay)) return said(o0, { why: 'that was enough for one day: come back tomorrow (UTC)', enough: true });
-    const { v, bad } = takeFields(kind, a); if (bad.length) { await tally({ entries: 1, refused: 1 }); return said(o0, { why: 'something is missing', fix: bad, tries: 'free: hand it in again' }); }
+    const { v, bad } = takeFields(kind, a); if (bad.length) { await tally({ entries: 1, refused: 1, no_fields: 1 }); return said(o0, { why: 'something is missing', fix: bad, tries: 'free: hand it in again' }); }
     const tries = (o0.tries || {})[acct] || 0; if (tries >= SWARM.tries) return said(o0, { why: `after ${SWARM.tries} answers that did not count this task is closed for this wallet. Take another one` });
     const seen = await examine(o0, v, net);
     return line(id, async () => {
       const o = await orderOf(id); o.tries = { ...(o.tries || {}), [acct]: ((o.tries || {})[acct] || 0) + 1 };
-      if (!seen.ok) { o.refused++; await keep(o); await tally({ entries: 1, refused: 1 }); return said(o, { why: seen.why, tries_left: Math.max(0, SWARM.tries - o.tries[acct]) }); }
+      if (!seen.ok) { o.refused++; await keep(o); await tally({ entries: 1, refused: 1, [`no_${whyOf(seen.why)}`]: 1 }); return said(o, { why: seen.why, tries_left: Math.max(0, SWARM.tries - o.tries[acct]) }); }
       if (o.kind === 'teach' && good(o).some((e) => e.v.q === v.q)) { await keep(o); return said(o, { why: 'another agent was a moment faster with this question. Take another one of the list' }); }
       if (!left(o)) { await keep(o); return said(o, { why: 'the last place was taken while your answer was being read. It was good; it came a moment late', full: true }); }
       if (o.entries.some((e) => e.ok && e.acct === acct)) return said(o, { why: 'this wallet has a counted answer here already', again: true }); if (crowded(o, spot)) return said(o, { why: `${SWARM.perNet} answers from one network count in one task` });
