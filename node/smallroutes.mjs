@@ -79,7 +79,7 @@ async function panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong
   // what the pricing pages of well-known makers leave open (node/pricingstudy.mjs), as long as its numbers are here
   if (path === STUDY.path || path === STUDY.data) { if (!get1) return only('GET, HEAD'); if (!study()) return wrong('NOT_FOUND', 'there are no numbers here yet', 404, { start: `${base}${PANEL.path}` }); const s = studyDoc(base), h = { 'cache-control': 'public, max-age=3600' }; return path === STUDY.data ? json(s, 200, { ...CORS, ...h }) : out(s, () => studyMd(s), () => studyPage(base), h); }
   // the report of a panel at its own address, for whoever knows its name; and the next look on the house when the last one was no use
-  if (path.startsWith(PANEL.report)) { if (!get1) return only('GET, HEAD'); const r = await P.report(path.slice(PANEL.report.length)); if (!r) return wrong('NOT_FOUND', 'no report stands under this address (they are kept for 30 days)', 404); const s = r.free ? tastedDoc(r, base) : lookedDoc(r, base); return out(s, () => reportMd(s), () => reportPage(base, s, path), none); }
+  if (path.startsWith(PANEL.report)) { if (!get1) return only('GET, HEAD'); const r = await P.report(path.slice(PANEL.report.length)); if (!r) return wrong('NOT_FOUND', 'no report stands under this address (they are kept for 30 days)', 404); const s = r.free ? tastedDoc(r, base, null, await triesLeft(x)) : lookedDoc(r, base); return out(s, () => reportMd(s), () => reportPage(base, s, path), none); }
   if (path === PANEL.useless) { if (ctx.readOnly || req.method === 'HEAD') return json({ use: `${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }, 200, { ...hdr, ...none }); const u = await sentOf(x), r = u.panel ? await P.useless(u.panel, u.why) : { bad: `GET ${base}${PANEL.useless}?panel=<name>&why=<what was missing>` }; return r.bad ? wrong('INVALID_ARGUMENT', r.bad, 409) : json(ticketDoc(r, base), 200, { ...hdr, ...none }); }
   if (!get1 && !(req.method === 'POST' && path !== PANEL.plan)) return only(path === PANEL.plan ? 'GET, HEAD' : 'GET, HEAD, POST');
   if (path === PANEL.card) return byCard(x, { get1, asPage, hdr, none, html, wrong, only });
@@ -102,7 +102,7 @@ async function panelRoutes(x, { get1, asPage, asText, hdr, none, net, out, wrong
   const may = await P.mayTaste(net, picking ? 'pick' : 'page'); if (!may.ok) return asPage ? html(picking ? pickPage(base, null, a, `${cap(may.why)}. They start again at 00:00 UTC. A program with a wallet goes on for one cent each.`) : await doc().then((s) => panelPage(base, s, { said: w.lang === 'de' ? (/used up/.test(may.why) ? 'Die freien Blicke von heute sind für alle verbraucht. Um 00:00 UTC (1 Uhr deutscher Zeit) gibt es neue. Oder Sie machen sofort weiter:' : `Ihre ${PANEL.free.page} freien Blicke von heute sind verbraucht. Um 00:00 UTC (1 Uhr deutscher Zeit) gibt es neue. Oder Sie machen sofort weiter:`) : `${cap(may.why)}${/used up/.test(may.why) ? '' : ', and they are used'}. They start again at 00:00 UTC, or you go on at once:`, asked: a, over: true, lang: a.lang })), none, 402) : priced(D, `${may.why}; from here on it costs ${(D.micro / 1e6).toFixed(2)} USD`);
   try {
     if (picking) { const r = pickedDoc(await (await P.pick(a, { paid: false, via: viaOf(x), own: !!ctx.own })).deliver(), base, may.left); return asPage ? html(pickPage(base, r, a)) : json(r, 200, { ...hdr, ...none }); }
-    const r = tastedDoc(await P.taste(a, { via: viaOf(x), own: !!ctx.own }), base, may.left); return asPage ? html(panelPage(base, await doc(), { result: r, asked: a, beside: besideHtml(), lang: a.lang })) : json(r, 200, { ...hdr, ...none });
+    const r = tastedDoc(await P.taste(a, { via: viaOf(x), own: !!ctx.own }), base, may.left, await triesLeft(x)); return asPage ? html(panelPage(base, await doc(), { result: r, asked: a, beside: besideHtml(), lang: a.lang })) : json(r, 200, { ...hdr, ...none });
   } catch (e) { await P.untaste(net, picking ? 'pick' : 'page'); return failed(e, async (m) => (picking ? pickPage(base, null, a, m) : panelPage(base, await doc(), { said: m, asked: a, lang: a.lang }))); }
 }
 // ---- a run of the sea's own actor on Apify (integrations/apify/landing-page-test, since 29 December 2026): its reports are paid there, one by one, so the whole look is handed over here. Which run asks
@@ -171,7 +171,7 @@ export function customerHands(x) {
       if (sv) { const r = await byKey(x, d, a, sv); return r.look ? { text: wholeText(r.look, { looks: looksIn(r.left), pay: r.pay }) } : { error: `${r.refused}.${r.pay ? ` Your person has not paid yet: ${r.pay} (${MICRO.usd} USD once, by card).` : ''}` }; }
       if (whole) return { error: `The ten of a whole report come back with the key it was read with. Without one, leave same_ten out. ${none}` };
       const P = x.panel(), may = await P.mayTaste(net, 'page'); if (!may.ok) return { error: `${cap(may.why)}; they start again at 00:00 UTC. For more now, ${none}` };
-      try { const r = await P.taste(a, { via: 'mcp', own: !!x.ctx.own }); return { text: freeText({ ...r, report: r.shown ? `${x.base}${PANEL.report}${r.shown}` : null }, may.left) }; } catch (e) { await P.untaste(net, 'page'); if (!e?.status) throw e; return said(e); }
+      try { const r = await P.taste(a, { via: 'mcp', own: !!x.ctx.own }); return { text: freeText({ ...r, report: r.shown ? `${x.base}${PANEL.report}${r.shown}` : null, real_agents_free: !!r.page?.url && (await triesLeft(x)) > 0 }, may.left) }; } catch (e) { await P.untaste(net, 'page'); if (!e?.status) throw e; return said(e); }
     },
     async pick(a) {
       const slow = wait(); if (slow) return slow; const d = PANEL_DOORS.find((q) => q.id === 'pick'), sv = await keyed(d, a);
@@ -208,6 +208,7 @@ async function orderByCard(x, S, a, net) {
   if (!sv || !(await x.paidFor(sv)) || (await x.callsOn(sv)) < SWARM.takes) { const r = await x.order(rawKey(x, a), 'swarm'); if (r.status !== 201 || !r.doc?.url) return no({ code: r.doc?.error?.code || 'UNAVAILABLE', message: r.doc?.error?.message || 'no payment page could be opened. Nothing was charged.' }, r.doc ? r.status : 503); pay = r.doc.url; if (r.doc.key) sv = x.sessionOf(new Headers({ 'x-sea-session': r.doc.key })); }
   const c = await S.wait(draft, { id: sv.id, h: sv.h, pay, own: !!x.ctx.own }); return { s: waitDoc(pay ? c : (await runCard(x, S, c.token)) || c, x.base) };
 }
+const triesLeft = (x) => Promise.resolve().then(() => x.swarm().freeLeft()).catch(() => 0);
 // ---- three agents for nothing (since 30 December 2026): once a day for a network, paid by the sea. The order goes out at once, and the way to its answers is the same as for a paid one
 const isFree = (a) => a.free === true || /^(?:1|true|yes|on)$/i.test(String(a.free ?? ''));
 async function orderFree(x, S, a, net) {
