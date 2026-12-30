@@ -11,7 +11,7 @@
 import { TOON, TOON_MIN_GAIN } from './toon.mjs';
 import { toonOrJson } from './toondoor.mjs';
 import { BESIDE_LINE } from './beside.mjs';
-import { SAYS, HINTS, fold, stem, near } from './toolwords.mjs';
+import { SAYS, HINTS, fold, stem, near, wanted } from './toolwords.mjs';
 
 export const LEAN_FORMAT = 'mareliberum.dev/format';
 const GAIN = `${Math.round(TOON_MIN_GAIN * 100)} %`;
@@ -57,7 +57,7 @@ export const leanInstructions = (base, open) => `Mare Liberum is an open, ownerl
 const STOP = new Set(('a an and are as at be by can do does for from get how i in into is it its me my of on or our so some something that the their them then this to up use want we what when where which who will with you your '
   + 'der die das den dem des ein eine einen einem einer und oder ist sind fur mit von zu zum zur im in am an auf aus bei wie was wer wo ich du wir sie es mein meine meinen meiner dein bitte mir mich hat haben soll sich dass nach uber').split(/\s+/));
 export const termsOf = (s) => fold(s).replace(/_/g, ' ').split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOP.has(w)).map(stem);
-export const SEARCH = { name: 3, title: 2, text: 1, says: 3, k1: 1.2, b: 0.75, sure: 7, near: 0.35 };
+export const SEARCH = { name: 3, title: 2, text: 1, says: 3, k1: 1.2, b: 0.75, sure: 7, near: 0.35, unwanted: 0.25 };
 // what a tool changes, said before anyone calls it: nothing for one that only reads
 const writesOf = (a) => (!a || a.readOnlyHint !== false ? null : a.destructiveHint ? 'cannot be undone' : a.openWorldHint ? 'in public' : 'yes');
 // the first sentence of a description (a semicolon inside it does not end it)
@@ -74,11 +74,11 @@ function indexOf(open) {
   INDEX.set(open, ix); return ix;
 }
 export function findTools(open, need, limit = 5) {
-  const k = Math.max(1, Math.min(8, Math.floor(Number(limit)) || 5)), said = String(need || '').slice(0, 300), q = [...new Set(termsOf(said.replace(/(?:https?:\/\/|\burn:)\S+/gi, ' ')))], asked = fold(said).trim(), ix = indexOf(open), { k1, b } = SEARCH;
+  const k = Math.max(1, Math.min(8, Math.floor(Number(limit)) || 5)), said = String(need || '').slice(0, 300), bareNeed = said.replace(/(?:https?:\/\/|\burn:)\S+/gi, ' '), q = [...new Set(termsOf(bareNeed))], mean = new Set(termsOf(wanted(bareNeed))), asked = fold(said).trim(), ix = indexOf(open), { k1, b } = SEARCH;
   // each word of the need: itself where the index holds it, else the ones near it. A need that is the name of a tool means that tool
   const words = q.map((w) => (ix.df.has(w) ? [[w, 1]] : near(w, ix.df.keys()))), hints = HINTS.filter(([form]) => form.test(said));
   const scored = ix.docs.map((d, i) => {
-    let s = 0; for (const l of words) { let best = 0; for (const [w, much] of l) { const f = d.tf.get(w) || 0; if (!f) continue; const df = ix.df.get(w), idf = Math.log(1 + (ix.N - df + 0.5) / (df + 0.5)); best = Math.max(best, much * idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / ix.avg))); } s += best; }
+    let s = 0; for (let w0 = 0; w0 < words.length; w0++) { const l = words[w0]; let best = 0; for (const [w, much] of l) { const f = d.tf.get(w) || 0; if (!f) continue; const df = ix.df.get(w), idf = Math.log(1 + (ix.N - df + 0.5) / (df + 0.5)); best = Math.max(best, much * idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.len / ix.avg))); } s += mean.has(q[w0]) ? best : best * SEARCH.unwanted; }
     for (const [, for_, much] of hints) { const at = for_.indexOf(d.t.name); if (at >= 0) s += much / (1 + at * 0.5); } if (asked === d.t.name) s += 20; return { d, s, i };
   }).filter((x) => x.s > 0).sort((x, y) => y.s - x.s || x.i - y.i).slice(0, k)
     // (since 3.282) what matches far worse than the first is no answer: asked for "read a public web page", an agent got read_page with 18 and lay_path with 4

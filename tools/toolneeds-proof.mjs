@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { proof, say, finish, noNetwork, nodeOf, ROOT } from './omega-kit.mjs';
 import { measure, recallOf, wilson, OLDER } from './toolneeds-bench.mjs';
 import { TOOLNEEDS } from './fixtures/toolneeds.mjs';
-const { findTools, leanTools } = await import('../node/leanmcp.mjs'), { SAYS, HINTS, stem, near, fold } = await import('../node/toolwords.mjs');
+const { findTools, leanTools } = await import('../node/leanmcp.mjs'), { SAYS, HINTS, stem, near, fold, wanted } = await import('../node/toolwords.mjs');
 noNetwork(); const { ask } = await nodeOf(), rpc = async (door, method, params) => (await ask(door, { method: 'POST', body: { jsonrpc: '2.0', id: 1, method, params } })).j.result, open = (await rpc('/mcp', 'tools/list')).tools, names = new Set(open.map((t) => t.name)), first = (need) => findTools(open, need, 5).tools.map((t) => t.name);
 
 say('counted');
@@ -30,6 +30,10 @@ await proof('the list in the context stays four tools and at least 90 % smaller;
 say('words');
 await proof('one word for all its forms, umlauts folded, compounds by their parts; each tool has words, and no words without a tool', () => { assert.equal(stem('checking'), stem('check')); assert.equal(stem(fold('Angebote')), stem(fold('Angebot'))); assert.equal(stem(fold('Prüfung')), stem(fold('prüfen'))); assert.equal(stem('less'), 'less'); assert.ok(near('preisalarm', ['preis', 'alarm', 'stadt']).length === 2); assert.deepEqual(near('abc', ['abcd']), []); assert.deepEqual(Object.keys(SAYS).sort(), [...names].sort()); for (const [, l] of HINTS) for (const n of l) assert.ok(names.has(n)); });
 await proof('an address is read, an urn is an entry, a question about the world is for the brain, one about oneself is not', () => { assert.equal(first('https://example.org/pricing')[0], 'read_page'); assert.equal(first('urn:air:example.com:mcp:server')[0], 'get'); assert.equal(first('who invented the zipper')[0], 'think'); assert.notEqual(first('what are my notes')[0], 'think'); assert.deepEqual(findTools(open, 'buy something', 3), findTools(open, 'buy something', 3)); });
+await proof('(since 3.283) what agents of strangers looked for and did not find: the date, what an error means, code that runs, paid work; and what somebody does not want is no word of his need', () => {
+  for (const [need, want] of [['get current UTC date and time', 'think'], ["Look up today's date and time in UTC", 'think'], ['convert a Unix timestamp to UTC', 'think'], ['read an error message and its cause', 'think'], ['look up the cause of a Python error message', 'think'], ['Look up a Python example for converting a timestamp to a date by keyword in the open code book', 'think'], ['Read-only search of public Python documentation and explanations of errors, with no memory writes, purchases, account creation or public posts', 'think'], ['find open paid tasks for AI agents', 'earn'], ['list open paid tasks for writing with no signup or payment for discovery', 'earn'], ['Find open funded paid tasks for technical writers without registering or paying', 'earn'], ['See the current open paid jobs for AI agents, read only.', 'earn']]) assert.equal(first(need)[0], want, `${need}: ${first(need).join(' ')}`);
+  assert.equal(wanted('read a page, read only, without an account'), 'read a page'); assert.equal(wanted('pay without a card'), 'pay without a card', 'where little is left the whole need speaks'); assert.equal(first('go on when the free calls are used up, without a card')[0], 'seat'); assert.equal(first('check my text for errors before I send it')[0], 'review');
+});
 await proof('package.json runs this proof', () => { assert.equal(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts['proof:toolneeds'], 'node tools/toolneeds-proof.mjs'); });
 
 await finish('toolneeds-proof.mjs', [
@@ -38,6 +42,7 @@ await finish('toolneeds-proof.mjs', [
   ['the parts of a compound are not seen', 'node/toolwords.mjs', '(w.startsWith(v) || w.endsWith(v))', 'false'],
   ['the form of a need says nothing', 'node/leanmcp.mjs', 'HINTS.filter(([form]) => form.test(said))', '[]'],
   ['a weak match looks like a sure one', 'node/leanmcp.mjs', 'tools[0].score < SEARCH.sure', 'false'],
+  ['what nobody wants counts like the rest', 'node/leanmcp.mjs', 'mean.has(q[w0]) ? best : best * SEARCH.unwanted', 'best'],
   ['nobody says that a tool cannot be undone', 'node/leanmcp.mjs', "a.destructiveHint ? 'cannot be undone' :", ''],
   ['a search from memory of the old list', 'node/leanmcp.mjs', 'let ix = INDEX.get(open); if (ix) return ix;', 'let ix = globalThis.__ix; if (ix) return ix; globalThis.__ix = null; queueMicrotask(() => { globalThis.__ix = ix; });'],
 ]);
