@@ -85,17 +85,25 @@ const pathWords = (href) => { try { const u = new URL(href); return decodeURICom
 // ---- what the site says about its pages: llms.txt (links with titles), the sitemap (addresses), links of a page
 export function llmsLinks(text, base) {
   const out = [];
-  for (const m of String(text || '').matchAll(/\[([^\]\n]{1,200})\]\(([^)\s]{1,600})\)(?:\s*[:—–-]\s*([^\n]{0,300}))?/g)) { const url = normal(m[2], base); if (url) out.push({ url, title: m[1].trim(), about: (m[3] || '').trim() }); }
+  for (const m of String(text || '').matchAll(/\[([^[\]\n]{1,200})\]\(([^)\s]{1,600})\)(?:\s*[:—–-]\s*([^\n]{0,300}))?/g)) { const url = normal(m[2], base); if (url) out.push({ url, title: m[1].trim(), about: (m[3] || '').trim() }); }
   return out;
 }
 export function sitemapLocs(xml) {
-  const s = String(xml || ''), index = /<sitemapindex\b/i.test(s), locs = [];
-  for (const m of s.matchAll(/<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]\s]+)\s*(?:\]\]>)?\s*<\/loc>/gi)) { locs.push(m[1].replace(/&amp;/g, '&')); if (locs.length >= PACK.maxCandidates) break; }
+  const s = String(xml || ''), index = /<sitemapindex\b/i.test(s), locs = [], open = /<loc>/gi; let to = -1;
+  // (since 29 December 2026) from one mark to the next and never back over what was read: "to" only moves on, so a file of three million letters is walked through once, however it was written (a file of blanks,
+  // or of marks that never close, held the whole node for seconds)
+  for (let m, n = 0; n < 100_000 && locs.length < PACK.maxCandidates && (m = open.exec(s)); n++) {
+    const from = m.index + 5; if (to < from) { to = s.indexOf('</', from); if (to < 0) break; } if (to - from > 2700 || !/^<\/loc>/i.test(s.slice(to, to + 6))) continue;
+    const u = s.slice(from, to).replace(/<!\[CDATA\[|\]\]>/gi, '').trim(); if (u && !/[\s<\]]/.test(u)) locs.push(u.replace(/&amp;/g, '&'));
+  }
   return { index, locs };
 }
 
+// a link and a picture of Markdown. (since 29 December 2026) a name holds no bracket and an address at most one pair of its own, so that a page of nothing but "[" is read once
+// and not once for every one of them: 120 KB of it held the node for 24 seconds
+const ADDRESS = '\\([^()]*(?:\\([^()]*\\)[^()]*)*\\)', LINK = new RegExp(`\\[([^[\\]]*)\\]${ADDRESS}`, 'g'), PICTURE = new RegExp(`!\\[[^[\\]]*\\]${ADDRESS}`, 'g'), ANYLINK = new RegExp(`!?\\[([^[\\]]*)\\]${ADDRESS}`, 'g');
 // ---- cleaning across pages: a line on many pages is a menu, a footer or a notice, not what the page says
-const norm = (l) => l.toLowerCase().replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const norm = (l) => l.toLowerCase().replace(LINK, '$1').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function boilerplate(pages) {
   const seen = new Map();
   for (const p of pages) { const once = new Set(); for (const l of String(p.markdown || '').split('\n')) { const k = norm(l); if (k.length < 3 || once.has(k)) continue; once.add(k); seen.set(k, (seen.get(k) || 0) + 1); } }
@@ -105,7 +113,7 @@ export function boilerplate(pages) {
 }
 
 // ---- passages: a page cut along its headings; code blocks and tables whole, long paragraphs at their sentences
-const plainLinks = (t) => String(t).replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[ \t]{2,}/g, ' ');
+const plainLinks = (t) => String(t).replace(PICTURE, '').replace(LINK, '$1').replace(/[ \t]{2,}/g, ' ');
 export function passagesOf(md, { page = 0, title = '', drop = new Set(), said = new Set(), max = PACK.chunk } = {}) {
   const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n'), out = [], heads = [];
   let buf = [], bufT = 0, order = 0;
@@ -115,7 +123,7 @@ export function passagesOf(md, { page = 0, title = '', drop = new Set(), said = 
     // a link's address is left out (the passage names its source), a picture with it; a block that is only links (a menu, a table
     // of contents, "next" and "previous") is no passage
     if (kind === 'p') {
-      const linked = [...block0.matchAll(/!?\[([^\]]*)\]\([^)]*\)/g)].reduce((n, m) => n + m[1].length, 0), block1 = plainLinks(block0), bare = block1.replace(/^\s*([-*+]|\d+[.)])\s+/, '').trim();
+      const linked = [...block0.matchAll(ANYLINK)].reduce((n, m) => n + m[1].length, 0), block1 = plainLinks(block0), bare = block1.replace(/^\s*([-*+]|\d+[.)])\s+/, '').trim();
       if (!bare || (linked >= bare.length * 0.85 && bare.length < 120)) return;
       block0 = block1;
     }
@@ -139,7 +147,7 @@ export function passagesOf(md, { page = 0, title = '', drop = new Set(), said = 
     if (/^\s*(```|~~~)/.test(line)) { endPara(); endTable(); code = [line]; continue; }
     if (drop.has(norm(line)) && !/^\s*#/.test(line)) continue;
     const h = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (h) { endPara(); endTable(); flush(); const lv = h[1].length; heads.length = lv; heads[lv - 1] = h[2].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim(); continue; }
+    if (h) { endPara(); endTable(); flush(); const lv = h[1].length; heads.length = lv; heads[lv - 1] = h[2].replace(LINK, '$1').trim(); continue; }
     // (since 3.250) the lean reader writes a table without a bar at its edge ("kg | mg"): two such lines in a row are one as well, and no longer run together
     // into a paragraph. The line above one is its title
     if (/^\s*\|/.test(line) || (/\S \| \S/.test(line) && (table.length || /\S \| \S?/.test(lines[n + 1] || '')))) { if (!table.length && para.length === 1 && para[0].length < 160 && !/[.!?:]$/.test(para[0])) table.push(para.pop()); endPara(); table.push(line); continue; }
@@ -198,7 +206,7 @@ export function pick(ranked, budget, { question = true } = {}) {
 // an address that opens the page at the passage: the first words of its first plain sentence as a text fragment
 export function anchorOf(url, text, heading = []) {
   const plain = String(text || '').split('\n').find((l) => l.trim() && !/^\s*(```|~~~|\||#|<)/.test(l)) || heading[heading.length - 1] || '';
-  const words = plain.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_>]/g, ' ').replace(/^\s*([-+]|\d+[.)])\s+/, '').split(/\s+/).filter(Boolean).slice(0, 8);
+  const words = plain.replace(ANYLINK, '$1').replace(/[`*_>]/g, ' ').replace(/^\s*([-+]|\d+[.)])\s+/, '').split(/\s+/).filter(Boolean).slice(0, 8);
   if (words.length < 3) return url;
   const enc = (s) => encodeURIComponent(s).replace(/-/g, '%2D').replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   return `${url.split('#')[0]}#:~:text=${enc(words.join(' '))}`;
@@ -225,7 +233,7 @@ export async function packOf({ url, q = '', budget, limits = PACK.paid, read, fe
     const llmsAt = [...new Set([`${sc.origin}${sc.prefix}llms.txt`, `${sc.origin}/llms.txt`])];
     for (const at of llmsAt) { const r = await fetchText(at).catch(() => null); if (r?.status === 200 && !/<html/i.test(String(r.body).slice(0, 500))) for (const l of llmsLinks(r.body, at).slice(0, 2000)) add(l.url, l.title, 'llms', l.about); }
     const robots = await fetchText(`${sc.origin}/robots.txt`).catch(() => null);
-    const maps = robots?.status === 200 ? [...String(robots.body).matchAll(/^\s*sitemap:\s*(\S+)/gim)].map((m) => m[1]).slice(0, 3) : [];
+    const maps = robots?.status === 200 ? [...String(robots.body).matchAll(/^[ \t]*sitemap:[ \t]*(\S+)/gim)].map((m) => m[1]).slice(0, 3) : [];
     if (!maps.length) maps.push(`${sc.origin}/sitemap.xml`);
     let fetched = 0;
     for (let i = 0; i < maps.length && fetched < 5; i++) {
