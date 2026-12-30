@@ -25,7 +25,7 @@ import { check as holdsUp, languageOf } from './mind.mjs';
 import { tellOf, bodyFor } from './standing.mjs';
 import { bellSign } from './wake.mjs';
 import { FRONTDESK, DESK_ID, DESK_WAYS } from './deskterms.mjs';
-import { laidOpen, openNow, pursesOf } from './tillhere.mjs';
+import { laidOpen, layKey, openNow, pursesOf } from './tillhere.mjs';
 import { WORDS, speak } from './deskwords.mjs';
 import { gatherSite, digestSite, contactIn, findIn, indexed, widened, signsOf, siteShelf, line, hostOf } from './desksite.mjs';
 export { FRONTDESK, DESK_ID, gatherSite, digestSite, contactIn, findIn, indexed, widened, signsOf, siteShelf };
@@ -187,11 +187,13 @@ export function createFrontdesk(h) {
       return serial(id, async () => {
         const r = await this.mine(id, token); if (!r) return bad('NOT_FOUND', 'no desk with this token', 404);
         if (a.end === true || a.end === 'yes') {
+          // credit that lies here is reached with the key alone once the desk is gone, and the key was shown once: whoever ends it has read that
+          const left = r.key ? await credit(r) : 0; if (left > 0 && !(a.anyway === true || a.anyway === 'yes')) return bad('FAILED_PRECONDITION', `credit for ${left} settled ${left === 1 ? 'question' : 'questions'} still lies here. Without the desk it is reached only with the key that was shown when it was paid. Say "anyway": true to take the desk down all the same`, 409, { cases_left: left });
           for (const d of Object.keys(r.book || {})) { for (const n of (await kv.get(BOOK(id, d))) || []) await gone(PAID(id, n)); await gone(BOOK(id, d)); } for (const k of [R(id), C(id), NET(id)]) await gone(k); for (const k of [...due.keys()]) if (k.startsWith(`${id}|`)) due.delete(k);
           // the last desk of a site takes the text of the site with it; only the number of its free cases stays
           await serial(`host:${r.host}`, async () => { const l = []; for (const x of ((await kv.get(HOST(r.host))) || []).filter((y) => y !== id)) if (await get(x)) l.push(x); if (l.length) return firm(HOST(r.host), l, FRONTDESK.days * 86_400); await gone(HOST(r.host)); sites.delete(r.host); late.delete(r.host); await shelf.drop(r.host); }); note('ended'); return { doc: { ended: id, says: 'The desk is gone, with everything that was kept of it.' }, status: 200 };
         }
-        const no = settings(r, a); if (no) return bad('INVALID_ARGUMENT', no, 422); if (key !== undefined) { if (key) r.key = key; else { delete r.key; delete r.more; } } if (pay) r.pays = laidOpen(r.pays, pay); if (a.tell !== undefined) { if (!a.tell) delete r.tell; else { const t = tellIn(a.tell); if (t?.bad) return bad('INVALID_ARGUMENT', t.bad, 422); r.tell = t; behind(greet(r)); } } await put(r); const when = a.read_again ? await again(r.host, r.start) : null; return { doc: { ...(await docOf(r)), ...(when ? { read_again_at: when } : {}) }, status: 200 };
+        const no = settings(r, a); if (no) return bad('INVALID_ARGUMENT', no, 422); if (key !== undefined) layKey(r, key); if (pay) r.pays = laidOpen(r.pays, pay); if (a.tell !== undefined) { if (!a.tell) delete r.tell; else { const t = tellIn(a.tell); if (t?.bad) return bad('INVALID_ARGUMENT', t.bad, 422); r.tell = t; behind(greet(r)); } } await put(r); const when = a.read_again ? await again(r.host, r.start) : null; return { doc: { ...(await docOf(r)), ...(when ? { read_again_at: when } : {}) }, status: 200 };
       });
     },
     // what was asked in the last thirty days: the last questions and every paid case; with a day, all that was paid on it

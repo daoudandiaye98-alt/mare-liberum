@@ -69,6 +69,10 @@ function mlfd_t( $key ) {
 		'fresh'   => array( 'When you publish or change a page, the desk reads your website again by itself, about ten minutes later.', 'Wenn Sie eine Seite veröffentlichen oder ändern, liest der Tresen Ihre Website etwa zehn Minuten später von selbst neu.' ),
 		'words'   => array( 'The words for your privacy policy stand under Settings > Privacy > Policy Guide.', 'Der Text für Ihre Datenschutzerklärung steht unter Einstellungen > Datenschutz > Leitfaden.' ),
 		'end'     => array( 'Remove the desk and everything kept of it', 'Tresen entfernen, mit allem, was dazu gespeichert ist' ),
+		/* translators: %s: a number of cases. */
+		'lies'    => array( 'Credit for %s cases still lies at the desk. Once the desk is gone you reach it only with the key that was shown when you paid.', 'Am Tresen liegt noch Guthaben für %s Fälle. Ist der Tresen weg, kommen Sie nur noch mit dem Schlüssel daran, der beim Bezahlen gezeigt wurde.' ),
+		'anyway'  => array( 'Remove it all the same', 'Trotzdem entfernen' ),
+		'kept'    => array( 'The plugin was deleted. Your front desk still holds credit, so it was not taken down. This is its address, with your list and your settings; there you load the line anew or take the desk down:', 'Das Plugin wurde gelöscht. An Ihrem Tresen liegt noch Guthaben, deshalb wurde er nicht abgebaut. Das ist seine Adresse, mit Ihrer Liste und den Einstellungen; dort holen Sie die Zeile wieder oder bauen den Tresen ab:' ),
 		'made'    => array( 'Done. The desk is reading your pages now; it answers in about half a minute.', 'Fertig. Der Tresen liest gerade Ihre Seiten und antwortet in etwa einer halben Minute.' ),
 		'saved'   => array( 'Saved.', 'Gespeichert.' ),
 		'read'    => array( 'The desk reads your pages again.', 'Der Tresen liest Ihre Seiten neu.' ),
@@ -391,7 +395,11 @@ function mlfd_page() {
 		echo '<p>' . esc_html( mlfd_t( 'words' ) ) . '</p>';
 		mlfd_numbers();
 		echo '<hr>';
-		mlfd_form( 'end', mlfd_t( 'end' ), 'button button-link-delete' );
+		$s = get_option( MLFD_STATE );
+		if ( ! empty( $s['onkey'] ) ) {
+			echo '<p>' . esc_html( sprintf( mlfd_t( 'lies' ), number_format_i18n( $s['onkey'] ) ) ) . '</p>';
+		}
+		mlfd_form( 'end', mlfd_t( empty( $s['onkey'] ) ? 'end' : 'anyway' ), 'button button-link-delete' );
 	}
 	echo '</div>';
 }
@@ -438,7 +446,8 @@ function mlfd_do() {
 		$r    = mlfd_read_again();
 		$tell = ! is_wp_error( $r ) && 200 === $r[0] ? array( 'ok' => true, 'says' => mlfd_t( 'read' ) ) : array( 'ok' => false, 'says' => mlfd_t( 'sorry' ) . ' ' . mlfd_why( $r ) );
 	} elseif ( $d && 'end' === $what ) {
-		$r = mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'end' => true ) );
+		$s = get_option( MLFD_STATE );
+		$r = mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'end' => true, 'anyway' => ! empty( $s['onkey'] ) ) );
 		if ( ! is_wp_error( $r ) && ( 200 === $r[0] || 404 === $r[0] ) ) {
 			mlfd_forget();
 			$tell['says'] = mlfd_t( 'ended' );
@@ -484,7 +493,11 @@ register_uninstall_hook( __FILE__, 'mlfd_gone' );
 function mlfd_gone() {
 	$d = mlfd_desk();
 	if ( $d ) {
-		mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'end' => true ) );
+		$r = mlfd_call( '/frontdesk/' . $d['desk'], array( 't' => $d['token'], 'end' => true ) );
+		// Credit that was paid is not thrown away with the plugin: the owner gets the address of his desk.
+		if ( is_array( $r ) && 409 === $r[0] ) {
+			wp_mail( get_option( 'admin_email' ), '[' . wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES ) . '] ' . mlfd_t( 'title' ), mlfd_t( 'kept' ) . "\n\n" . mlfd_list( $d ) );
+		}
 	}
 	mlfd_forget();
 }

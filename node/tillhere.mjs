@@ -14,6 +14,9 @@ export const openNow = (pays, payMs, t = Date.now()) => (pays || []).filter((p) 
 export const mayOpen = (pays, payMs, t = Date.now()) => openNow(pays, payMs, t).length < OPENMOST && (pays || []).length < 3 * OPENMOST;
 export const laidOpen = (pays, pay) => [...(pays || []).filter((p) => p.id !== pay.id), pay];
 
+// a key laid down by hand pays from now on; what the one before it still holds is not lost, it waits behind it
+export const layKey = (r, key) => { if (!key) { delete r.key; delete r.more; return r; } const l = [r.key, ...(r.more || [])].filter((k) => k && k !== key); r.key = key; if (l.length) r.more = [...new Set(l)].slice(0, 20); else delete r.more; return r; };
+
 export function pursesOf(keys, units, payMs, now) {
   const bought = (key) => Promise.resolve(keys.bought(key)).catch(() => 0), holds = async (key) => (key ? Math.floor((await bought(key)) / units) : 0), credit = async (r) => { let n = 0; for (const k of [r.key, ...(r.more || [])]) n += await holds(k); return n; };
   // a credit somebody is paying for by card right now is laid down by itself as soon as calls stand on its key; the first key that holds enough for one piece of work pays, the others wait. Says whether anything changed
