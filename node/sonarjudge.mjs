@@ -306,11 +306,15 @@ export function judge(kind, goal, text, from = {}) { const r = judged(kind, goal
 // (since 30 December 2026, found by two agents that were paid to look) a section of a standard is its own answer: what it is called and the paragraph that holds the words of the question, from the RFC Editor's own
 // address. Until then the small print of our door (its notice, what stands near the section) was handed out in its place, as verified
 const STANDARD = /^# RFC (\d+), Section ([\w.]+): ([^\n]+)\n+([\s\S]*?)\n+Source: (https:\/\/www\.rfc-editor\.org\/\S+) \(RFC /;
+const HOWMUCH = /\b(?:how (?:many|much|long|big|large|often)|minimum|maximum|min|max|limits?|size|length|default|wie (?:viele?|lang|groß|oft))\b/i;
+// a point of a list stands behind the sentence that opens it: "at least 4096 bytes per cookie" says nothing without "the following minimum capabilities:"
+function itemsOf(p, i, all) { if (!/^(?:o|\*|-|•|\d{1,2}\.) /.test(p)) return [p]; let k = i - 1; while (k >= 0 && /^(?:o|\*|-|•|\d{1,2}\.) /.test(all[k])) k--; const lead = k >= 0 && /:$/.test(all[k]) ? all[k].slice(all[k].slice(0, -1).lastIndexOf('. ') + 1).trim() : ''; return [`${lead} ${p.replace(/^(?:o|\*|-|•|\d{1,2}\.) /, '')}`.trim()]; }
 function standardIn(goal, text, endpoint) {
   if (!/\/rfc\/\d+(?:[/?#]|$)/.test(endpoint)) return null; const m = STANDARD.exec(String(text || '')); if (!m) return { stage: 'opened', lacks: ['one section that answers it'] };
-  const title = m[3].trim(), paras = m[4].split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter((p) => p && !/^(?:Replaced: a newer standard|Note: whether|\[…\]$)/.test(p)), words = lawWords(goal, Number(m[1])).filter((w) => w !== 'http'), holds = (p) => { const b = new Set(bits(p).map(stem)); return words.filter((w) => b.has(w)).length; };
+  const title = m[3].trim(), paras = m[4].split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter((p) => p && !/^(?:Replaced: a newer standard|Note: whether|\[…\]$)/.test(p)).flatMap(itemsOf), words = lawWords(goal, Number(m[1])).filter((w) => w !== 'http'), holds = (p) => { const b = new Set(bits(p).map(stem)); return words.filter((w) => b.has(w)).length; };
   if (!paras.length || (words.length && holds(`${title} ${paras.join(' ')}`) * 2 < words.length)) return { stage: 'opened', lacks: ['a section that holds the words of the question'] };
-  const best = paras.reduce((a, p) => { const n = holds(p); return n > a.n ? { n, p } : a; }, { n: -1, p: '' }).p, end = best.length > JUDGE.line ? Math.max(best.lastIndexOf('. ', JUDGE.line - 1) + 1, 0) : 0, say = best.length <= JUDGE.line ? best : end > 60 ? best.slice(0, end) : `${best.slice(0, JUDGE.line - 1)}…`;
+  // who asks for an amount is told a sentence that names one, where the section has it
+  const own = new Set(title.match(/\d+/g) || []), figure = (p) => (p.replace(/\[?RFC ?\d+\]?|\bSection \d[\d.]*/gi, '').match(/\d+/g) || []).some((n) => !own.has(n)), sums = HOWMUCH.test(goal) ? paras.filter((p) => figure(p) && holds(p)) : [], best = (sums.length ? sums : paras).reduce((a, p) => { const n = holds(p); return n > a.n ? { n, p } : a; }, { n: -1, p: '' }).p, end = best.length > JUDGE.line ? Math.max(best.lastIndexOf('. ', JUDGE.line - 1) + 1, 0) : 0, say = best.length <= JUDGE.line ? best : end > 60 ? best.slice(0, end) : `${best.slice(0, JUDGE.line - 1)}…`;
   return { stage: 'verified', line: `${title}: ${say}`, raw: best, source: m[5], by: 'the RFC Editor, whose text it is' };
 }
 function judged(kind, goal, text, from = {}) {
