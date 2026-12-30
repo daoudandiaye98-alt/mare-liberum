@@ -6,6 +6,7 @@
 //   # who sets it | the page
 //   id ; words that have to be there (groups; a/b either; ?word may be there) ; for ; the answer ; what the page says (a regular expression over its text)
 import { MORE, MOREIDS } from './limits-more.mjs';
+import { ASKED, ASKEDIDS } from './limits-asked.mjs'; // (since 3.283) what strangers check the brain with
 import { wordsOf } from './quietkey.mjs';
 
 const PAGES = String.raw`
@@ -193,7 +194,7 @@ figma ; figma rate/request/requests/minute ?api ?rest ?limit ?file ?token ; rate
 `;
 // { id, page, by, uri, need: [[words]], may: [words], for, a, see }; the words by the rule of the quiet question (node/quietkey.mjs), so in the singular and small
 const cut = (w) => wordsOf(w), all = [], byPage = new Map();
-{ let page = null; for (const l of `${PAGES}${MORE}`.split('\n')) { if (!l.trim()) continue; if (l.startsWith('# ')) { const [by, uri] = l.slice(2).split(' | '); page = { key: `limits:${uri.replace(/^https:\/\/(?:(?:www|docs|developers?|support)\.)*/, '').replace(/(?:\.html?|\/)$/, '').replace(/\/(?:en-us|en|latest|current|docs)(?=\/)/g, '')}`, by, uri, rows: [] }; byPage.set(page.key, page); continue; }
+{ let page = null; for (const l of `${PAGES}${MORE}${ASKED}`.split('\n')) { if (!l.trim()) continue; if (l.startsWith('# ')) { const [by, uri] = l.slice(2).split(' | '); page = { key: `limits:${uri.replace(/^https:\/\/(?:(?:www|docs|developers?|support)\.)*/, '').replace(/(?:\.html?|\/)$/, '').replace(/\/(?:en-us|en|latest|current|docs)(?=\/)/g, '')}`, by, uri, rows: [] }; if (byPage.has(page.key)) page = byPage.get(page.key); else byPage.set(page.key, page); continue; }
   const [id, words, what, a, ...see] = l.split(' ; '), g = words.trim().split(/\s+/), r = { id, page: page.key, by: page.by, uri: page.uri, need: g.filter((x) => x[0] !== '?').map((x) => x.split('/').map(cut).filter((a) => a.length)), may: g.filter((x) => x[0] === '?').flatMap((x) => cut(x.slice(1))), said: g, for: what, a, see: new RegExp(see.join(' ; '), 's') }; page.rows.push(r); all.push(r); } }
 export const LIMITS = Object.freeze(all), LIMITPAGES = byPage;
 // the text of a page, and what of it stands in its source as one piece: that is what the line that checks it looks for
@@ -212,7 +213,7 @@ export const LIMITSOURCES = Object.fromEntries([...byPage].map(([k, p]) => [k, {
 // ---------------------------------------------------------------- asked: every word of the question has to be one the row knows, and one of every group has to be there
 const FREE = new Set(cut('limit limits limitation maximum max maximal size default value quota number count allowed allow permitted per how long large big high many much before one single each every can may be api about roughly over i my does have has get use using make call calls request requests service amount restriction cap threshold upper top biggest largest longest höchste maximale maximal größe grenze limitierung erlaubt wie groß lang viele darf pro stunde minute sekunde tag second hour day minute hours seconds minutes days mb gb kb byte bytes 2026 2027 cost costs evicted wait until or and it zeichen sein lang hat haben höchstens then than default does to from into store stored send sent fit work'));
 // (since 3.277) the question has to ask for an amount. "postgres find table with column name" was answered with the 63 bytes of a name, as verified (29 December 2026)
-const SUMS = new Set(MOREIDS); // what the law calls a sum or a day needs no such word ("Gewerbesteuer Freibetrag")
+const SUMS = new Set([...MOREIDS, ...ASKEDIDS]); // what the law calls a sum or a day needs no such word ("Gewerbesteuer Freibetrag")
 const AMOUNT = /\b(?:limit\w*|max\w*|default|period|throttl\w*|\w*timeout\w*|per|min(?:im\w+)?|size|quotas?|caps?|threshold|allow(?:ed|s)?|permitted|largest|biggest|longest|smallest|shortest|length|duration|rate|rates|timeouts?|time ?out|retention|concurren\w+|parallel|expir\w+|ttl|restrictions?|storage|per (?:second|minute|hour|day|month)|(?:how|too|as) (?:long|large|big|many|much|often|fast|small|old)|big|large|numbers? of|amount|charact\w+|[kmgt]i?b|bytes?|fees?|cost\w*|price\w*|percent\w*|deadline|days?|hours?|minutes?|seconds?|years?|months?|weeks?|höchst\w*|größ\w*|grenze\w*|erlaubt|wie (?:lang|groß|viele?|oft|hoch)\w*|zeichen|frist\w*|gebühr\w*)\b/i;
 export function findLimit(text, has = () => true) {
   const w = wordsOf(text); if (w.length < 2 || w.length > 16) return null; let best = null, tie = false; const amount = AMOUNT.test(text);
