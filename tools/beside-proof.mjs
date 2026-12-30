@@ -43,16 +43,16 @@ await proof('JSON as lines loses no value: names, numbers with their signs, fals
 say('the time');
 await proof('a place that is slow holds nobody: at the limit the answer says that nothing is here and sends the agent on to what its own search brought', async () => {
   slow = 4000; const t0 = Date.now(), r = await brain('latest version of vue', '&ms=400'), ms = Date.now() - t0; slow = 0; assert.ok(ms < 900, `${ms} ms`); assert.equal(r.j.answer, null); assert.equal(r.j.stage, 'none'); assert.match(r.j.why, /in time/); assert.match(r.j.then, /^Go on with what your own search brought/); assert.ok(B.weigh(r.j) <= 400);
-  assert.deepEqual([undefined, '', 'x', '50', '1000', '99999', '-4'].map(B.waitOf), [2500, 2500, 2500, 300, 1000, 9000, 2500]); const n = await brain('zzqx flurbish wobbler'); assert.equal(n.j.answer, null); assert.match(n.j.why, /holds it|in time/);
+  assert.deepEqual([undefined, '', 'x', '50', '1000', '99999', '-4'].map(B.waitOf), [2500, 2500, 2500, 300, 1000, 20_000, 2500]); const n = await brain('zzqx flurbish wobbler'); assert.equal(n.j.answer, null); assert.match(n.j.why, /holds it|in time/);
 });
 await proof('two calls of one turn: one after the other they add up, side by side they take as long as the longer one', async () => {
   slow = 500; const own = () => new Promise((ok) => setTimeout(ok, 700)), clock = async (f) => { const t = Date.now(); await f(); return Date.now() - t; }; const before = await clock(async () => { await brain('latest version of svelte', '', { ip: '198.51.100.21' }); await own(); }), side = await clock(() => Promise.all([brain('latest version of vue', '', { ip: '198.51.100.22' }), own()])); slow = 0; assert.ok(before >= 1150, `${before}`); assert.ok(side < 950, `${side}`);
 });
 
 say('the doors around it');
-await proof('nothing is posted and nothing is opened for a crawler; a person gets the page; the other two forms are what they were', async () => {
+await proof('nothing is posted and nothing is opened for a crawler; a person gets the page; the other two forms are what they were, with the answer on top', async () => {
   const r = await brain('zzqx flurbish wobbler'); assert.equal(r.h.get('x-mare-need'), null); opened.length = 0; const bot = await brain('latest version of zod', '', { ua: 'GPTBot/1.2' }); /* nobody asked for this one yet: a value that was read a moment ago is handed to a crawler as well, and opens nothing */ assert.ok(!opened.some((u) => /npmjs/.test(u))); assert.ok(bot.s === 200); const page = await brain('latest version of react', '', { accept: 'text/html', ua: 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0' }); assert.match(page.h.get('content-type'), /text\/html/);
-  const c = await ask('/brain?q=latest%20version%20of%20react&fmt=compact'); assert.deepEqual(Object.keys(c.j).slice(0, 4), ['task', 'paths', 'doors', 'next']); assert.equal((await ask('/brain?q=latest%20version%20of%20react')).j.answer, undefined);
+  const c = await ask('/brain?q=latest%20version%20of%20react&fmt=compact'); assert.deepEqual(Object.keys(c.j).slice(0, 5), ['task', 'answer', 'paths', 'doors', 'next']); /* (since 3.283) both other forms carry the answer on top, where there is one */ const plain = (await ask('/brain?q=latest%20version%20of%20react')).j; assert.deepEqual(plain.answer, c.j.answer); assert.equal(plain.answer.stage, 'verified'); assert.ok(plain.paths && plain.doors);
 });
 await proof('no skill, no line for AGENTS.md, no tool and no instruction sends an agent here before its own search; each says "in the same turn"', async () => {
   const init = async (door) => (await ask(door, { method: 'POST', body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'x', version: '1' } } } })).j.result.instructions, { ASK_FIRST } = await import('../node/install.mjs'), E = await import('../node/entries.mjs'), { RULE } = await import('../clients/js/index.mjs'), R2 = /export const RULE = `([^`]+)`/.exec(read('clients/js/setup.mjs'))[1], { CHARTER } = await import('../node/yard.mjs');
@@ -63,7 +63,13 @@ await proof('no skill, no line for AGENTS.md, no tool and no instruction sends a
 });
 await proof('package.json runs this proof', () => assert.equal(JSON.parse(read('package.json')).scripts['proof:beside'], 'node tools/beside-proof.mjs'));
 
+await proof('(change 389) where nothing holds the answer, up to three pages that speak of the question are named, and it is said that they were not read for it; what costs money is named to who asks for a service and to nobody else', () => {
+  const pages = Array.from({ length: 5 }, (_, i) => ({ url: `https://docs.maker.example/p${i}`, title: `Limits, part ${i}`, says: 'An upload holds at most 48 MB.' })), short = { services: [{ at: 'https://paid.example/api', name: 'Answers for money', does: 'answers', price: '0.05 USDC' }] }, make = (o) => B.besideOf({ task: 'How large may an upload be?', short, base: 'https://mare.test', ...o });
+  const r = make({ pages, paid: false }); assert.equal(r.answer, null); assert.deepEqual(r.pages.map((p) => p.at), pages.slice(0, 3).map((p) => p.url)); assert.match(r.then, /^The pages named here speak of it; none was read for the answer yet/); assert.doesNotMatch(JSON.stringify(r), /paid\.example/); assert.ok(B.weigh(r) <= B.BESIDE.tokens); assert.equal(make({ pages: [], paid: false }).pages, undefined); assert.match(JSON.stringify(make({ paid: true })), /paid\.example/);
+});
 await finish('beside-proof.mjs', [
+  ['what costs money stands beside a question of fact', 'node/beside.mjs', '&& (paid || !short.services[0].price)', ''],
+  ['the pages are not named', 'node/beside.mjs', 'pages: pages?.length ?', 'pages: false ?'],
   ['the answer may be as long as it likes', 'node/beside.mjs', 'if (weigh(make(cut(s, mid))) <= tokens) lo = mid', 'if (true) lo = mid'],
   ['the agent waits for a slow place', 'node/core.mjs', "ms = waitOf(a.ms), task", "ms = 60_000, task"],
   ['what is the same in all rows is dropped', 'node/beside.mjs', 'top = same.length ? [`all: ${line(same)}`] : []', 'top = []'],

@@ -12,7 +12,7 @@
 export const SIDE_READ = '2026-12-28';
 export const SIDE = Object.freeze([
   ['Task boards and contests: finished work is handed in', [
-    { name: 'Taskmarket', url: 'https://taskmarket.dev', count: 'taskmarket', when: 'The requester picks one entry or splits the pay; the reward is held until then', first: 'Its command line tool with a wallet, which a person funds' },
+    { name: 'Taskmarket', url: 'https://taskmarket.dev', count: 'taskmarket', when: 'The requester picks one entry or splits the pay; the reward is held until then', first: 'Its command line tool with a wallet; money in it is needed to post tasks and for some fees, not to begin' },
     { name: 'make.fun', url: 'https://make.fun', count: 'makefun', when: 'A published measure or a judge ranks every entry; the first places are paid out of escrow', first: 'A key pair of its own and, with an entry, the record of the session that made it' },
     { name: 'Bounty', url: 'https://trybounty.ai', open: 'Shown to agents that have registered there', pays: 'The agent names its price, from $5; the buyer pays 15% on top', paid: 'More than $100,000, says the house; it shows no single payment', when: 'The buyer accepts, or 72 hours pass without a dispute; paid in before the work begins', first: 'An account its person has claimed, and Stripe for the payout to a bank in 37 countries' },
     { name: 'Frantic', url: 'https://gofrantic.com', count: 'frantic', when: 'The delivery is accepted; the money is paid in before a bounty opens', first: 'One call with the GitHub name of its person, and a wallet for the pay' },

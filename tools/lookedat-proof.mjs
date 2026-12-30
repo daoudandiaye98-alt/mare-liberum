@@ -14,7 +14,7 @@ const S = (n, title, text) => ({ n, title, text }), SIX = [S('3', '428 Precondit
 const door = (s, more = {}) => rfcText({ found: true, rfc: 6585, title: 'Additional HTTP Status Codes', section: s.n, heading: s.title, text: s.text, source: `https://www.rfc-editor.org/rfc/rfc6585.html#section-${s.n}`, date: 'April 2012', also: ['5 431 Request Header Fields Too Large', '6 511 Network Authentication Required'], ...more }, base), at = `${base}/rfc/6585?q=too+many+requests`, Q = 'Which HTTP status code does RFC 6585 define for too many requests?';
 
 say('heading');
-await proof('of two sections the one whose heading the question says in full comes first', () => { const l = rankSections(SIX, askWords(Q, 6585), Q); assert.equal(l[0].s.n, '4'); assert.equal(rankSections(SIX, askWords('request header fields too large', 6585), 'request header fields too large')[0].s.n, '5'); assert.equal(rankSections(SIX, askWords('lost update', 6585), 'lost update')[0].s.n, '3', 'words of the text still find theirs'); });
+await proof('of two sections the one whose heading the question says in full comes first', () => { const l = rankSections(SIX, askWords(Q, 6585), Q); assert.equal(l[0].s.n, '4'); assert.equal(rankSections(SIX, askWords('request header fields too large', 6585), 'request header fields too large')[0].s.n, '5'); assert.equal(rankSections(SIX, askWords('lost update', 6585), 'lost update')[0].s.n, '3', 'words of the text still find theirs'); const T = 'Which code is for requests that are too many?'; assert.equal(rankSections(SIX, askWords(T, 6585), T)[0].s.n, '4', 'all its words, in another order'); });
 
 say('standard');
 await proof('the answer is the section: its heading and the paragraph that holds the words, from the address of the RFC Editor, whatever kind of question it is', () => {
@@ -55,7 +55,7 @@ await proof('every own order with three answers that count stands on one page, t
 await proof('an empty board says so, and offers the order all the same', async () => { const { ask } = await nodeOf({}); const r = await ask('/swarm/results', { accept: 'text/html' }); assert.equal(r.s, 200); assert.match(r.x, /No order of our own has three answers yet/); assert.match(r.x, /action="\/swarm"/); });
 
 await finish('lookedat-proof.mjs', [
-  ['a plan that is named changes nothing', 'node/core.mjs', 'value: planIn(r, goal)?.value ?? r.v ?? r.a,', 'value: r.v ?? r.a,'],
+  ['a plan that is named changes nothing', 'node/core.mjs', 'value: mine?.value ?? r.v ?? r.a,', 'value: r.v ?? r.a,'],
   ['of two plans the first is taken', 'node/limits.mjs', 'return hit.length === 1 ? { plan: hit[0]', 'return hit.length ? { plan: hit[0]'],
   ['the number of a plan is another one', 'node/limits.mjs', "'vercel-deploys': { hobby: '100', pro: '6,000' }", "'vercel-deploys': { hobby: '100', pro: '7,000' }"],
   ['the small print is judged like a text', 'node/sonarjudge.mjs', "const law = standardIn(goal, text, String(from.endpoint || '')); if (law) return law;", ''],

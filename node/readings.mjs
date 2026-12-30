@@ -80,7 +80,7 @@ export function verdictOf(r) {
 // the record of a reading: public facts of the page and of this read, nothing of who asked
 // (since 3.272) a page the sea opened in a browser is judged by what a reader without one found: that is what most agents meet
 export function readingOf(r0, at) {
-  const r = r0.browser?.words_before !== undefined ? { ...r0, words: r0.browser.words_before, markdown: '', jsOnly: true } : r0;
+  const r = r0.browser?.words_before !== undefined || r0.app ? { ...r0, words: r0.browser?.words_before || 0, markdown: '', jsOnly: true } : r0; // (since 3.282, r0.app) the labels of buttons are no text either
   const canon = readingCanon(r.final || r.url); if (!canon) return null;
   const v = verdictOf(r), md = String(r.markdown || ''), raw = Number(r.htmlBytes) || 0;
   const rawT = raw ? tokensOf('html', raw) : 0, mdT = md ? tokensOf('md', md) : 0;

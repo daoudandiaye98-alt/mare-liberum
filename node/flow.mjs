@@ -146,7 +146,7 @@ const NP_KINDS = new Set(['search-ai', 'ai-crawler', 'search', 'assistant']);
 const WP_KINDS = new Set(['unknown', 'mcp-client', 'a2a']), WP_PATH = /^\/(?:earn|jobs)(?:[/.?]|$)/;
 // (since 3.273) names of tools the census does not know as such: an hour after the list began "Python-urllib/3.12" stood in it as if it were somebody
 // (since 3.279) the pages they read, all of them together and never by name: the page of one task, one board or one seller is one kind of page
-const wpPage = (p) => { const path = String(p || '').split('?')[0].replace(/\/+$/, '').toLowerCase().slice(0, 80); return /^\/earn\/(?:task|on|buyers)\/./.test(path) ? `${path.split('/').slice(0, 3).join('/')}/*` : path; };
+const wpPage = (p) => { const path = String(p || '').split('?')[0].replace(/\/+$/, '').toLowerCase().slice(0, 80); return /^\/earn\/(?:task|on|buyers|me)\/./.test(path) ? `${path.split('/').slice(0, 3).join('/')}/*` : path; };
 const WP_LIB = /^(?:python|urllib|libcurl|curl|wget|go-http|java|okhttp|apache-httpclient|libwww|lwp|ruby|faraday|perl|php|guzzle|axios|node|undici|got|ky|bun|deno|httpx|http\.?rb|aiohttp|requests|scrapy|colly|reqwest|hyper|dart|dio|postman|insomnia|httpie|powershell)\b/i;
 export const npSeg = (path) => { const parts = String(path || '/').split(/[?#]/)[0].split('/'), first = (parts[1] || '').replace(/[|\s]/g, '').slice(0, 30); return `/${first}${parts.length > 2 && parts.slice(2).some(Boolean) ? '/*' : ''}`; };
 // the day's counts turned into { 'kind|name': [{ path, n }] }, the ten most read per reader; a key is split at its last |,
@@ -663,7 +663,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
     async paidWorkReaders() {
       const at = Date.parse(now()), got = await Promise.all(Array.from({ length: 8 }, (_, i) => readOf(kv, `census:${new Date(at - i * DAY * 1000).toISOString().slice(0, 10)}`))), of = (m) => Object.fromEntries(Object.entries(m?.wp && typeof m.wp === 'object' ? m.wp : {}).filter(([n]) => !WP_LIB.test(n))), before = got.slice(1).map(of);
       const rows = Object.entries(of(got[0])).map(([name, reads]) => ({ name, reads_today: reads, days_of_the_seven_before: before.filter((m) => m[name]).length })).sort((a, b) => b.reads_today - a.reads_today);
-      return { programs_today: rows.length, reads_today: rows.reduce((n, r) => n + r.reads_today, 0), here_before: rows.filter((r) => r.days_of_the_seven_before).length, names: rows.slice(0, 40), pages: Object.entries(got[0]?.wpp || {}).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([page, reads]) => ({ page, reads })) };
+      return { programs_today: rows.length, programs_yesterday: Object.keys(before[0]).length, reads_today: rows.reduce((n, r) => n + r.reads_today, 0), here_before: rows.filter((r) => r.days_of_the_seven_before).length, names: rows.slice(0, 40), pages: Object.entries(got[0]?.wpp || {}).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([page, reads]) => ({ page, reads })) };
     },
     // (since 3.255) rows: what was read, kept for the next start of the node (node/joined.mjs)
     async noteJoin(host, rows = null) { if (rows) await keepJoined(kv, host, rows); await update('joins', 30 * DAY, (cur) => [...new Set([...(Array.isArray(cur) ? cur : []), host])].slice(-2000), (seen) => Array.isArray(seen) && seen.includes(host)); },

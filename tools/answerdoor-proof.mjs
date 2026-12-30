@@ -84,7 +84,7 @@ await proof('the first two pages came by the words of the question alone: of wha
 });
 await proof('whoever asks what comes next hears of no day that is over: it is looked for once more beside the year to come; asked for the last one, a day that is over is the answer', async () => {
   for (const [value, answer, gone] of [['Canadian Grand Prix', 'The next race is the Canadian Grand Prix on Sunday 24 May 2026.', true], ['', 'Das nächste Spiel ist am 17.05.2026 gegen Mainz.', true], ['Mai 2026', 'Im Mai 2026.', true], ['12–14 March 2027', 'x', false], ['2028', 'The next leap year is 2028; the last had its day on 29 February 2024.', false], ['3 January', 'The next match is on 3 January; the last was on 20 December 2026.', false], ['', 'Heute, am 29.12.2026.', false], ['December 2026', 'In December 2026.', false], ['Leo XIV.', 'No day at all.', false]]) assert.equal(M.over(value, answer, '2026-12-29'), gone, `${value} | ${answer}`);
-  const OLD = 'https://old.example/f1', NEW = 'https://new.example/f1'; PAGES[OLD] = 'When is the next F1 race? The next race is the Canadian Grand Prix on Sunday 24 May 2026.'; PAGES[NEW] = 'Calendar 2027: the season begins with the Bahrain Grand Prix on 14 March 2027.';
+  const OLD = 'https://old.example/f1', NEW = 'https://new.example/f1'; PAGES[OLD] = 'When is the next F1 race? The next race is the Canadian Grand Prix on Sunday 24 May 2026.'; PAGES[NEW] = 'Formula 1 calendar 2027: the season begins with the Bahrain Grand Prix on 14 March 2027.';
   const rows = (q) => [{ url: /2027/.test(q) ? NEW : OLD, title: 'Formula 1 next race', content: 'Formula 1 race' }], may = { held: 'yes', answer: 'The Canadian Grand Prix on Sunday 24 May 2026.', value: 'Canadian Grand Prix', quotes: [{ p: 1, text: 'the Canadian Grand Prix on Sunday 24 May 2026' }], missing: '', look: [] }, sayF = (a) => (/Bahrain/.test(a.user) ? { ...may, answer: 'The Bahrain Grand Prix on 14 March 2027.', value: 'Bahrain Grand Prix', quotes: [{ p: 2, text: 'the season begins with the Bahrain Grand Prix on 14 March 2027' }] } : may), race = async (q, o) => { const x = stage({ rows, say: sayF, plan: { search: ['Formula 1 race'], changes: 'days' } }); await x.m.wake(); return { ...(await x.m.answer(q, o)), log: x.log }; };
   for (const o of [{ brisk: true, keeps: false }, {}]) { const r = await race('when is the next Formula 1 race', o); assert.match(r.answer || '', /Bahrain/, JSON.stringify(r).slice(0, 400)); assert.ok(r.log.search.some((q) => /^when is the next Formula 1 race 2027$/.test(q)), r.log.search.join(' | ')); const l = await race('when was the last Formula 1 race in Canada', o); assert.match(l.answer || '', /24 May 2026/, JSON.stringify(l).slice(0, 400)); }
 });
@@ -382,7 +382,7 @@ await finish('answerdoor-proof.mjs', [
   ['Germany is not meant', 'node/mind.mjs', ": languageOf(task) === 'German' ? '\\nIt was asked in German", ": false ? '\\nIt was asked in German"],
   ['three pages that came first are enough', 'node/mind.mjs', 'have = right.filter(text).length;', 'have = [...jobs.keys()].filter(text).length;'],
   ['what came late is lost', 'node/mind.mjs', 'passages.push(...late, ...fresh);', 'passages.push(...fresh);'],
-  ['half an answer passes everywhere', 'node/mind.mjs', '(brisk ? aloud(task, { keeps, home, tongue, english, land }) : look(task))', 'aloud(task, { keeps, home, tongue, english, land })'],
+  ['half an answer passes everywhere', 'node/mind.mjs', '(brisk ? aloud(task, { keeps, home, tongue, english, land, net }) : look(task, false, net))', 'aloud(task, { keeps, home, tongue, english, land, net })'],
   ['degrees of one kind pass for the other', 'node/mind.mjs', '.some((m) => !UNIT.has(m[1]) || m[1] === w[i + 1]))) return false;', '.some(() => true))) return false;'],
   ['a rounded value may be any', 'node/mind.mjs', 'Math.trunc(Number(x[1])) === n || Math.round(Number(x[1])) === n', 'Math.abs(Number(x[1]) - n) < 2'],
   ['the names of languages fill the page', 'node/mind.mjs', "return noTongues(t).replace(", 'return t.replace('],
@@ -466,9 +466,9 @@ await finish('answerdoor-proof.mjs', [
   ['a figure with fewer places is another one', 'node/mind.mjs', 'mine = decimalsOf(t).filter((x) => share', 'mine = [].filter((x) => share'],
   ['any figure near by will do', 'node/mind.mjs', 'Number(p.v.toFixed(x.k)) === x.v)).flatMap', 'Math.abs(p.v - x.v) < 0.2)).flatMap'],
   ['two cells of a table are one number', 'node/mind.mjs', "places(flatText(cells(s)))", 'places(flatText(s))'],
-  ['a range is one number', 'node/mind.mjs', ".replace(/(?<=\\d)-(?=\\d)/g, ' / ')", ''],
+  ['a range is one number', 'node/mind.mjs', "[ ,.'](?=\\d{3}(?!\\d))/g, '') // (since 3.282)", "[ ,.'-](?=\\d{3}(?!\\d))/g, '') // (since 3.282)"], // (since the join of 395 and 381 the thousands are joined before the signs fall, and that alone keeps a range apart)
   ['three places are three thousands', 'node/mind.mjs', 'places(flatText(cells(s)))', 'flatText(cells(s))'],
-  ['a sentence is no value', 'node/mind.mjs', '|| tellingOf(value, near) ||', '||'],
+  ['a sentence is no value', 'node/mind.mjs', 'if (telling) return telling;', ''],
   ['any names make a value', 'node/mind.mjs', 'return l.every((x) => p.includes(', 'return l.some((x) => p.includes('],
   ['a Friday of another year', 'node/mind.mjs', 'if (w && weekdayBy(w) !== at) { off = true; continue; }', ''],
   ['the year a model added is read out', 'node/mind.mjs', 'if (!code) answer = yearless(answer, ', 'if (false) answer = yearless(answer, '],

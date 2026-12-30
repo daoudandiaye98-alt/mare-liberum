@@ -100,11 +100,13 @@ const HOWTO = /^(?:how\s+(?:to|do|does|can|should)|what(?:'s|\s+is)\s+the\s+(?:b
 const ONE = /^exact-(?:status|openapi|crate|docker|release|doi|domain|archive|dns|quakes|trials|druglabel|vat|model|word|gem|statute)$/;
 // a wish for an open interface: the node holds a hundred of them with an example it has opened itself (node/ways.mjs interfacesFor)
 export const FREE_API = /\b(?:free|open|public|keyless|no[- ]?key|without (?:an? )?(?:api[- ])?key|no[- ]?auth|no[- ]?signup|kostenlose?|offene?)\b.*\bapis?\b|\bapis?\b.*\b(?:free|keyless|no[- ]?key|without (?:an? )?(?:api[- ])?key|no[- ]?auth|no[- ]?signup|kostenlos|ohne (?:schlüssel|key))\b|^(?:an? |any |the |find (?:an? |me an? )?|which )?(?:rest |json |web |data )?apis? (?:for|with|of|about)\b|\b(?:searx(?:ng)?|tavily|firecrawl|serper|exa)\b.*\b(?:instances?|json|alternatives?|without)\b/iu;
+// (since 3.282) who asks how an interface works wants it explained, not another interface: "how does an x402 service tell the caller its price" was handed the first x402 directory of the index as its answer
+const EXPLAINS = /^(?:how\s+(?:does|do(?!\s+(?:i|we)\s+find)|is|are|many|much|long|often)|what\s+(?:does|do|happens|status|header|fields?|error|code)|why|when|in\s+(?:an?|the|which|x402|mcp|a2a)\b.*\?$|does\s+(?!.*\b(?:have|has|offer|provide)\b))\b/iu;
 export function intentOf(clause, found = {}) {
   if (PROVE.test(clause)) return 'verify';
   if ((found.doors || []).some((d) => d.for === 'exact' && ONE.test(d.id))) return 'know';
   if (URLISH.test(clause)) return 'read';
-  if (isToolNeed(clause) && /\b(?:mcp|x402|a2a|agent card|model context protocol|webhook|endpoint|apis?)\b/i.test(clause) && !/\b(?:latest|current|newest|version|neueste)\b/i.test(clause)) return 'service';
+  if (!EXPLAINS.test(clause) && isToolNeed(clause) && /\b(?:mcp|x402|a2a|agent card|model context protocol|webhook|endpoint|apis?)\b/i.test(clause) && !/\b(?:latest|current|newest|version|neueste)\b/i.test(clause)) return 'service';
   if (/^(?:the\s+)?(?:best|free|good|open|public|which|any|an?|find|cheap|kostenlose?|gute?|beste)\b.{0,60}\b(?:apis?|mcp[- ]servers?)\b/i.test(clause)) return 'service';
   if (HOWTO.test(clause) && !PROGRAM.test(clause.replace(/\btool\s+(?:search|use|call\w*)\b/gi, ''))) return 'know';
   if ((found.tools || []).length && !(found.doors || []).some((d) => d.for === 'exact') && (PROGRAM.test(clause) || (!KNOWS.has(found.topics?.[0]?.id) && DOES.test(clause)))) return 'build';

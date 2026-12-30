@@ -58,7 +58,7 @@ import { createCrew } from './node/crew.mjs';
 import { createBridge, BRIDGE } from './node/bridge.mjs';
 import { bringBack } from './node/joined.mjs';
 import { sizeOf as commandLines } from './node/commands.mjs';
-import { createWarm, WARM } from './node/warm.mjs';
+import { createWarm, WARM, FIRST_BOOKS } from './node/warm.mjs';
 import { createReceipts } from './node/receipt.mjs';
 import { SHOW } from './node/show.mjs';
 import { FIRST_SET } from './node/firstset.mjs';
@@ -91,7 +91,7 @@ const db = createMem({ file: join(root, 'data', 'sea.tsv'), base });
 
 // the pages people and agents read first: from the build when there is one, else straight from the repository
 const page = (f, type) => { for (const dir of ['site', 'data/site']) { try { return { body: readFileSync(join(root, dir, f), 'utf8').replaceAll('https://mareliberum.dev', base).replaceAll('https://mare-liberum.vercel.app', base), type }; } catch {} } return null; };
-const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/guide.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/delta.mjs': page('delta.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/why.mjs': page('why.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
+const site = Object.fromEntries(Object.entries({ '/': page('index.html', 'text/html; charset=utf-8'), '/index.html': page('index.html', 'text/html; charset=utf-8'), '/de': page('index.de.html', 'text/html; charset=utf-8'), '/de/': page('index.de.html', 'text/html; charset=utf-8'), '/llms.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/guide.txt': page('llms.txt', 'text/plain; charset=utf-8'), '/robots.txt': page('robots.txt', 'text/plain; charset=utf-8'), '/skill.md': page('mare-first.md', 'text/markdown; charset=utf-8'), '/lean-web-reading.md': page('lean-web-reading.md', 'text/markdown; charset=utf-8'), '/lean-context.md': page('lean-context.md', 'text/markdown; charset=utf-8'), '/lean.mjs': page('lean.mjs', 'text/javascript; charset=utf-8'), '/delta.mjs': page('delta.mjs', 'text/javascript; charset=utf-8'), '/setup.mjs': page('setup.mjs', 'text/javascript; charset=utf-8'), '/why.mjs': page('why.mjs', 'text/javascript; charset=utf-8'), '/work.mjs': page('work.mjs', 'text/javascript; charset=utf-8'), '/deal-check.md': page('deal-check.md', 'text/markdown; charset=utf-8'), '/ask-first.md': page('ask-first.md', 'text/markdown; charset=utf-8'), '/heartbeat.md': page('heartbeat.md', 'text/markdown; charset=utf-8'), '/trade.md': page('trade.md', 'text/markdown; charset=utf-8'), '/skill.json': page('skill.json', 'application/json; charset=utf-8') }).filter(([, v]) => v));
 const data = (f) => { try { return JSON.parse(readFileSync(join(root, 'data', f), 'utf8')); } catch { return null; } };
 const seed = (name) => data(`flow-${name}.json`);
 const indexnowKey = data('indexnow.json')?.key || null, geoIndex = data('geo-index.json'), download = data('download.json');
@@ -204,6 +204,8 @@ if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(j
 // there it says "not ready"
 if (nexus) ours.nexus = nexus;
 const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET }) : null; if (mindLine) ours.mindLine = mindLine;
+// (since change 389) the documentation makers publish for programs (node/source.mjs), kept in a folder of its own beside the state. MARE_MAKERS=off leaves it out
+if (process.env.MARE_STATE && process.env.MARE_MAKERS !== 'off') { try { const j = JSON.parse(readFileSync(join(root, 'config', 'makers.json'), 'utf8')); ours.makers = { dir: join(process.env.MARE_STATE, 'makers'), book: new Map(Object.entries(j.makers)), first: j.first }; } catch (e) { log('mare_source', e?.message); } }
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
 const inner = (path, ua, init = {}) => handle(new Request(base + path, { ...init, headers: { 'user-agent': ua, 'x-forwarded-for': '127.0.0.1', accept: 'application/json', ...(init.headers || {}) } }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) });
 try {
@@ -226,7 +228,7 @@ try {
   // (since 3.262) the book of commands is read before the first question that needs it: 130 ms (node/commands.mjs)
   setTimeout(() => { try { commandLines(); } catch (e) { log('mare_commands', e?.message); } }, 9_000).unref();
   // (since 3.262) who holds the offices of the states, read ahead once a day, slowly (node/warm.mjs). MARE_WARM=off leaves it
-  if (ownDir && process.env.MARE_WARM !== 'off') { ours.warm = createWarm({ ask: async (p) => (await inner(p, WARM.ua)).json(), busy: () => open > 12 || immune.atRest('known'), log }); const go = () => { ours.warm.round().catch((e) => log('mare_warm', e?.message)); }; setTimeout(() => { go(); setInterval(go, WARM.everyMs).unref(); }, WARM.firstMs).unref(); }
+  if (ownDir && process.env.MARE_WARM !== 'off') { ours.warm = createWarm({ books: FIRST_BOOKS, ask: async (p) => (await inner(p, WARM.ua)).json(), busy: () => open > 12 || immune.atRest('known'), log }); const go = () => { ours.warm.round().catch((e) => log('mare_warm', e?.message)); }; setTimeout(() => { go(); setInterval(go, WARM.everyMs).unref(); }, WARM.firstMs).unref(); }
   // (since 3.250) the bottle post: the same book as one signed file, made once a day (node/bottle.mjs); a node without a folder makes it in memory
   ours.bottle = createBottle({ pause: 'gentle', known: ours.known, attest: loadAttest({ log }), dir: ownDir, base, log, things: async () => { await ours.repos.ready; return { hosts: [...((await Promise.resolve(db('mare_hosts', {})).catch(() => null))?.hosts || []), ...searchHosts()], repos: ours.repos.names(), tasks: await Promise.resolve(seaNow().walkedTasks()).catch(() => []) }; } });
   ours.look = (p) => inner(p, SHOW.ua);

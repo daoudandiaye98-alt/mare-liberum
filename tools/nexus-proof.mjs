@@ -106,7 +106,7 @@ await finish('nexus-proof.mjs', [
   ['a site is overrun', 'node/deep.mjs', '|| turns.filter((x) => x.s === s).length >= DEEP.perSite', ''],
   ['the wall forgets the shared network', 'deploy/tiefe/guard.nft', ' 10.0.0.0/8,', ''],
   ['a page that shuts readers out is read in the browser', 'node/reader.mjs', 'if (to.host !== was.host && robots)', 'if (false)'],
-  ['a shell counts as readable for everybody', 'node/readings.mjs', "r0.browser?.words_before !== undefined ?", 'false ?'],
+  ['a shell counts as readable for everybody', 'node/readings.mjs', "r0.browser?.words_before !== undefined || r0.app ?", 'r0.app ?'],
   ['a hole in the wall is not minded', 'tiefe/serve.mjs', "if (wall && !wall.holds) return answer(503, { ok: false, why: 'the wall around the browser does not hold; no page is opened' });", ''],
   ['the other machine stays on its old branch', 'deploy/tiefe/update.sh', '[ -z "$head" ] || curl', '[ -z "$BRANCH" ] || curl'],
   ['one lost packet is an outage', 'tiefe/watch.mjs', 'if (!r.ok) { await sleep(WATCH.againMs); r = await once(); }', ''],

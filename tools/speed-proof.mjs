@@ -108,7 +108,7 @@ const node = (kv) => { const file = sea('n', ROWS.slice(0, 50)), db = createMem(
 const PATH = { id: 'abcdefghijklmn', task: 'frobnicate widget gadget', toks: ['frobnicate', 'widget', 'gadget'], to: 'https://widgets.example/', title: 'The widgets', at: new Date().toISOString(), last: new Date().toISOString(), walks: 4, worked: 3, failed: 0, notes: [] };
 const laid = async (kv) => { await kv.set(`brain:p:${PATH.id}`, PATH); for (const t of PATH.toks) await kv.set(`brain:tok:${t}`, [PATH.id]); return kv; };
 await proof('it asks the index nothing, names the same pathway as the full answer, and counts the question', async () => {
-  const kv = await laid(memoryKv()), n = node(kv), q = 'frobnicate+widget+gadget', c = await n.get(`/brain?q=${q}&fmt=compact`); assert.equal(c.status, 200); assert.equal(n.asked.filter((f) => f === 'mare_search').length, 0); assert.equal(c.j.late, undefined);
+  const kv = await laid(memoryKv()), n = node(kv), q = 'frobnicate+widget+gadget', c = await n.get(`/brain?q=${q}&fmt=compact&open=0`); assert.equal(c.status, 200); assert.equal(n.asked.filter((f) => f === 'mare_search').length, 0); assert.equal(c.j.late, undefined); // (since 3.283) the short form looks for the answer as well; open=0 asks for the ways alone, and this is what they cost
   const f = await n.get(`/brain?q=${q}`); assert.ok(n.asked.includes('mare_search'), 'the full answer still looks at the index'); assert.ok(f.j.brief && f.j.paths[0].id === PATH.id); assert.match(c.j.paths[0].go, new RegExp(PATH.id)); assert.equal((await kv.get('brain:stats')).asks, 2);
 });
 await proof('no address can switch it on for the full form, and post=yes, which needs the places to decide, still looks at them', async () => {
@@ -116,12 +116,12 @@ await proof('no address can switch it on for the full form, and post=yes, which 
 });
 await proof('the lists of its words are asked side by side, not one after the other', async () => {
   const kv = await laid(memoryKv()), get = kv.get; let now = 0, most = 0; kv.get = async (k) => { if (/^brain:tok:/.test(k)) { now++; most = Math.max(most, now); await new Promise((r) => setTimeout(r, 30)); now--; } return get(k); };
-  const n = node(kv), c = await n.get('/brain?q=frobnicate+widget+gadget&fmt=compact'); assert.equal(most, 3); assert.match(c.j.paths[0].go, new RegExp(PATH.id));
+  const n = node(kv), c = await n.get('/brain?q=frobnicate+widget+gadget&fmt=compact&open=0'); assert.equal(most, 3); assert.match(c.j.paths[0].go, new RegExp(PATH.id));
 });
 await proof('a long memory that does not answer holds it up for well under a second; the answer says that something is missing, and the next one has it', async () => {
   const kv = await laid(memoryKv()), get = kv.get; let slow = true; kv.get = async (k) => { if (slow && KEPT.test(k)) await new Promise((r) => setTimeout(r, 2500)); return get(k); };
-  const n = node(kv), c = await n.get('/brain?q=frobnicate+widget+gadget&fmt=compact'); assert.equal(c.status, 200); assert.ok(c.ms < 1000, `${c.ms.toFixed(0)} ms`); assert.match(c.j.late, /ask again/); assert.ok(c.j.next); slow = false;
-  const d = await n.get('/brain?q=frobnicate+widget+gadget&fmt=compact'); assert.equal(d.j.late, undefined); assert.match(d.j.paths[0].go, new RegExp(PATH.id)); assert.ok(BRAIN.quickMs <= 300);
+  const n = node(kv), c = await n.get('/brain?q=frobnicate+widget+gadget&fmt=compact&open=0'); assert.equal(c.status, 200); assert.ok(c.ms < 1000, `${c.ms.toFixed(0)} ms`); const w = await node(await (async () => { const k = await laid(memoryKv()), g = k.get; k.get = async (x) => { if (KEPT.test(x)) await new Promise((r) => setTimeout(r, 2500)); return g(x); }; return k; })()).get('/brain?q=frobnicate+widget+gadget&fmt=compact'); assert.ok(w.ms < 4500, `with the look for the answer ${w.ms.toFixed(0)} ms`); assert.match(c.j.late, /ask again/); assert.ok(c.j.next); slow = false;
+  const d = await n.get('/brain?q=frobnicate+widget+gadget&fmt=compact&open=0'); assert.equal(d.j.late, undefined); assert.match(d.j.paths[0].go, new RegExp(PATH.id)); assert.ok(BRAIN.quickMs <= 300);
 });
 await proof('what a task asks for is read without building a single regular expression anew, and a key is found where one would find it', async () => {
   const { names } = await import('../node/lexicon.mjs'), { workOf, briefFor } = await import('../node/brief.mjs'), { planRoute } = await import('../node/route.mjs'); const q = 'write a cold email about the weather in Berlin'; planRoute(q, { base: BASE, live: {}, brands: new Map(), stats: {} });
