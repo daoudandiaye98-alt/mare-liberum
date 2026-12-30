@@ -12,6 +12,7 @@
 import assert from 'node:assert/strict';
 import { proof, say, finish, noNetwork, nodeOf, clock, BASE } from './omega-kit.mjs';
 const time = clock(), MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+time.set(`${new Date().toISOString().slice(0, 10)}T06:00:00Z`); // from the early morning on: begun between 18:45 and 19:48 UTC, the five hours pushed below went over midnight, and the hit stood on the day before
 const W = await import('../node/wide.mjs'), S = await import('../node/standing.mjs'), C = await import('../node/cents.mjs'), { sessionHash } = await import('../node/session.mjs'), { memoryKv } = await import('../node/flow.mjs'), { standingNow } = await import('../node/core.mjs');
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } }), E = encodeURIComponent;
 
