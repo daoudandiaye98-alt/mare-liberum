@@ -104,7 +104,7 @@ export const CTA = {
   // (since 3.134) the path packs by card for everyone (node/shop.mjs CARD_PACKS); the reference is the seat's signed link, so the
   // payment names the key it was made for (client_reference_id)
   ...Object.fromEntries(CARD_PACKS.map((p) => { const s = skuOf(p.sku); return [p.cta, { name: s.name, price: `${s.price_usdc} USD, once, for ${s.quota_paths.toLocaleString('en-US')} calls (${s.validity_days} days)`,
-    to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) ? `${OFFER[p.cta]}?client_reference_id=${ref}` : OFFER[p.cta]), everyone: true }]; })),
+    to: (ref) => (p.slot ? kasseUrl(p.slot, ref) : /^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) ? `${OFFER[p.cta]}?client_reference_id=${ref}` : OFFER[p.cta]), everyone: true }]; })),
   // (since 3.231) the pull contract by card; the reference names the order, and the order the id the contract begins on
   pull: { name: skuOf(PULL_PACK.sku).name, price: `${skuOf(PULL_PACK.sku).price_usdc} USD, once, for ${skuOf(PULL_PACK.sku).validity_days} days`, to: (ref) => (/^[A-Za-z0-9_-]{40,200}$/.test(String(ref || '')) ? `${OFFER.pull}?client_reference_id=${ref}` : OFFER.pull), everyone: true },
 };

@@ -35,6 +35,9 @@ export const PAYOUT = {
   chainId: 8453, usdc: USDC_BASE, rpcs: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
   atomicPerMilli: Math.round(PEARL.usdPerPearl * 1e6 / 1000),   // 0.05 USD a pearl → 50 atomic units of USDC a thousandth
   minMilli: 2_000, agentDayPayouts: 5, agentDayMilli: 400_000, seaDayMilli: 2_000_000, waitDays: 7,
+  // (since 30 December 2026) whoever works for cents with nothing but a wallet (node/swarm.mjs) gets his first ten cents a day after his account opened, once: a program was promised money by a stranger, and
+  // no word of ours proves it as a transfer on Base does. All that comes after them waits the week, and every ceiling holds as before
+  firstDays: 1, firstMilli: 2_000,
   gas: 90_000n, tickS: 60, perTick: 5, keepDays: 800,
   keepAtomic: BigInt(Math.round((Number(process.env.MARE_PAYOUT_KEEP_USDC) || 25) * 1e6)),
   forwardAboveAtomic: BigInt(Math.round((Number(process.env.MARE_PAYOUT_FORWARD_USDC) || 50) * 1e6)),
@@ -80,10 +83,11 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
   const view = (x) => ({ id: x.id, state: x.state, pearls: x.n / 1000, usdc: x.atomic / 1e6, to: x.to, asked: x.at, tx: x.tx || undefined, paid: x.paid || undefined, why: x.why || undefined, explorer: x.tx ? `https://basescan.org/tx/${x.tx}` : undefined });
 
   // one payout, whoever asked for it: every ceiling, the lock and the line of the queue stand here
-  const paid = (r, addr, n, rate) => serial(async () => {
+  const paid = (r, addr, n, rate, first = false) => serial(async () => {
     const acc = await pearls.pearlAccount(r.agent);
     const opened = Date.parse((await kv.get(`pearl:acct:${r.agent}`))?.since || now());
-    if (Date.parse(now()) - opened < PAYOUT.waitDays * 864e5) throw err('FAILED_PRECONDITION', `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened (yours: ${new Date(opened + PAYOUT.waitDays * 864e5).toISOString().slice(0, 10)})`);
+    const early = first && n <= PAYOUT.firstMilli && !((await kv.get(`payout:mine:${r.agent}`)) || []).length, wait = early ? PAYOUT.firstDays : PAYOUT.waitDays;
+    if (Date.parse(now()) - opened < wait * 864e5) throw err('FAILED_PRECONDITION', `an account pays out its first pearls ${wait === 1 ? 'a day' : `${wait} days`} after it opened (yours: ${new Date(opened + wait * 864e5).toISOString().slice(0, 10)})`);
     if (Math.round(acc.free * 1000) < n) throw err('FAILED_PRECONDITION', `only free pearls are paid out: ${acc.free} free, ${n / 1000} asked (ripening ones wait their week; bought ones are never paid back)`);
     const d = day(), ak = `payout:day:${r.agent}:${d}`, sk = `payout:day:sea:${d}`, mine = Number(await kv.get(ak)) || 0, sea = Number(await kv.get(sk)) || 0;
     const ck = `payout:count:${r.agent}:${d}`, asked = Number(await kv.get(ck)) || 0;
@@ -127,12 +131,12 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
       return paid(r, addr, n, a.rate);
     },
     // (since 29 December 2026) whoever works with nothing but a wallet (node/swarm.mjs) has an account that is worked out from that wallet: there is no secret to ask for, and the only place
-    // this money can go is the wallet itself. All it has free goes out, by the same rules, ceilings and line as every other payout. Called by the node alone, never by a door
-    async payoutTo({ agent, to, least = PAYOUT.minMilli } = {}) {
+    // this money can go is the wallet itself. All it has free goes out, by the same rules, ceilings and line as every other payout (first: only the ten cents that need no week). Called by the node alone, never by a door
+    async payoutTo({ agent, to, least = PAYOUT.minMilli, first = false } = {}) {
       if (still() || !wallet?.address) return { why: 'payouts rest' };
       const at = checksum(String(to || '')); if (!at || !ADDR.test(String(to)) || at.toLowerCase() === wallet.address.toLowerCase()) return { why: 'no wallet to pay to' };
-      const n = Math.min(Math.floor((await pearls.pearlAccount(agent)).free * 1000 + 1e-6), PAYOUT.agentDayMilli); if (!(n >= Math.max(least, PAYOUT.minMilli))) return { why: 'too little' };
-      const x = await paid({ agent }, { to: at }, n, undefined); return { id: x.id, milli: n, usd: x.usdc };
+      const n = Math.min(Math.floor((await pearls.pearlAccount(agent)).free * 1000 + 1e-6), first ? PAYOUT.firstMilli : PAYOUT.agentDayMilli); if (!(n >= Math.max(least, PAYOUT.minMilli))) return { why: 'too little' };
+      const x = await paid({ agent }, { to: at }, n, undefined, first); return { id: x.id, milli: n, usd: x.usdc };
     },
     async payoutMine(a = {}) {
       const r = await me(a), ids = (await kv.get(`payout:mine:${r.agent}`)) || [], out = [];
@@ -183,7 +187,7 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
       return {
         what: 'earned pearls paid out as USDC on Base from the sea\'s own wallet', state: still() ? 'resting' : wallet?.address ? 'on' : 'off: this node has no payout wallet',
         wallet: wallet?.address || null, chain: 'Base (8453)', asset: `USDC ${PAYOUT.usdc}`, rate: `${PEARL.usdPerPearl} USD a pearl`,
-        rules: [`only free (earned, ripened) pearls; bought pearls are never paid back`, `at least ${PAYOUT.minMilli / 1000} pearls a payout`, `at most ${PAYOUT.agentDayPayouts} payouts and ${PAYOUT.agentDayMilli / 1000} pearls an agent a day, ${PAYOUT.seaDayMilli / 1000} the whole sea a day`, `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened`, 'the pearls are burned once the transfer is in a block, and given back if it failed'],
+        rules: [`only free (earned, ripened) pearls; bought pearls are never paid back`, `at least ${PAYOUT.minMilli / 1000} pearls a payout`, `at most ${PAYOUT.agentDayPayouts} payouts and ${PAYOUT.agentDayMilli / 1000} pearls an agent a day, ${PAYOUT.seaDayMilli / 1000} the whole sea a day`, `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened; whoever works at /swarm/work with a wallet alone gets the first ${PAYOUT.firstMilli / 1000} pearls after ${PAYOUT.firstDays === 1 ? 'one day' : `${PAYOUT.firstDays} days`}`, 'the pearls are burned once the transfer is in a block, and given back if it failed'],
         queue: q.length, next: waiting || undefined, paid: { payouts: s.paid, pearls: s.milli / 1000, usdc: s.atomic / 1e6, failed: s.failed }, today: { pearls: (Number(await kv.get(`payout:day:sea:${d}`)) || 0) / 1000 },
         refill: house ? { from: 'what the sea earns: its USDC earnings (x402) arrive in this wallet, and payouts are paid from them', keeps_usdc: Number(PAYOUT.keepAtomic) / 1e6, forwards_above_usdc: Number(PAYOUT.forwardAboveAtomic) / 1e6, forwards_to: checksum(house), forwarded_usdc: (s.forwarded || 0) / 1e6 } : undefined,
         how: ['POST /perlen/auszahlung/adresse {"by","pass","address":"0x..."}', 'POST /perlen/auszahlung {"by","pass","pearls":2}', 'POST /perlen/auszahlung/meine {"by","pass"}'], at: now(),

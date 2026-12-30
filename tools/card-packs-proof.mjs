@@ -15,6 +15,7 @@ import { CARD_PACKS, FLEET_PACKS, OLD_PACKS, skuThen } from '../node/shop.mjs';
 import { KASSE_LINKS } from '../node/kasselinks.mjs';
 import { OFFER } from '../node/seo.mjs';
 import { SEAT } from '../node/pricing.mjs';
+import { CREDITS } from '../node/nextcall.mjs';
 
 let passed = 0, failed = 0;
 const proof = async (name, fn) => { try { await fn(); passed++; console.log(`  ok   ${name}`); } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 4).join('\n       ')}`); } };
@@ -34,7 +35,7 @@ const keyState = async (key) => (await call('/session', { key })).j;
 
 console.log('the small credit, the fleets, the old packs');
 await proof('the small credit by card: POST /api/buy method card answers 202 with checkout_url; its order door leads to its own Stripe link', async () => {
-  assert.deepEqual(CARD_PACKS.map((p) => p.sku), ['micro_pack_1000']);
+  assert.deepEqual(CARD_PACKS.map((p) => p.sku), ['micro_pack_1000', ...CREDITS.filter((x) => KASSE_LINKS[x.slot]).map((x) => x.sku)], 'the two larger ones as soon as their links stand in config/kasse.json');
   const p = CARD_PACKS[0], r = await call('/api/buy', { method: 'POST', body: { sku: p.sku, method: 'card' } }); assert.equal(r.status, 202, r.text.slice(0, 160));
   assert.equal(r.j.checkout_url, `${BASE}/c/${p.cta}?from=api`); assert.equal(r.j.status, 'awaiting_human');
   const d = await call(`/c/${p.cta}?from=api`, { accept: 'text/html' }); assert.equal(d.status, 302, p.cta); assert.equal(d.h.location, OFFER[p.cta]); assert.match(d.h.location, /^https:\/\/buy\.stripe\.com\//);
@@ -52,10 +53,10 @@ await proof('with a key: checkout_url carries the signed reference; the order do
   assert.match(r.j.note, /on this key/);
   const d = await call(r.j.checkout_url.slice(BASE.length), { accept: 'text/html' }); assert.equal(d.status, 302); assert.equal(d.h.location, `${OFFER.micro}?client_reference_id=${REF}`);
 });
-await proof('paid by card with the reference: /seat/confirm puts exactly 1,000 calls for 30 days on that key, once', async () => {
+await proof('paid by card with the reference: /seat/confirm puts exactly 1,000 calls for a year on that key, once', async () => {
   const id = 'cs_live_microKEYpaid0001'; SESSIONS.set(id, paid(CARD_PACKS[0].linkId, 99, REF));
   const r = await call(`/seat/confirm?session=${id}`); assert.equal(r.status, 200, r.text.slice(0, 200)); assert.equal(r.j.key_id, KID); assert.equal(r.j.paths_included, 1000); assert.equal(r.j.sku, 'micro_pack_1000'); assert.equal(r.j.key, 'the key your agent sent is active now', 'no key to copy: the agent\'s own key holds it');
-  const st = await keyState(KEY); assert.equal(st.seat.paths, 1000); const days = (Date.parse(st.seat.until) - Date.now()) / 86_400_000; assert.ok(days > 29.9 && days <= 30, String(days));
+  const st = await keyState(KEY); assert.equal(st.seat.paths, 1000); const days = (Date.parse(st.seat.until) - Date.now()) / 86_400_000; assert.ok(days > 364.9 && days <= 365, String(days));
   const again = await call(`/seat/confirm?session=${id}`); assert.equal(again.status, 200); assert.equal((await keyState(KEY)).seat.paths, 1000, 'a payment gives once');
 });
 // (since 3.248) the fleets: the links of config/kasse.json, in euro, behind the order page for businesses; pages and calls together

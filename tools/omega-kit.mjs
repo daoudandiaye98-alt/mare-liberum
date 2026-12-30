@@ -10,7 +10,7 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), BASE = 
 const log0 = console.log.bind(console); for (const k of ['log', 'error', 'warn']) console[k] = (...a) => { const s = a.map(String).join(' '); if (!/^mare_/.test(s)) log0(...a); };
 let passed = 0, failed = 0;
 export const say = (s) => log0(s);
-export const proof = async (name, f) => { try { await f(); passed++; log0(`  ok   ${name}`); } catch (e) { failed++; log0(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); } };
+export const proof = async (name, f) => { try { await f(); passed++; log0(`  ok   ${name}`); } catch (e) { failed++; log0(`  FAIL ${name}\n       ${String(e?.stack || e).split('\n').slice(0, 6).join('\n       ')}`); if (process.argv.includes('--first')) process.exit(1); /* (since 30 December 2026) a copy with a broken rule has said all it has to say with its first red proof */ } };
 // nothing leaves the machine in a proof: answer(url, init) may give a Response for an address the proof expects
 export function noNetwork(answer = () => null) { globalThis.fetch = async (u, o) => { const s = String(u?.url ?? u), r = await answer(s, o); if (r) return r; throw new Error(`no network in this proof: ${s.slice(0, 90)}`); }; }
 // a clock a proof can push: tick(ms)
@@ -41,9 +41,9 @@ export async function finish(me, controls = []) {
         for (const f of readdirSync(ROOT)) { if (f === '.git' || f === 'artifacts') continue; if (['node', 'tools', 'config', 'site', 'clients', file.split('/')[0] /* (since 3.269) a control in deploy/ was written through the link: the original lost its rule */].includes(f)) cpSync(join(ROOT, f), join(dir, f), { recursive: true }); else symlinkSync(join(ROOT, f), join(dir, f)); }
         rmSync(join(dir, file), { force: true }); // (since 3.252) a file at the root is a link into the tree: written through it, the control broke the original
         writeFileSync(join(dir, file), src.replace(from, () => to));
-        const r = spawnSync(process.execPath, [join(dir, 'tools', me), '--no-controls'], { encoding: 'utf8', timeout: 240_000 }), n = (r.stdout.match(/^ {2}FAIL/gm) || []).length;
+        const r = spawnSync(process.execPath, [join(dir, 'tools', me), '--no-controls', '--first'], { encoding: 'utf8', timeout: 240_000 }), n = (r.stdout.match(/^ {2}FAIL/gm) || []).length;
         const ran = n || /AssertionError|assert\./.test(r.stderr) || r.error?.code === 'ETIMEDOUT' || r.signal || r.status === 13; // (since 3.256) a copy that cannot start proves nothing about the rule
-        if (r.status !== 0 && ran) { caught++; say(`  ok   caught: ${name} (${n ? `${n} proof${n > 1 ? 's' : ''} failed` : r.signal || r.status === 13 ? 'it hung' : 'it stopped at the rule'})`); } else if (r.status !== 0) say(`  MISS ${name}: the copy did not start: ${String(r.stderr).split('\n').find((x) => /Error/.test(x))?.slice(0, 160) || r.status}`); else say(`  MISS ${name}: nobody noticed`);
+        if (r.status !== 0 && ran) { caught++; say(`  ok   caught: ${name} (${n ? 'a proof failed' : r.signal || r.status === 13 ? 'it hung' : 'it stopped at the rule'})`); } else if (r.status !== 0) say(`  MISS ${name}: the copy did not start: ${String(r.stderr).split('\n').find((x) => /Error/.test(x))?.slice(0, 160) || r.status}`); else say(`  MISS ${name}: nobody noticed`);
       } finally { rmSync(dir, { recursive: true, force: true }); }
     }
     say(`\n${caught} of ${controls.length} controls caught`); if (caught < controls.length) failed++;

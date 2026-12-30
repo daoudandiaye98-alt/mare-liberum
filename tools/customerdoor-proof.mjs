@@ -89,7 +89,7 @@ await proof('in a browser: a button after the free look, then the whole report w
 });
 await proof('the price answer of these doors names the pack a person pays by card and no fleet, and stays short; the doors where agents are paid take no key', async () => {
   for (const d of D.PANEL_DOORS) { const r = await ask(`${d.path}?url=${E(page)}&site=example.org&a=one%20thing&b=another`, { ip: net() }); assert.equal(r.s, 402); assert.equal(r.j.offers.length, 2); assert.deepEqual([r.j.offers[1].sku, r.j.offers[1].price_usd], [MICRO.sku, 0.99]); assert.match(r.j.offers[1].what, /^no wallet\? Your person pays by card/); assert.ok(r.x.length < WALL.max, `${d.path}: ${r.x.length}`); assert.match(r.j.offers[1].buy, d.id === 'pick' ? /"method":"link"/ : /\/customers\/card/); }
-  const s = await ask('/x402/swarm', { ip: net() }); assert.equal(s.j.offers[1].sku, 'meer_fleet_30'); const w = await ask(`/x402/ask-agents?ask=What%20is%20it&target=${E(page)}`, { headers: bearer(A.key), ip: net() }); assert.equal(w.s, 402, 'a wage is never paid from calls'); const list = (await ask('/customers.json')).j; assert.match(JSON.stringify(list), /\/customers\/card/);
+  const s = await ask('/x402/swarm', { ip: net() }); assert.deepEqual([s.j.offers[1].sku, s.j.offers[1].price_usd], [undefined, 0.99], 'since 30 December 2026 the same order for a person with a card, and no fleet'); const w = await ask(`/x402/ask-agents?ask=What%20is%20it&target=${E(page)}`, { headers: bearer(A.key), ip: net() }); assert.equal(w.s, 402, 'a wage is never paid from calls'); const list = (await ask('/customers.json')).j; assert.match(JSON.stringify(list), /\/customers\/card/);
 });
 
 await proof('whoever checks his website here is led to the ten, with his own address in the link; a crawler that follows it moves no model', async () => {
@@ -171,7 +171,7 @@ await proof('free looks think from their own purse, paid ones from theirs; with 
 });
 await finish('customerdoor-proof.mjs', [
   ['a look takes one call instead of a hundred', 'node/session.mjs', 'rec.seat.used += n; const over', 'rec.seat.used += 1; const over'],
-  ['a look that brought nothing gives one call back', 'node/session.mjs', 'rec.seat.used - (c?.n || taken?.n || 1)', 'rec.seat.used - 1'],
+  ['a look that brought nothing gives one call back', 'node/session.mjs', 'rec.seat.used - n); if (over)', 'rec.seat.used - 1); if (over)'],
   ['the last calls are overdrawn', 'node/session.mjs', '(bought ? rec.seat.used + n <= rec.seat.paths : ', '(bought ? rec.seat.used < rec.seat.paths : '],
   ['a free call pays for a look', 'node/session.mjs', "if (bought) return { ok: false, why: 'empty', short: n,", "if (false) return { ok: false, why: 'empty', short: n,"],
   ['a crash leaves a call of one', 'node/session.mjs', "at: t, ...several }], ...Object.entries(rec.going", "at: t }], ...Object.entries(rec.going"],
@@ -203,7 +203,7 @@ await finish('customerdoor-proof.mjs', [
   ['a hidden run has the share of the known ones', 'node/smallroutes.mjs', "run.seen ? 'runs' : 'unseen'", "'runs'"],
   ['a run may ask as often as it likes', 'node/smallroutes.mjs', 'run.pages + 10 > 1000', 'false'],
   ['a look for a run that brought nothing stays taken', 'node/smallroutes.mjs', 'catch (e) { await P.untaste(null, share);', 'catch (e) {'],
-  ['whoever checks his website is led nowhere', 'node/core.mjs', "(typeof r?.score === 'number' && r.host ? siteReaders(r.host) : '') + ", ''],
+  ['whoever checks his website is led nowhere', 'node/core.mjs', "(typeof r?.score === 'number' && r.host ? siteReaders(r.host) + altInvite(r.host, 'check', r.pictures) + deskInvite(r.host, 'check') : '') + ", ''],
   ['an agent that checked a site is told nothing of the ten', 'node/core.mjs', 'customers: siteAsk(r.host, base), ', ''],
   ['the register does not hear of it', 'node/echo.mjs', "'server-customers.json', ", ''],
   ['the tools call the customers people', 'node/customerdoor.mjs', "The customers are played by a language model: no people, no forecast of sales.", ''],
