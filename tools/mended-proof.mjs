@@ -1,7 +1,6 @@
 // Mare Liberum · proof of what was mended after agents of strangers had read seven of our own pages for one cent an answer (29 and 30 December 2026, mareliberum.dev/swarm/results), since 30 December 2026
 //   amounts   a list in a standard is read as it arrives, without its empty lines, and of a long paragraph the sentence that names the amount opens the line (node/sonarjudge.mjs)
-//   labels    two labels that a page lays side by side by its style alone are two words; a word cut in two for its looks stays one, code stays as it is (node/lean.mjs), and our own frame keeps the space (node/skin.mjs)
-//   connect   the programs before the doors, which of two lines to take, and the lines of one program alone: /connect?client=<name> (node/connect.mjs)
+//   labels    two labels that a page lays side by side by its style alone are two words; a word cut in two for its looks stays one, code stays as it is (node/lean.mjs)
 //   missing   what goes back for an answer that did not come says the same on the page, in the data, beside the payment and in the terms of both languages (node/swarmdoor.mjs, node/legal.mjs)
 // Negative controls at the end. No network. node tools/mended-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
@@ -34,18 +33,6 @@ await proof('a word cut in two for its looks stays one, and so do a price, a for
 });
 
 const { ask } = await nodeOf({}), page = async (p) => (await ask(p, { accept: 'text/html' })).x, text = (h) => h.replace(/<(script|style)\b[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
-await proof('the frame of our own pages keeps the space, whoever reads it by taking the tags out', async () => { const t = text(await page('/swarm')); assert.match(t, /\d m [A-Z][a-z]+ zone/); assert.ok(!/\bm(?:Sunlight|Twilight|Midnight)/.test(t)); assert.match(t, /Next dive · \S+ [A-Z]/); });
-
-say('connect');
-await proof('the programs come before the doors, with an address for a program that is not listed and one sentence on which line to take', async () => {
-  const h = await page('/connect'), at = (x) => { const i = h.indexOf(x); assert.ok(i > 0, x); return i; };
-  assert.ok(at('id="codex"') < at('id="door-app"') && at('id="a2a"') < at('id="door-app"') && at('id="door-app"') < at('id="first-call"')); assert.ok(at('Another program that takes an MCP address?') < at('id="claude"')); assert.ok(at('Take the first line of a box') < at('id="claude"')); assert.ok(at('href="#doors"') < at('id="doors"')); assert.match(h, /serves the desktop app and the editor extension/);
-});
-await proof('one program alone as plain text under one kilobyte, by its name as people write it; an unknown one gets the address and the list', async () => {
-  for (const [n, w] of [['codex', 'codex mcp add mare-liberum --url https://mare.test/mcp/app'], ['Codex Desktop', 'codex mcp add'], ['gemini-cli', 'gemini mcp add'], ['Claude Code', 'claude mcp add'], ['curl', 'curl "https://mare.test/brain?q='], ['goose', 'https://mare.test/connect/go/goose']]) { const r = await ask(`/connect?client=${encodeURIComponent(n)}`); assert.equal(r.s, 200, n); assert.ok(r.x.includes(w), n); assert.ok(r.x.length < 1000 && !/</.test(r.x), n); }
-  const no = await ask('/connect?client=emacs'); assert.equal(no.s, 404); assert.ok(no.x.includes('https://mare.test/mcp/app') && no.x.includes('claude-code, codex, gemini'));
-});
-
 say('missing');
 await proof('four cents for every answer that is missing: the page, the data and the terms of both languages say the same, and when an order is done', async () => {
   const h = text(await page('/swarm')), j = (await ask('/swarm.json')).j, en = text(await page('/terms')), de = text(await page('/de/agb')), list = text(await page('/de/preise'));
@@ -65,10 +52,6 @@ await finish('mended-proof.mjs', [
   ['two labels are one word', 'node/lean.mjs', "(label && beside === at - 1 && twoWords(said, x) ? ' ' : '') + x", 'x'],
   ['every label is a word of its own', 'node/lean.mjs', 'a.trim().length > 1 && b.trim().length > 1 && ', ''],
   ['a figure beside its figures is two', 'node/lean.mjs', ' && !(/\\d$/.test(a) && /^\\d/.test(b))', ''],
-  ['the frame loses its space', 'node/skin.mjs', 'place.depth}</span> <span>', 'place.depth}</span><span>'],
-  ['the doors stand first again', 'node/connect.mjs', '<p>Another program that takes an MCP address?', '<div id="door-app"></div><p>Another program that takes an MCP address?'],
-  ['one program is the whole page', 'node/connect.mjs', "path === '/connect' ? url.searchParams.get('client') : null", 'null'],
-  ['a name has to be ours', 'node/connect.mjs', 'l.find((c) => c.id === SAME[k])', 'null'],
   ['the page forgets the missing answers', 'node/swarmdoor.mjs', 'that is missing then you get ${BACK} back.', 'that is missing then you get nothing back.'],
   ['a wallet counts as often as it answers', 'node/swarm.mjs', 'if (e.ok && e.acct) s.add(e.acct); return s.size;', 'if (e.ok && e.acct) s.add(e); return s.size;'],
   ['the terms say something else', 'node/legal.mjs', 'we pay back 4 cents for each missing one', 'we pay back nothing for a missing one'],

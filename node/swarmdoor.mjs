@@ -91,8 +91,7 @@ export const MENDED = Object.freeze([
   ['/brain', '2026-12-30', 'Ten agents found seven flaws, and five were mended the same night. A question about one plan gets the number of that plan. The line that checks a limit looks for the whole row of the table. A limit that was missing is there. A question about an internet standard is answered with its section, from the address of the RFC Editor, and one about an amount with the sentence that names it.'],
   ['/first', '2026-12-30', 'The command takes a task with spaces and gives up after five seconds. The page says what each stage means and how old an answer can be, shows a whole answer, and says when there is nothing to report.'],
   ['/swarm', '2026-12-30', 'All ten asked what happens to a buyer whose order gets more than nine answers and fewer than 25. Now four cents go back for every answer that is missing, the page says when an order is done, and the seven days stand beside the price.'],
-  ['/connect', '2026-12-30', 'The programs stand first now, and the doors are explained after them. One sentence says which of two lines to take, a program that is not listed finds an address too, the line for Codex says that it serves the desktop app as well, and /connect?client=codex answers with the lines of one program alone.'],
-  ['/r', '2026-12-30', 'Two labels that a page lays side by side by its style alone come out as two words. Our own pages keep a space between them for every other reader as well.'],
+  ['/r', '2026-12-30', 'Two labels that a page lays side by side by its style alone come out as two words.'],
 ]);
 const pathOf = (u) => { try { return new URL(u).pathname.replace(/(?<=.)\/$/, ''); } catch { return null; } };
 // every order of our own that brought at least three answers, the newest first. docs: what resultOf makes of each
