@@ -248,8 +248,9 @@ const linksIn = (t) => [...String(t).matchAll(/https:\/\/buy\.stripe\.com\/[A-Za
 await proof(`every payment link in the code is either a sale (${SALE_LINKS.size}, each reached only through its door /c/<service>) or the one voluntary support of the open atlas`, () => {
   assert.ok(SALE_LINKS.size >= 5 && SALES.length >= 5, `${SALE_LINKS.size} sale links, ${SALES.length} doors`);
   // (since 3.249) the two a provider pays for have doors of their own, /c/line and /c/zeugnis: they lead to Stripe only with an order that names
-  // its host or address, and without one to the page (tools/freeline-proof.mjs, tools/zeugnis-proof.mjs)
-  const provider = new Set([KASSE_LINKS.nummer_0800?.url, KASSE_LINKS.zeugnis?.url]); assert.equal(provider.size, 2);
+  // its host or address, and without one to the page (tools/freeline-proof.mjs, tools/zeugnis-proof.mjs). (since 30 December 2026) so does the
+  // one for 25 agents: an order written at /swarm leads there with its reference, and nothing else does (tools/swarmcard-proof.mjs)
+  const provider = new Set([KASSE_LINKS.nummer_0800?.url, KASSE_LINKS.zeugnis?.url, OFFER.agents]); assert.equal(provider.size, 3);
   for (const u of SALE_LINKS) assert.ok(provider.has(u) || [...SALES, ...OPEN_SALES].some((id) => ctaTarget(id) === u), `${u}: a sale link without a door`);
   for (const id of [...SALES, ...OPEN_SALES]) assert.ok(SALE_LINKS.has(ctaTarget(id)), `${id}: a door to a link the code does not sell through`);
   assert.equal(OLD_LINKS.size, OLD.length); for (const id of Object.keys(CTA)) assert.ok(!OLD_LINKS.has(ctaTarget(id)), `${id} hands out a link of before`);
