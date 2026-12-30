@@ -8,7 +8,9 @@
 // last minute, for somebody who waits for it while fewer than `soon` did. A model that says it has too much to do is left alone for as long as it says
 //   createPace() → { note(model), turn(model, many, ms) → true, or false when no turn came in time, hold(model, seconds), load(model) }
 //   A list of models instead of one: whichever has room first takes the turn, and its name comes back. room: { model: [for a catalogue, for somebody who waits] } where a model takes more than the others
-export function createPace({ bulk = 70, soon = 92, room = {}, now = Date.now, sleep = (ms) => new Promise((ok) => { setTimeout(ok, ms); }) } = {}) {
+// the room of the models that take more than the others, as Hetzner gives it to this account
+export const ROOM = Object.freeze({ flash: Object.freeze([150, 185]) });
+export function createPace({ bulk = 70, soon = 92, room = ROOM, now = Date.now, sleep = (ms) => new Promise((ok) => { setTimeout(ok, ms); }) } = {}) {
   const went = new Map(), rests = new Map(), of = (m) => { const l = went.get(m) || [], t = now() - 60_000; while (l.length && l[0] <= t) l.shift(); went.set(m, l); return l; }, mostOf = (m, many) => room[m]?.[many ? 0 : 1] ?? (many ? bulk : soon);
   return {
     note(m) { of(m).push(now()); }, hold(m, s) { rests.set(m, Math.max(rests.get(m) || 0, now() + 1000 * Math.min(120, Math.max(1, Number(s) || 10)))); }, load: (m) => of(m).length,
