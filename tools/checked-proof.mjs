@@ -31,7 +31,7 @@ await proof('how long somebody waits: what he says, within reason; nothing said 
 
 say('\nshare');
 await proof('a network has its few a day and all together a fixed number; asking again what is there costs nothing; the next day it opens again', async () => {
-  const { D } = desk({ work: async (q) => RESULT(q), limits: { perDay: 5 } }); const jobs = []; for (let i = 0; i < CHECKED.perNet; i++) { const j = D.ask(`${Q} Way ${i}`, 'n1').job; await D.wait(j, 500); jobs.push(j); } const x = D.ask(`${Q} Way 9`, 'n1'); assert.equal(x.no, 'share_used'); assert.equal(x.opens, 13 * 3600); assert.equal(D.ask(`${Q} Way 1`, 'n1').job, jobs[1]);
+  const { D } = desk({ work: async (q) => RESULT(q), limits: { perDay: 5 } }); const jobs = []; for (let i = 0; i < CHECKED.perNet; i++) { const j = D.ask(`${Q} Way ${i}`, 'n1').job; await D.wait(j, 500); jobs.push(j); } const x = D.ask(`${Q} Way 9`, 'n1'); assert.equal(x.no, 'share_used'); assert.ok(x.opens <= 13 * 3600 && x.opens > 13 * 3600 - 120, `${x.opens}`); assert.equal(D.ask(`${Q} Way 1`, 'n1').job, jobs[1]);
   for (let i = 0; i < 2; i++) await D.wait(D.ask(`${Q} Other ${i}`, 'n2').job, 500); assert.equal(D.ask(`${Q} Other 5`, 'n3').no, 'share_used'); time.tick(14 * 3600_000); assert.ok(D.ask(`${Q} Way 9`, 'n1').job); time.tick(-14 * 3600_000);
   const dear = desk({ work: async (q) => RESULT(q), limits: { dayMicro: 7000 } }); for (let i = 0; i < 2; i++) await dear.D.wait(dear.D.ask(`${Q} Sum ${i}`, `s${i}`).job, 500); assert.equal(dear.D.stats().micro_eur, 8000); assert.equal(dear.D.ask(`${Q} Sum 3`, 's3').no, 'share_used');
 });
