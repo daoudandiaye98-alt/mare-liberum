@@ -15,5 +15,8 @@ export function forPlan(value, question) {
 const cells = (l) => l.replace(/^\s*\||\|\s*$/g, '').split('|').map((c) => c.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`_]+/g, '').replace(/\s+/g, ' ').trim()), LINE = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$/;
 export function headOf(text, row) {
   const r = String(row ?? ''); if ((r.match(/\|/g) || []).length < 1) return null; const want = cells(r).filter(Boolean).join(' '), lines = String(text ?? '').split('\n', 20_000), at = lines.findIndex((l) => l.length < 4000 && l.includes('|') && !LINE.test(l) && cells(l).filter(Boolean).join(' ').includes(want)); if (at < 0 || !want) return null;
-  for (let i = at; i > 0 && i > at - 200; i--) { if (!lines[i].includes('|')) return null; if (LINE.test(lines[i]) && lines[i].length < 4000) { const h = cells(lines[i - 1]); return h.some(Boolean) && i - 1 !== at ? h.map((c) => c || '–').join(' | ').slice(0, 300) : null; } } return null;
+  const say = (h) => h.map((c) => c || '–').join(' | ').slice(0, 300), many = cells(lines[at]).length; let first = -1;
+  for (let i = at; i >= 0 && i > at - 200; i--) { if (!lines[i].includes('|')) break; if (LINE.test(lines[i]) && lines[i].length < 4000) { const h = i > 0 ? cells(lines[i - 1]) : []; return h.some(Boolean) && i - 1 !== at ? say(h) : null; } first = i; }
+  // a page cut for a reader has lost the line under its headings: then the first row of the block is taken, where it is as wide and holds words and no number of its own
+  if (first < 0 || first === at) return null; const h = cells(lines[first]); return h.length === many && h.filter((c) => /\p{L}{2,}/u.test(c)).length >= h.length - 1 && !h.some((c) => /^[^\p{L}]*\d/u.test(c)) ? say(h) : null;
 }
