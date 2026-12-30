@@ -186,6 +186,8 @@
     "proof:preflight": "node tools/preflight-proof.mjs",
     "proof:agenten": "node tools/agenten-proof.mjs",
     "proof:cents": "node tools/cents-proof.mjs",
+    "proof:turned": "node tools/turned-proof.mjs",
+    "proof:onlyask": "node tools/onlyask-proof.mjs",
     "proof:standing": "node tools/standing-proof.mjs",
     "proof:meant": "node tools/meant-proof.mjs",
     "proof:frontdesk": "node tools/frontdesk-proof.mjs",

@@ -117,7 +117,7 @@ import { SHOPCHECK, shopCheckAnswer } from './shopcheck.mjs';
 import { nextPagesHtml } from './nextpages.mjs'; import { farHead, nearMaps } from './forsearch.mjs'; // (since 3.260) what Google is shown of the sea: not the cards of other people's websites
 import { pearlPay, pearlExact, pearlsAsked, paidAs } from './pearlpay.mjs';
 import { FOUND, foundOf, foundLine, foundNote, foundFetch } from './found.mjs';
-import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, receiptOf, priceTable, howToPay, payHowto, bazaarOf, cdpSoon, cdpNow, useOwnTill } from './pay.mjs';
+import { payConfig, termsFor, paymentRequired, paymentOf, takePayment, lookFirst, receiptOf, priceTable, howToPay, payHowto, bazaarOf, cdpSoon, cdpNow, useOwnTill } from './pay.mjs';
 import { createLedger, pulseOrdered, placeholderQ, othersOf } from './ledger.mjs';
 import { callerHash, callerHashes, viaProxy, rewriteForAgents, viaUrl, wrapTarget, ADDRESS_KEYS, isPerson, viaKey, decodeVia } from './via.mjs';
 import { buyWallKey, buyWallDay, buyWallTtl } from './buywall.mjs';
@@ -203,7 +203,7 @@ import { createPublishers, offerOf, proofWall, PUB, domainOf } from './publisher
 import { proofSave, proofGet, proofLatest, proofPage as domainProofPage, PROOF_PATH } from './proofdomain.mjs';
 import { qrSvg } from './qr.mjs';
 import { nextOf, withNext, nextHeaders, NEXT_HEADERS, TIERS, MICRO, CREDITS, CLIMB, FIRST, ADVANCE, linkCall, secondsToMidnight } from './nextcall.mjs';
-import { shortWall, wallNext } from './wall.mjs';
+import { shortWall, wallNext } from './wall.mjs'; import { goOn, termsWith, whyRefused } from './turned.mjs';
 import { KASSE, COMMISSION, notePrice, noteLicence, noteSuccess, noteCommission, noteCommissionKey, commissionKeysOf, kasseOf, eightOf, sixOf } from './kasse.mjs';
 import { createMedia, MEDIA, FIELDS as MEDIA_FIELDS, validate as mediaValidate } from './media.mjs';
 import { ALIASES as PATH_ALIASES, POST_ALIASES, fixOf, plain, askedOf, bodyJson } from './paths.mjs';
@@ -4018,6 +4018,7 @@ async function paywallAfter({ req, copy, res, db, cfg, url }) {
   if (res.status === 402) {
     let body = null; try { body = JSON.parse(await res.clone().text()); } catch {}
     const message = typeof body?.error === 'string' ? body.error : String(body?.error?.message || body?.detail || '');
+    const why = pay ? whyRefused({ bad: !!pay.bad, message }) : null; if (why && who.kind !== 'self') behind(cfg, funnelOf(db, cfg).refused(SMALL_DOORS.find((x) => x.path === path)?.id || doorOf(path, method), why));
     note({ kind: pay ? 'pay_sent' : keyed && SESSION_PATH.test(path) ? 'probe_empty' : '402', paid: !!pay, bad: !!pay?.bad, message, price_usd: priceOf402(res, body), session: keyed ? sv.id : null });
     // (since 4.1) the seat's own 402s are written whole: they begin with the way on credit or, past the limit, with the human's link
     if (path === '/seat' || path.startsWith('/seat/')) return res;
@@ -4047,9 +4048,11 @@ async function paywallAfter({ req, copy, res, db, cfg, url }) {
     const ways = sk && !body.order_id ? [linkOf(sk.id) ? 'link' : null, sk.methods.includes('card_browser') ? 'card' : null, sk.methods.includes('invoice_seven_days') ? 'invoice' : null].filter(Boolean) : [];
     const ctx = { path, card: both, href: path === '/job' || path === '/settle' ? body.accepts?.[0]?.resource || here.toString() : here.toString(), method: path === '/job' ? 'POST' : method, base, mpp, usd, topup: topup ? SESSION.topup : 0, paidStatus: sk || path.startsWith('/reader/credit') ? 201 : 200, fleet: FLEET_NOW(), pack: panelDoorOf(path) ? packOffer(base, panelDoorOf(path)) : swarmDoorOf(path) ? swarmOffer(base, swarmDoorOf(path)) : null, ref: supply ? checkoutOf(base, { k: sv.id, src: 'api', cents: FLEET.eur * 100 }).token : null,
       ways, sku: sk?.id || null, human: again && ways.length ? ways[0] : null, plain: topup ? null : plainWayOf({ base, path, url: here, sent, keyed }), free: supply && !(supply.left > 0) ? null : freeRunOf({ base, method, url: here, path, sent, keyed }), supply: supply && !('calls_left' in body) ? { calls_left: supply.left, calls_used: supply.used, seat_state: supply.state } : null };
+    // (since 30 December 2026) a payment that was not taken: what to do about it, in the body and behind the reason in the header (node/turned.mjs)
+    const on = why ? goOn(why, { usd, free: ctx.plain }) : null; if (on) { ctx.go_on = on; const h = termsWith(headers.get('payment-required'), on); if (h) headers.set('payment-required', h); }
     const wall = shortWall(body, ctx);
     if (wall) { headers.set('x-mare-next', JSON.stringify(wallNext(ctx))); return new Response(JSON.stringify(wall), { status: 402, statusText: res.statusText, headers }); }
-    return new Response(JSON.stringify({ ...body, ...(supply && !('calls_left' in body) ? supplyFields(supply, base, price) : {}) }), { status: 402, statusText: res.statusText, headers });
+    return new Response(JSON.stringify({ ...body, ...(on ? { go_on: on } : {}), ...(supply && !('calls_left' in body) ? supplyFields(supply, base, price) : {}) }), { status: 402, statusText: res.statusText, headers });
   }
   // a new key: POST /session (201) or the one GET (200, the key alone)
   if (path === '/session' && ((method === 'POST' && res.status === 201) || (method === 'GET' && res.status === 200 && actOf(url) === 'key' && res.headers.has('location')))) { behind(cfg, installsOf(db, cfg).key(req.headers.get('user-agent') || '')); note({ kind: 'session', session: (res.headers.get('location') || '').split('/').pop() }); return res; }
@@ -6347,7 +6350,7 @@ async function handleOne(req, db, cfg = {}) {
       }
       return json(ctx.readOnly ? r : dealWithCommission(r), 200, dlHdr);
     }
-    // (since 29 December 2026) the cent shelf and the many agents (node/smallroutes.mjs), and the one sale behind all of their doors: exactly the price, claimed once, the work before the payment, and the payment only for work that brought something
+    // (since 29 December 2026) the cent shelf and the many agents (node/smallroutes.mjs), and the one sale behind all of their doors: exactly the price, claimed once, a look at the chain whether the wallet can pay, then the work, and the payment only for work that brought something
     const askedAs = (what) => hash16(`${workNet(ip) || ''}|${req.method} ${path}|${JSON.stringify(what ?? null)}`);
     const sellOne = async ({ d, t, pay, q, what, make, exact, required }) => {
       const wrong = exact(pay, t), not = (error) => ({ res: required(t, { base, error, cors: CORS }) }); if (wrong) return not(wrong);
@@ -6355,6 +6358,7 @@ async function handleOne(req, db, cfg = {}) {
       const book = creditBook(db, cfg), claim = await book.claim(pay), kept = hKv(db, cfg), asked = askedAs(what);
       // an answer that was paid for and got lost on its way is given out again for an hour: the same payment, the same question, the same network (a payment stands on the public chain afterwards, so it alone opens nothing)
       if (claim.used) { const had = claim.key ? await kept.get(`${claim.key}:again`) : null; return had && had.asked === asked ? { answer: had.answer, headers: { 'x-mare-again': '1' }, paid: { ...had.paid, again: 'the same answer once more; nothing was charged for it' } } : not('this payment was used before: a payment buys once'); }
+      const empty = await lookFirst({ cfg: payCfg, pay }); if (empty) { await book.release(claim); return not(empty); }
       let w; try { w = await make(); } catch (e) { await book.release(claim); if (!e?.status) console.error('mare_small', d.id, String(e?.message || e).slice(0, 200)); return { res: json({ error: { code: e?.code || 'UNAVAILABLE', message: `${e?.status ? String(e.message).replace(/\s*Nothing was charged\.\s*$/, '').slice(0, 300) : 'the work failed here.'} Nothing was charged: the payment was not taken.` } }, Number(e?.status) || 502, paidHdr) }; }
       // a settlement that fails after the answer went out takes the order back
       const books = w.lost ? Object.assign(Object.create(ledger), { saleSet: (id, patch) => { ledger.saleSet(id, patch); if (patch?.status && !['settled', 'pending'].includes(patch.status)) w.lost().catch(() => {}); } }) : ledger;
