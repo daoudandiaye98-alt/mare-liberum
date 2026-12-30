@@ -25,6 +25,7 @@ import { check as holdsUp, languageOf } from './mind.mjs';
 import { tellOf, bodyFor } from './standing.mjs';
 import { bellSign } from './wake.mjs';
 import { FRONTDESK, DESK_ID, DESK_WAYS } from './deskterms.mjs';
+import { pursesOf } from './tillhere.mjs';
 import { WORDS, speak } from './deskwords.mjs';
 import { gatherSite, digestSite, contactIn, findIn, indexed, widened, signsOf, siteShelf, line, hostOf } from './desksite.mjs';
 export { FRONTDESK, DESK_ID, gatherSite, digestSite, contactIn, findIn, indexed, widened, signsOf, siteShelf };
@@ -100,7 +101,8 @@ export function createFrontdesk(h) {
   // ---- what a case may cost: the free ones first, then calls of the key
   // the ten free cases belong to the website and not to whoever names it: a desk whose line was found in its pages draws on them; any other has ten of its own, and all such desks of a site have fifty together
   const freeLeft = async (r) => Math.max(0, r.seen ? FRONTDESK.free - (await count(FREE(r.host))) : Math.min(FRONTDESK.free - (r.loose || 0), FRONTDESK.loose - (await count(LOOSE(r.host))))), today = (r) => (r.today?.d === day() ? r.today.n : 0);
-  const credit = async (r) => (r.key ? Math.floor((await h.keys.bought(r.key).catch(() => 0)) / FRONTDESK.units) : 0);
+  const { credit, tilled } = pursesOf(h.keys, FRONTDESK.units, FRONTDESK.payMs, now);
+  const atTill = (id) => serial(id, async () => { const r = await get(id); if (r && (r.pays || r.more) && (await tilled(r))) await put(r); return r; });
   async function funds(r) { const free = await freeLeft(r), left = await credit(r); if (free > 0) return { ok: true, free, left }; if (!r.key) return { ok: false, why: 'free', left }; if (today(r) >= (r.cap || FRONTDESK.cap)) return { ok: false, why: 'cap', left }; return left > 0 ? { ok: true, free: 0, left } : { ok: false, why: 'empty', left }; }
   const why = { free: `the ${FRONTDESK.free} free cases of this site are used`, empty: 'the key of this desk holds no calls for another case', cap: 'the owner pays for no more cases today' };
   // where is it asked: on the site itself, on the trial page of the desk, or somewhere it does not belong
@@ -138,7 +140,7 @@ export function createFrontdesk(h) {
     if (c.where !== 'site') return done('trial'); if (!net || !(await mayPay(r.id, net, wide))) return done('gift');
     const free = await serial(`free:${r.host}`, async () => { if ((await freeLeft(r)) < 1) return null; if (r.seen) await firm(FREE(r.host), (await count(FREE(r.host))) + 1, FRONTDESK.days * 86_400); else { r.loose = (r.loose || 0) + 1; await firm(LOOSE(r.host), (await count(LOOSE(r.host))) + 1, FRONTDESK.days * 86_400); } return { left: await freeLeft(r) }; });
     if (free) { r.solved = (r.solved || 0) + 1; note('solved'); await done('free'); await put(r); if (!free.left) behind(toOwner(r, { type: 'mare.frontdesk.notice', n: 'free', about: `Front desk of ${r.host}`, says: `${FRONTDESK.free} questions of visitors are settled, free of charge. ${r.key ? `From now on a settled case costs ${FRONTDESK.usd} USD from the calls of your key.` : `The desk rests now. With a key it goes on: ${FRONTDESK.usd} USD for a case that helped, nothing for any other.`}` })); return c; }
-    if (!r.key || today(r) >= (r.cap || FRONTDESK.cap)) return done('gift');
+    if (r.pays || r.more) await tilled(r); if (!r.key || today(r) >= (r.cap || FRONTDESK.cap)) return done('gift');
     const tag = sha(`frontdesk|${r.id}|${c.n}`).slice(0, 12), s = (await h.keys.unfinished(r.key, tag).catch(() => null)) || (await h.keys.take(r.key, 'frontdesk', { n: FRONTDESK.units, bought: true, tag })); if (!s?.ok) return done('gift');
     c.tag = tag; c.taken = { key: r.key, tag: s.tag || tag, seat: s.seat || 'active', n: FRONTDESK.units, day: s.day }; r.solved = (r.solved || 0) + 1; r.paid = (r.paid || 0) + 1; r.today = { d: day(), n: today(r) + 1 }; await done('paid'); await keep(r, c); await put(r); await h.keys.finished(r.key, tag); await thought(r.key); note('solved'); note('paid'); note('micro', FRONTDESK.usd * 1e6);
     if (s.left < FRONTDESK.units * 3 && r.low !== day()) { r.low = day(); await put(r); behind(toOwner(r, { type: 'mare.frontdesk.notice', n: `low-${r.low}`, about: `Front desk of ${r.host}`, says: `The key holds calls for ${Math.floor(s.left / FRONTDESK.units)} more settled cases.` })); } return c;
@@ -160,10 +162,11 @@ export function createFrontdesk(h) {
   const scriptLine = (id) => `<script src="${base}${FRONTDESK.path}/${id}.js" async></script>`;
   async function docOf(r, { token = null } = {}) {
     const s = await siteOf(r.host), e = s ? null : await closed(r.host), f = await funds(r); return { desk: r.id, site: r.host, state: s ? (r.seen || r.live ? (f.ok ? 'answers on the site' : 'rests') : 'ready: the line is not in the site yet') : e ? 'the site could not be read' : 'reading the site', ...(e ? { trouble: e.error } : {}), ...(s ? { read: { pages: s.pages.length, passages: s.passages.length, at: iso(s.at) } } : {}),
-      line: scriptLine(r.id), where: 'before </body> on every page of the site', trial_page: `${base}${FRONTDESK.path}/${r.id}`, ...(token ? { yours: `${base}${FRONTDESK.path}/${r.id}?t=${token}`, keep: 'the last address is the key to your desk: it is shown once' } : {}), price: { a_case_that_helped_usd: FRONTDESK.usd, free_cases_left: await freeLeft(r), everything_else: 'costs nothing' }, pays: r.key ? { from: 'your key', at_most_a_day: r.cap || FRONTDESK.cap, today: today(r), cases_left_on_the_key: f.left } : { from: 'nobody yet', after_the_free_ones: 'the desk rests until a key with calls is laid down here' }, ...(f.ok ? {} : { rests: why[f.why] }), messages: r.tell ? { to: r.tell.to, state: r.tell.ok ? 'on' : 'waits for the yes of the address' } : 'visitors see how the site says you are reached', settled: r.solved || 0, paid: r.paid || 0 };
+      line: scriptLine(r.id), where: 'before </body> on every page of the site', trial_page: `${base}${FRONTDESK.path}/${r.id}`, ...(token ? { yours: `${base}${FRONTDESK.path}/${r.id}?t=${token}`, keep: 'the last address is the key to your desk: it is shown once' } : {}), price: { a_case_that_helped_usd: FRONTDESK.usd, free_cases_left: await freeLeft(r), everything_else: 'costs nothing' }, ...(r.pays ? { waits_for_a_payment: r.pays.map((p) => ({ your_person_pays_here: p.url, usd: p.usd, gives: `${p.cases} settled questions`, unpaid: 'nothing is owed' })) } : {}), pays: r.key ? { from: 'your key', at_most_a_day: r.cap || FRONTDESK.cap, today: today(r), cases_left_on_the_key: f.left } : { from: 'nobody yet', after_the_free_ones: 'the desk rests until a key with calls is laid down here' }, ...(f.ok ? {} : { rests: why[f.why] }), messages: r.tell ? { to: r.tell.to, state: r.tell.ok ? 'on' : 'waits for the yes of the address' } : 'visitors see how the site says you are reached', settled: r.solved || 0, paid: r.paid || 0 };
   }
   const settings = (r, a) => { if (a.name !== undefined) r.name = line(a.name, 60); if (a.lang !== undefined) r.lang = speak(a.lang); if (a.color !== undefined) r.color = /^#[0-9a-f]{6}$/i.test(a.color) ? String(a.color).toLowerCase() : null; if (a.cap !== undefined && a.cap !== '') { const n = Math.round(Number(a.cap)); if (!(n >= 1 && n <= FRONTDESK.capMost)) return `cap is a number of cases a day, 1 to ${FRONTDESK.capMost}`; r.cap = n; } if (a.also !== undefined) { const l = (Array.isArray(a.also) ? a.also : String(a.also).split(/[\s,]+/)).slice(0, 20).map((x) => hostOf(packTarget(x) || '')).filter(Boolean).slice(0, 5); r.also = l; } return null; };
 
+  const this_ = async (id, token) => { const r = await get(id); return r && token && same(r.t, sha(token)) ? r : null; };
   return {
     ready, tick, gather, flush, start() { ready(); const t = setInterval(() => { tick().catch(() => {}); }, FRONTDESK.tickMs); t.unref?.(); return t; },
     // net: the network that asks; wide: the same, for IPv6 the whole /48 a customer of a provider gets, so that nobody makes desks out of 65,000 networks of his own
@@ -173,10 +176,12 @@ export function createFrontdesk(h) {
       const token = randomBytes(24).toString('base64url'), r = { v: 1, id: `fd_${idNew(14)}`, host, start, t: sha(token), made: iso(now()), lang: null, ...(key ? { key } : {}), ...(tell ? { tell } : {}) }, no = settings(r, a); if (no) return bad('INVALID_ARGUMENT', no, 422); await put(r); await serial(`host:${host}`, async () => firm(HOST(host), [...((await kv.get(HOST(host))) || []), r.id].slice(-200), FRONTDESK.days * 86_400));
       note('made'); note(`by_${DESK_WAYS.includes(a.from) ? a.from : 'page'}`); const s = await siteOf(host); if ((!s || now() - s.at > FRONTDESK.freshMs) && !(await closed(host))) { const p = behind(gather(host, start)); if (!s) await inTime(p, 2500); } if (tell) behind(greet(r)); return { doc: await docOf(r, { token }), token, status: 201 };
     },
+    // the payments that are open at the till for this desk, and a look whether one of them has come
+    waiting: async (id, token) => { const r = await this_(id, token); return r?.pays ? r.pays.map(({ h: key, id: sid, sku }) => ({ h: key, id: sid, sku })) : []; }, atTill,
     async yes(id, code) { return serial(id, async () => { const r = await get(id); if (!r?.tell || !same(sha(r.tell.c), sha(code || ''))) return false; r.tell.ok = 1; await put(r); return true; }); },
-    get, mine: async (id, token) => { const r = await get(id); return r && token && same(r.t, sha(token)) ? r : null; }, docOf,
+    get, mine: this_, docOf,
     // the settings of a desk, by its owner
-    async change(id, token, a, { key } = {}) {
+    async change(id, token, a, { key, pay } = {}) {
       return serial(id, async () => {
         const r = await this.mine(id, token); if (!r) return bad('NOT_FOUND', 'no desk with this token', 404);
         if (a.end === true || a.end === 'yes') {
@@ -184,7 +189,7 @@ export function createFrontdesk(h) {
           // the last desk of a site takes the text of the site with it; only the number of its free cases stays
           await serial(`host:${r.host}`, async () => { const l = []; for (const x of ((await kv.get(HOST(r.host))) || []).filter((y) => y !== id)) if (await get(x)) l.push(x); if (l.length) return firm(HOST(r.host), l, FRONTDESK.days * 86_400); await gone(HOST(r.host)); sites.delete(r.host); late.delete(r.host); await shelf.drop(r.host); }); note('ended'); return { doc: { ended: id, says: 'The desk is gone, with everything that was kept of it.' }, status: 200 };
         }
-        const no = settings(r, a); if (no) return bad('INVALID_ARGUMENT', no, 422); if (key !== undefined) { if (key) r.key = key; else delete r.key; } if (a.tell !== undefined) { if (!a.tell) delete r.tell; else { const t = tellIn(a.tell); if (t?.bad) return bad('INVALID_ARGUMENT', t.bad, 422); r.tell = t; behind(greet(r)); } } await put(r); const when = a.read_again ? await again(r.host, r.start) : null; return { doc: { ...(await docOf(r)), ...(when ? { read_again_at: when } : {}) }, status: 200 };
+        const no = settings(r, a); if (no) return bad('INVALID_ARGUMENT', no, 422); if (key !== undefined) { if (key) r.key = key; else { delete r.key; delete r.more; } } if (pay) r.pays = [...(r.pays || []).filter((p) => p.sku !== pay.sku), pay].slice(-3); if (a.tell !== undefined) { if (!a.tell) delete r.tell; else { const t = tellIn(a.tell); if (t?.bad) return bad('INVALID_ARGUMENT', t.bad, 422); r.tell = t; behind(greet(r)); } } await put(r); const when = a.read_again ? await again(r.host, r.start) : null; return { doc: { ...(await docOf(r)), ...(when ? { read_again_at: when } : {}) }, status: 200 };
       });
     },
     // what was asked in the last thirty days: the last questions and every paid case; with a day, all that was paid on it
@@ -205,10 +210,10 @@ export function createFrontdesk(h) {
 
     // ---- a visitor asks. a: { q, talk, lang, at }: the question, the case before it, the language of the window, the page it stands in
     async ask(id, a, { net = 'unknown', wide = net, origin = null } = {}) {
-      const r = await get(id); if (!r) return bad('NOT_FOUND', 'there is no such desk', 404); const where = placeOf(r, origin); if (!where) return bad('PERMISSION_DENIED', `this desk answers on ${r.host} and on its trial page only`, 403, { trial_page: `${base}${FRONTDESK.path}/${id}` }); if (h.rest?.()) return bad('UNAVAILABLE', 'the desk rests for a moment', 503);
+      let r = await get(id); if (!r) return bad('NOT_FOUND', 'there is no such desk', 404); const where = placeOf(r, origin); if (!where) return bad('PERMISSION_DENIED', `this desk answers on ${r.host} and on its trial page only`, 403, { trial_page: `${base}${FRONTDESK.path}/${id}` }); if (h.rest?.()) return bad('UNAVAILABLE', 'the desk rests for a moment', 503);
       // (a question counts up to 500 letters, and no more of what was sent is ever looked at)
       const q = line(covered(String(a.q ?? '').slice(0, FRONTDESK.q * 2)), FRONTDESK.q), tongue = languageOf(q), W = WORDS[r.lang || speak(a.lang) || { German: 'de', French: 'fr', Spanish: 'es' }[tongue] || 'en']; if (q.length < 2) return bad('INVALID_ARGUMENT', 'ask something', 422);
-      if (isHello(q)) return { doc: { talk: true, answer: W.hello }, status: 200 }; await askedAgain(id, net, wide, String(a.talk || '')); const f = await funds(r), most = where === 'try' ? FRONTDESK.tryPerDay : Math.min(20_000, FRONTDESK.freePerDay + FRONTDESK.asksPerCase * f.left); if (!room(`ask:${id}`, net, FRONTDESK.perNetDay) || (wide !== net && !room(`wide:${id}`, wide, FRONTDESK.perWideDay)) || !room(`all:${where}`, id, most)) return bad('RESOURCE_EXHAUSTED', W.enough, 429);
+      if (isHello(q)) return { doc: { talk: true, answer: W.hello }, status: 200 }; await askedAgain(id, net, wide, String(a.talk || '')); if (r.pays || r.more) r = (await atTill(id)) || r; const f = await funds(r), most = where === 'try' ? FRONTDESK.tryPerDay : Math.min(20_000, FRONTDESK.freePerDay + FRONTDESK.asksPerCase * f.left); if (!room(`ask:${id}`, net, FRONTDESK.perNetDay) || (wide !== net && !room(`wide:${id}`, wide, FRONTDESK.perWideDay)) || !room(`all:${where}`, id, most)) return bad('RESOURCE_EXHAUSTED', W.enough, 429);
       if (where === 'site') { if (!r.live) await serial(id, async () => { const x = await get(id); if (x && !x.live) { x.live = iso(now()); r.live = x.live; await put(x); note('live'); } }); if (!r.seen) behind(look(id, new URL(origin).origin, a.at)); }
       let s = await siteOf(r.host); if (!s && !(await closed(r.host))) { s = await inTime(gather(r.host, r.start), FRONTDESK.waitMs); if (!s) { unroom(`ask:${id}`, net); return { doc: { reading: true, retry_after: 5, says: W.reading }, status: 202 }; } } if (!s || s.error) return { doc: { answer: null, person: true, contact: {}, ...(r.tell?.ok ? { write: true } : {}) }, status: 200 }; if (now() - s.at > FRONTDESK.freshMs && !(await closed(r.host))) behind(gather(r.host, r.start));
       const contact = s.contact || {}, person = { person: true, contact, ...(r.tell?.ok ? { write: true } : {}) };

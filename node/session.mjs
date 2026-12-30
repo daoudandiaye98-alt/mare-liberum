@@ -106,6 +106,7 @@ const seatDoc = (seat, t) => (seat ? { id: seat.id, state: seatStateOf(seat, t),
 
 // a key somebody has paid for: a purchase that was settled, a call paid over x402 with the key sent along, a credit that was paid
 export const trusted = (rec) => !!rec && (!!rec.paidAt || (rec.seats || []).some((x) => x.sale && !/^adv:/.test(x.sale)) || (rec.credits || []).some((c) => c.status === 'paid'));
+const tasted = (rec) => !trusted(rec) && (rec.seats || []).some((x) => /^adv:/.test(x.sale || ''));
 export const courtesyOf = (paths) => Math.max(20, Math.floor(paths * 0.02));
 export function createSessions({ kv, now = () => Date.now(), secret = randomBytes(32) }) {
   const chains = new Map(), dayKeys = new Map();
@@ -416,6 +417,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
     },
     // (since 4.1) the purchases on credit, newest first (for /treasury and /day): what is open, what is due when, what was paid
     async known(h) { const rec = await kv.get(R(idOf(h))); return rec?.h === h && trusted(rec); },
+    // (since 30 December 2026) how many calls are left that somebody bought: the hundred a payment link hands out before it is paid are a taste and no purchase
+    async bought(h) { const rec = await kv.get(R(idOf(h))); return rec?.h === h && !tasted(rec) && ['active', 'overage'].includes(seatStateOf(rec.seat, now())) ? Math.max(0, rec.seat.paths - rec.seat.used) : 0; },
     async credits() { return (await kv.get('credit:list')) || []; },
     // (since 4.0) the overage of all seats, for the treasury: paths past a seat's 5,000, today and in all, and what they are worth
     async overage() { const day = dayOf(now()), today = Number(await kv.get(`seat:over:${day}`)) || 0, all = Number(await kv.get('seat:over:all')) || 0; return { day, today_paths: today, paths: all, usd: Math.round(all * SEAT.overCents) / 100, today_usd: Math.round(today * SEAT.overCents) / 100 }; },
