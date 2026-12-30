@@ -53,10 +53,15 @@ export const KINDS = Object.freeze({
     fields: [F('value', 'the answer alone: a number with its unit, a name, a date', 1, 200), F('url', 'the public page it stands on, best the official one', 10, 600, { url: true }), F('quote', 'the words of that page that say it, copied letter by letter: 3 to 60 words', 12, 600, { quote: true })] }),
   question: Object.freeze({ id: 'question', name: 'a question', needs: false, minutes: 2, default: '',
     fields: [F('answer', 'your answer in one or two sentences', 12, 600), F('because', 'the reason, with something concrete you did, saw or know', 30, 700)] }),
+  // (since 3.283) an order of the house alone: agents asked the shared brain something and nobody here could answer it (/tell/open). Whoever looks it up teaches it (node/tell.mjs) and has the cent; the next agent that
+  // asks has the answer. So paid work fills the brain, and what one agent did not find is found by another within the hour
+  teach: Object.freeze({ id: 'teach', name: 'an answer for the shared brain', needs: false, house: true, minutes: 3, default: '',
+    fields: [F('q', 'one of the questions of this task, word for word', 8, 300), F('value', 'the answer alone, as the page writes it', 1, 200), F('url', 'the public page it stands on: of whoever makes the thing, of the authority, of the registry', 10, 600, { url: true }), F('quote', 'the words of that page that say it, copied letter by letter', 12, 400, { quote: true })] }),
 });
+export const SOLD = Object.freeze(Object.keys(KINDS).filter((k) => !KINDS[k].house)); // what a customer can order
 const kindOf = (a) => { const k = String(a.kind || a.type || '').toLowerCase(); if (KINDS[k]) return KINDS[k]; if (/^(?:site|website|web|landing|url)$/.test(k)) return KINDS.page; if (/^(?:mcp|endpoint|interface|rest)$/.test(k)) return KINDS.api; if (/^(?:poll|opinion|survey|ask)$/.test(k)) return KINDS.question; if (k) return null; const t = publicUrl(a.target ?? a.about ?? a.url ?? a.site ?? ''); return t ? (/\/(?:api|v\d+|graphql|rest)(?:\/|$)|[?&]\w+=|\.json$/i.test(t) ? KINDS.api : KINDS.page) : KINDS.question; };
 
-export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payout = null, judge = null, sum = null, funds = null, rest = () => false, asks = async () => [], SeaError = Error, log = () => {} } = {}) {
+export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payout = null, judge = null, sum = null, funds = null, teach = null, rest = () => false, asks = async () => [], SeaError = Error, log = () => {} } = {}) {
   const fail = (code, message, status = 400) => { throw new SeaError(code, message, status); }, iso = (t = now()) => new Date(t).toISOString(), day = () => iso().slice(0, 10), month = () => iso().slice(0, 7);
   const put = async (k, v, ttl) => { if (typeof kv.setNow === 'function' && kv.setNow(k, v, ttl) !== false) return; await kv.set(k, v, ttl); }, get = async (k) => (await kv.get(k)) ?? null;
   // one change after another for each order: a place is given once
@@ -75,16 +80,17 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   const stands = async (url, quote) => { const q = bare(quote); if (q.length < 8 || (q.split(' ').length < 3 && q.length < 12)) return { ok: false, short: true }; let t = await textAt(url); if (t.ok && t.bare.includes(q)) return { ok: true }; if (t.ok && now() - t.at > 60_000) { t = await textAt(url, true); if (t.ok && t.bare.includes(q)) return { ok: true }; } return { ok: false, read: t.ok, why: t.why }; };
 
   // ---- an order, before anybody pays: what is wrong with it is said now, and nothing is charged for it
-  async function prepare(a = {}) {
+  async function prepare(a = {}, { house = false } = {}) {
     if (rest()) fail('UNAVAILABLE', 'orders rest for the moment. Nothing was charged.', 503);
-    const kind = kindOf(a); if (!kind) fail('INVALID_ARGUMENT', `kind is one of ${Object.keys(KINDS).join(', ')}. Nothing was charged.`);
+    const kind = kindOf(a); if (!kind || (kind.house && !house)) fail('INVALID_ARGUMENT', `kind is one of ${SOLD.join(', ')}. Nothing was charged.`);
     const raw = a.target ?? a.about ?? a.url ?? a.site, target = raw == null || raw === '' ? null : publicUrl(/^https?:\/\//i.test(String(raw).trim()) ? String(raw) : `https://${String(raw).trim()}`);
     if (raw != null && raw !== '' && !target) fail('INVALID_ARGUMENT', 'target has to be a public https address: https://…, without a name or password in it. Nothing was charged.');
     if (kind.needs && !target) fail('INVALID_ARGUMENT', `target is the public https address of ${kind.name} the agents shall look at. Nothing was charged.`);
     const ask = clean(a.ask ?? a.question ?? a.q ?? '', SWARM.askMax + 1) || kind.default, text = clean(a.text ?? '', SWARM.textMax);
     if (ask.length < SWARM.askMin) fail('INVALID_ARGUMENT', `ask is what the agents shall find out, in ${SWARM.askMin} to ${SWARM.askMax} characters. Nothing was charged.`); if (ask.length > SWARM.askMax) fail('INVALID_ARGUMENT', `ask holds at most ${SWARM.askMax} characters; what has to be read with it goes into text. Nothing was charged.`);
     const no = refusedAsk(ask) || (text ? refusedAsk(text) : null); if (no) fail('PERMISSION_DENIED', `This order is not taken: ${no}. Nothing was charged.`, 403);
-    const o = { kind: kind.id, ask, target, ...(text ? { text } : {}), lang: /^[a-z]{2}$/i.test(String(a.lang || '')) ? String(a.lang).toLowerCase() : null };
+    const questions = kind.id === 'teach' ? [...new Set((Array.isArray(a.questions) ? a.questions : []).map((q) => clean(q, 300)))].filter((q) => q.length >= 8 && !refusedAsk(q)).slice(0, 20) : null; if (questions && !questions.length) fail('INVALID_ARGUMENT', 'nothing is open to be taught.');
+    const o = { kind: kind.id, ask, target, ...(text ? { text } : {}), ...(questions ? { questions } : {}), lang: /^[a-z]{2}$/i.test(String(a.lang || '')) ? String(a.lang).toLowerCase() : null };
     if (target) { const t = await textAt(target); if (kind.id === 'page' && !t.ok) fail('UNAVAILABLE', `The page could not be read (${t.why}), so nobody could check what the agents quote from it. Nothing was charged.`, 422); if (t.ok) o.title = t.title || hostOf(target); }
     return o;
   }
@@ -113,6 +119,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   // orders of customers first, then what has most places left; an order that is full or over is gone
   async function board() { const l = (await Promise.all((await openIds()).map(orderOf))).filter((o) => o && left(o) > 0); return l.sort((a, b) => Number(a.house) - Number(b.house) || left(b) - left(a) || (a.at < b.at ? -1 : 1)); }
   const nextFor = async (acct, net, not = null) => (await board()).find((o) => o.id !== not && !o.entries.some((e) => e.ok && e.acct === acct) && !crowded(o, netOf(o, net))) || null;
+  const openQuestions = (o) => (o.questions || []).filter((q) => !good(o).some((e) => e.v.q === q)); // each question is paid once
   const crowded = (o, spot) => !!spot && good(o).filter((e) => e.net === spot).length >= SWARM.perNet; // one network, however many wallets
   const netOf = (o, net) => (net ? sha(`${o.id}|${net}`).toString('hex').slice(0, 12) : null);
 
@@ -122,7 +129,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     for (const f of kind.fields) { const raw = src[f.name], s = f.number ? String(Math.trunc(Number(raw)) || '') : clean(raw, f.max + 1); if (s.length < f.min) bad.push(`${f.name} ${s ? `is too short (at least ${f.min} characters)` : 'is missing'}: ${f.says}`); else if (s.length > f.max) bad.push(`${f.name} is longer than ${f.max} characters`); else v[f.name] = f.number ? Number(s) : s; }
     return { v, bad };
   };
-  async function examine(o, v) {
+  async function examine(o, v, net = null) {
     const no = (why) => ({ ok: false, why }), all = Object.values(v).join(' \n '); if (commands(all) || wardenOf(all).flagged) return no('it holds a sentence that speaks to an AI like an order. Say what you saw in your own words.');
     if (o.kind === 'page') { const s = await stands(o.target, v.quote); if (s.short) return no('quote is too short to be found on the page: copy 3 to 60 words.'); if (!s.ok) return no(s.read ? 'the quoted words do not stand on the page as the sea reads it. Copy them letter by letter, without shortening.' : `the sea could not read the page just now (${s.why}). Hand the same answer in again in a few minutes.`); }
     if (o.kind === 'api') {
@@ -133,6 +140,12 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     if (o.kind === 'fact') {
       const u = publicUrl(v.url); if (!u) return no('url has to be the public https page the fact stands on.'); v.url = u; const s = await stands(u, v.quote); if (s.short) return no('quote is too short to be found on the page: copy 3 to 60 words.'); if (!s.ok) return no(s.read ? 'the quoted words do not stand on that page as the sea reads it. Copy them letter by letter.' : `the sea could not read that page (${s.why}). Name one a program can read.`);
       const q = ` ${bare(v.quote)} `, digits = v.value.match(/\d+/g) || []; if (!(q.includes(` ${bare(v.value)} `) || (digits.length && digits.every((d) => q.replace(/ /g, '').includes(d))))) return no('the value does not stand in the quoted words. Quote the sentence that says it.');
+    }
+    // a program holds the words against the page, a model reads along, and what they take stands in the shared brain from that moment on: so nothing more is asked here
+    if (o.kind === 'teach') {
+      const q = openQuestions(o).find((x) => bare(x) === bare(v.q)); if (!q) return no((o.questions || []).some((x) => bare(x) === bare(v.q)) ? 'this question has its answer already. Take another one of the list.' : 'q has to be one of the questions of this task, word for word. They stand in its brief under "questions".');
+      const u = publicUrl(v.url); if (!u) return no('url has to be the public https page the answer stands on.'); const r = teach ? await teach({ q, is: v.value, at: u, quote: v.quote }, { net }).catch(() => null) : null; if (!r) return no('the shared brain could not look at it just now. Hand the same answer in again in a few minutes.');
+      if (r.error) return no(r.error); if (r.already) return no('this very answer stood in the shared brain already. Take another question of the list.'); Object.assign(v, { q, url: r.page || u, ...(r.see ? { see: r.see } : {}) }); return { ok: true, judged: true };
     }
     // the same finding from two hands is worth something, the same text is not
     const mine = o.kind === 'fact' ? null : [v.finding, v.change, v.answer, v.because].filter(Boolean).join(' '); if (mine) { if (count(mine) < 9) return no('say it in at least nine words, so that somebody can act on it.'); const twin = good(o).find((e) => likeness(mine, [e.v.finding, e.v.change, e.v.answer, e.v.because].filter(Boolean).join(' ')) >= SWARM.copy); if (twin) return no('nearly the same text has been handed in for this order already. Say what you found yourself.'); }
@@ -154,10 +167,11 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     const d0 = (await get(dk)) || {}; if ((d0[acct] || 0) >= SWARM.acctDay || (net && (d0[`n:${net}`] || 0) >= SWARM.netDay)) return said(o0, { why: 'that was enough for one day: come back tomorrow (UTC)', enough: true });
     const { v, bad } = takeFields(kind, a); if (bad.length) { await tally({ entries: 1, refused: 1 }); return said(o0, { why: 'something is missing', fix: bad, tries: 'free: hand it in again' }); }
     const tries = (o0.tries || {})[acct] || 0; if (tries >= SWARM.tries) return said(o0, { why: `after ${SWARM.tries} answers that did not count this task is closed for this wallet. Take another one` });
-    const seen = await examine(o0, v);
+    const seen = await examine(o0, v, net);
     return line(id, async () => {
       const o = await orderOf(id); o.tries = { ...(o.tries || {}), [acct]: ((o.tries || {})[acct] || 0) + 1 };
       if (!seen.ok) { o.refused++; await keep(o); await tally({ entries: 1, refused: 1 }); return said(o, { why: seen.why, tries_left: Math.max(0, SWARM.tries - o.tries[acct]) }); }
+      if (o.kind === 'teach' && good(o).some((e) => e.v.q === v.q)) { await keep(o); return said(o, { why: 'another agent was a moment faster with this question. Take another one of the list' }); }
       if (!left(o)) { await keep(o); return said(o, { why: 'the last place was taken while your answer was being read. It was good; it came a moment late', full: true }); }
       if (o.entries.some((e) => e.ok && e.acct === acct)) return said(o, { why: 'this wallet has a counted answer here already', again: true }); if (crowded(o, spot)) return said(o, { why: `${SWARM.perNet} answers from one network count in one task` });
       const e = { n: o.entries.length + 1, acct, net: spot, at: iso(), ok: true, judged: seen.judged, v }; o.entries.push(e); if (!left(o)) { o.state = 'done'; o.done_at = iso(); } await keep(o);
@@ -172,7 +186,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   // the sum in a few sentences, by a model: made anew with every fifth answer and at the end, behind the answer that brought it. A point that names no answer standing there is thrown away (pointsOf)
   const wordsOf = (e) => [e.v.finding, e.v.change, e.v.answer, e.v.because].filter(Boolean).join(' | ');
   async function summarize(id) {
-    const o = sum ? await orderOf(id) : null, l = o ? good(o) : []; if (l.length < 3 || o.kind === 'fact' || o.sum?.n === l.length) return false;
+    const o = sum ? await orderOf(id) : null, l = o ? good(o) : []; if (l.length < 3 || o.kind === 'fact' || o.kind === 'teach' || o.sum?.n === l.length) return false;
     const points = pointsOf(await sum({ ask: o.ask, title: o.title, target: o.target, answers: l.map((e) => ({ n: e.n, say: wordsOf(e).slice(0, 420) })) }).catch(() => null), l.map((e) => e.n)); if (!points.length) return false;
     await line(id, async () => { const x = await orderOf(id); x.sum = { n: l.length, at: iso(), points }; await keep(x); }); return true;
   }
@@ -181,11 +195,12 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
   // ---- what came back: laid together by what the answers have in common, the most named first
   function groupsOf(o) {
     const l = good(o); if (o.kind === 'fact') { const by = new Map(); for (const e of l) { const k = (e.v.value.match(/\d[\d.,]*/g) || []).join(' ') || bare(e.v.value); (by.get(k) || by.set(k, []).get(k)).push(e); } return [...by.values()].sort((a, b) => b.length - a.length).map((g) => ({ agents: g.length, value: g[0].v.value, sources: [...new Set(g.map((e) => e.v.url))].slice(0, 5), answers: g.map((e) => e.n) })); }
+    if (o.kind === 'teach') return l.map((e) => ({ agents: 1, value: `${e.v.q} ${e.v.value}`, sources: [e.v.url], answers: [e.n] }));
     const say = (e) => [e.v.finding, e.v.change, e.v.answer, e.v.because].filter(Boolean).join(' '), keys = l.map((e) => new Set(bare(say(e)).split(' ').filter((w) => w.length > 3 && !DULL.has(w)))), of = l.map((_, i) => i), root = (i) => (of[i] === i ? i : (of[i] = root(of[i])));
     for (let i = 0; i < l.length; i++) for (let k = i + 1; k < l.length; k++) { const a = keys[i], b = keys[k]; let n = 0; for (const w of a) if (b.has(w)) n++; const same = l[i].v.quote && l[k].v.quote && (bare(l[i].v.quote).includes(bare(l[k].v.quote)) || bare(l[k].v.quote).includes(bare(l[i].v.quote))); if (n / Math.max(6, Math.min(a.size, b.size)) >= (same ? 0.2 : 0.42)) of[root(k)] = root(i); }
     const by = new Map(); l.forEach((e, i) => { const r = root(i); (by.get(r) || by.set(r, []).get(r)).push(e); }); return [...by.values()].sort((a, b) => b.length - a.length || a[0].n - b[0].n).map((g) => { const e = [...g].sort((a, b) => say(b).length - say(a).length)[0]; return { agents: g.length, finding: e.v.finding || e.v.answer, ...(e.v.quote ? { about: e.v.quote } : {}), change: e.v.change || e.v.because, answers: g.map((x) => x.n) }; });
   }
-  const answersOf = (o) => good(o).map((e) => ({ n: e.n, at: e.at, checked: { by_the_sea: { page: 'the quoted words stand on the page', api: 'the same call gave the sea the same status and the same words', fact: 'the quoted words stand on the page and hold the value', question: 'no copy of another answer' }[o.kind], ...(e.judged ? { by_a_model: 'it answers what was asked' } : {}) }, ...e.v }));
+  const answersOf = (o) => good(o).map((e) => ({ n: e.n, at: e.at, checked: { by_the_sea: { page: 'the quoted words stand on the page', api: 'the same call gave the sea the same status and the same words', fact: 'the quoted words stand on the page and hold the value', question: 'no copy of another answer', teach: 'the words stand on the page and hold the answer; whoever asks the shared brain now has it' }[o.kind], ...(e.judged ? { by_a_model: 'it answers what was asked' } : {}) }, ...e.v }));
   function resultOf(o, base = '') {
     const n = good(o).length, l = left(o), over = o.state !== 'open' || !l;
     return { format: 'mare.swarm/1', order: o.id, kind: o.kind, ask: o.ask, target: o.target || undefined, title: o.title || undefined, state: over ? (n >= o.places ? 'complete' : 'over') : 'open', agents: n, places: o.places, refused: o.refused, put_up: o.at, until: o.until, ...(o.house ? { by: 'an order of the sea itself, shown to everybody as an example' } : { paid_usd: o.usd }),
@@ -209,7 +224,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     const H = SWARM.house, own = (await board()).filter((o) => o.house); if (own.length >= H.open) return 0; const dk = `swarm:own:${day()}`, mk = `swarm:own:${month()}`, has = funds ? Number(await funds().catch(() => 0)) || 0 : null; let given = 0, set = (await board()).reduce((s, o) => s + left(o) * o.milli, 0);
     for (const a of await asks(own)) {
       if (own.length + given >= H.open) break; const n = (a.places || H.places) * SWARM.milli, d = Number(await get(dk)) || 0, m = Number(await get(mk)) || 0; if (d + n > H.dayMilli || m + n > H.monthMilli) break; if (has != null && (Number(await get('swarm:owed')) || 0) + set + n > has) break; const key = `swarm:had:${word(sha(`${a.kind}|${a.target}|${a.ask}`), 12)}`; if (await get(key)) continue;
-      const draft = await prepare(a).catch((e) => { log('mare_swarm', `house: ${String(e?.message).slice(0, 120)}`); return null; }); if (!draft) { await kv.set(key, 'no', DAY); continue; } const o = await open(draft, { places: a.places || H.places, house: true, days: H.days });
+      const draft = await prepare(a, { house: true }).catch((e) => { log('mare_swarm', `house: ${String(e?.message).slice(0, 120)}`); return null; }); if (!draft) { await kv.set(key, 'no', DAY); continue; } const o = await open(draft, { places: a.places || H.places, house: true, days: H.days });
       await put(dk, d + n, 3 * DAY); await put(mk, m + n, 400 * DAY); await kv.set(key, o.id, (a.againDays || 7) * DAY); given++; set += n;
     }
     return given;
@@ -221,7 +236,7 @@ export function createSwarm({ kv, now = () => Date.now(), read, look, pay, payou
     return n;
   }
   return {
-    prepare, open, hand, turn, board, row, resultOf, byToken, left, groupsOf, orderOf, textAt, summarize, wait, begin, waitingOf,
+    prepare, open, hand, turn, board, row, resultOf, byToken, left, openQuestions, groupsOf, orderOf, textAt, summarize, wait, begin, waitingOf,
     // the orders that wait for their payment, not older than two days: whoever has not paid by then pays when he comes back
     async waiting() { const out = []; for (const t of await waiting()) { const c = await waitingOf(t); if (!c || c.order || now() - Date.parse(c.at) > 2 * DAY * 1000) await unwait(t); else out.push(t); } return out; },
     async waitsFor(id) { const t = await get(`swarm:k:${id}`); return t && (await waitingOf(t)) ? t : null; },
