@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto';
 import { asLand, countryFigure, countriesIn, STATUS } from './facts.mjs';
 import { EOL_ALIASES } from './everyday.mjs';
 import { readCve, sayCve, packagesOf, ghsaOf, OSV } from './cve.mjs';
-import { bookName } from './pkgname.mjs';
+import { keepersOf, inBoth } from './pkgname.mjs';
 
 export const EXACT = Object.freeze({ hedgeMs: 350, afterMs: 700, deadlineMs: 2200, lateMs: 12_000, lateMost: 8, bytes: 3_000_000, kept: 5000, text: 1200, freeMs: 600_000, perHostMs: 1000, tide: 12, tideDays: 14 });
 const MIN = 60_000, HOUR = 3_600_000, DAY = 86_400_000, enc = encodeURIComponent;
@@ -108,9 +108,10 @@ function packAsk(goal, words) {
   return packOf(e.id, n, lic, dated);
 }
 // (since 3.260) "fastapi latest version release date": no registry is said, and only one of them has a package people know by this name (config/known/names.json). A name both have stays a question
+const ofOne = (n) => { const [id] = keepersOf(n), by = inBoth(); return by.has(n.toLowerCase()) ? null : id; };
 function bareAsk(goal, words) {
   if (ECO.some((e) => e.say.test(goal)) || !W('versions?|releases?|release-date').test(goal) || !W('latest|newest|current|recent|aktuelle\\p{L}*|neueste\\p{L}*|letzte\\p{L}*|date|day|datum').test(goal)) return null; const dated = DATED.test(goal), left = rest(dated ? words.filter((w) => !DATEWORDS.test(w)) : words, ALL(`${PACK}|${NEWWORDS}`)); if (left.length !== 1) return null;
-  const n = left[0].toLowerCase(), id = bookName(n); return id && id !== 'both' ? packOf(id, n, false, dated) : null;
+  const n = left[0].toLowerCase(), id = ofOne(n); return id ? packOf(id, n, false, dated) : null;
 }
 // (since 3.256) "and when was it published": the version from its registry, and the day of that very version from deps.dev, asked for once the version is known.
 // Where the day does not come in time the version stands without it
