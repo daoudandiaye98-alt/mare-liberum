@@ -348,7 +348,9 @@ const SEA = [];
 // <here> on both sides, and the last line as before (that the links stay on the page: tools/deepblue-proof.mjs). It stands in this file
 // because a control runs this proof in a copy that holds no other tool
 const twinHere = (md, base, path) => String(md).replaceAll(`](${base}${path}#`, '](<here>#').replaceAll(`](${base}/#`, '](<here>#').replaceAll(`](${base}${path}?`, '](<here>?').replaceAll(`](${base}/?`, '](<here>?').replaceAll(' · Ask the brain: ', ' · Ask first: ');
-await proof('every page of the sea (as this node serves it) through toMarkdown, leanMarkdown and the .md twin: leanMarkdown the same bytes on every page; toMarkdown and the twin the same bytes where the page holds no code, only whitespace inside code where it does', async () => {
+// (since 30 December 2026) two labels a page lays side by side by its style alone are two words: letter for letter the text of before, with a space put between them here and there and nothing else (tools/mended-proof.mjs)
+const onlySpaces = (now, before, what) => { let i = 0, put = 0; for (let k = 0; k < before.length; k++) { while (now[i] !== before[k] && now[i] === ' ') { i++; put++; } assert.equal(now[i], before[k], `${what}: at ${i}: ${JSON.stringify(now.slice(Math.max(0, i - 40), i + 40))}`); i++; } assert.equal(i, now.length, what); assert.ok(put <= 200, `${what}: ${put} spaces`); };
+await proof('every page of the sea (as this node serves it) through toMarkdown, leanMarkdown and the .md twin: leanMarkdown the same letters on every page, a space between two labels apart; toMarkdown and the twin the same bytes where the page holds no code, only whitespace inside code where it does', async () => {
   const { HUB_PATHS } = await imp(ROOT, 'hubs.mjs');
   for (const p of HUB_PATHS) { if (p === '/' || p === '/works') continue; const r = await node.call(p, { accept: 'text/html', ua: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0 Safari/537.36', ip: fresh() }); if (r.status === 200 && /<main/.test(r.text)) SEA.push([p, r.text]); }
   assert.ok(SEA.length >= 50, `${SEA.length} pages`);
@@ -361,7 +363,7 @@ await proof('every page of the sea (as this node serves it) through toMarkdown, 
       ['the twin', twinHere(node.agentmd.pageMarkdown(html, url, BASE).md, BASE, p), twinHere(ref.agentmd.pageMarkdown(html, url, BASE).md, BASE, p)],
     ];
     const holdsCode = /<pre\b/i.test(html);
-    for (const [what, now, before] of outs) { if (!holdsCode || what === 'leanMarkdown') { assert.equal(now, before, `${p} ${what}`); same++; } else { onlyCodeDiffers(now, before, `${p} ${what}`); code++; } }
+    for (const [what, now, before] of outs) { if (what === 'leanMarkdown') { onlySpaces(now, before, `${p} ${what}`); same++; } else if (!holdsCode) { assert.equal(now, before, `${p} ${what}`); same++; } else { onlyCodeDiffers(now, before, `${p} ${what}`); code++; } }
   }
   assert.ok(same >= 100 && code >= 8, `${same} answers the same, ${code} with code`);
 });

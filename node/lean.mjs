@@ -408,6 +408,9 @@ function signOf(cell) {
 }
 const formula = (k) => one(entities(attrs(k).alttext || /<annotation[^>]*tex[^>]*>([\s\S]*?)<\/annotation>/i.exec(k.inner || '')?.[1] || String(k.inner || '').replace(/<annotation[\s\S]*?<\/annotation(?:-xml)?>/gi, '').replace(/<msup>\s*(<m\w+>[^<]*<\/m\w+>)\s*(<m\w+>[^<]*<\/m\w+>)\s*<\/msup>/gi, '$1^$2').replace(/<mfrac>\s*(<m\w+>[^<]*<\/m\w+>)\s*(<m\w+>[^<]*<\/m\w+>)\s*<\/mfrac>/gi, '$1/$2').replace(/<[^>]+>/g, ' '))).slice(0, 600);
 const PILCROW = /^[¶#§🔗⚓]$|^(permalink|link to this (heading|section)|anchor|copy link)$/i;
+// a word cut in two for its looks (one letter in a box of its own, a figure beside its figures) stays one word
+const LABEL = new Set('span b strong em i small label mark abbr cite u bdi bdo data output q var font big ins'.split(' '));
+const twoWords = (a, b) => a.trim().length > 1 && b.trim().length > 1 && /[\p{L}\p{N}:;!?)%]$/u.test(a) && /^[\p{L}\p{N}([€$£]/u.test(b) && !(/\d$/.test(a) && /^\d/.test(b));
 function writer(page, base) {
   const seen = new Set(), links = [];
   const pageKey = page ? page.origin + page.pathname + page.search : '';
@@ -420,7 +423,7 @@ function writer(page, base) {
     return { abs, short: page && x.origin === page.origin ? (x.pathname + x.search + x.hash) || '/' : abs, host: x.hostname, path: x.pathname };
   };
   const md = (el, st) => {
-    let out = '', at = -1;
+    let out = '', at = -1, said = '', beside = -2;
     for (const k of el.kids) {
       at++; if (!isEl(k)) { out += st.pre ? entities(k) : entities(k).replace(/[\s ]+/g, ' '); continue; }
       const t = k.tag;
@@ -461,7 +464,8 @@ function writer(page, base) {
       if (t === 'dl') { out += `\n\n${dl(k, st)}\n\n`; continue; }
       if (t === 'blockquote') { const x = tidy(md(k, st)); if (x) out += `\n\n${x.split('\n').map((l) => `> ${l}`).join('\n')}\n\n`; continue; }
       if (BLOCK.has(t) || t.includes('-')) { out += `\n\n${md(k, st)}\n\n`; continue; }
-      out += md(k, st);
+      // (since 3.280) two labels that a page lays side by side by its style alone were written as one word: "1,000 mMidnight zone", "FindThe current"
+      const x = md(k, st), label = LABEL.has(t); out += (label && beside === at - 1 && twoWords(said, x) ? ' ' : '') + x; if (label) { said = x; beside = at; }
     }
     return out;
   };
