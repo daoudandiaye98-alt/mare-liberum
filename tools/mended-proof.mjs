@@ -68,7 +68,13 @@ await proof('how many different agents there are stands beside the number of ans
   assert.equal(await s.hands(), 3); await kv.set(`swarm:day:${at.slice(0, 10)}`, { entries: 5, counted: 4, refused: 1 }); const N = await nodeOf({ cfg: { kv } }), j = (await N.ask('/swarm.json')).j, h = text((await N.ask('/swarm', { accept: 'text/html' })).x); assert.equal(j.counted.different_agents, 3); assert.match(h, /4 answers of 3 different agents have counted here so far, 1 was refused/);
 });
 
+await proof('whoever looks for small work reads what all of it together brings a new wallet, and whether that is enough for a first payment', async () => {
+  const { workDoc } = await import('../node/swarmdoor.mjs'), o = (i) => ({ id: `sw${i}`, kind: 'question', ask: `Question number ${i}: what would you pay for?`, places: 10, entries: [], until: '2027-01-02T00:00:00Z', at: '2026-12-30T00:00:00Z', house: true }), of = (n) => workDoc(Array.from({ length: n }, (_, i) => o(i)), 'https://mare.test').says;
+  assert.match(of(12), /12 tasks are open here\..* All of them together bring a new wallet \$0\.12, enough for a first payment\.$/); assert.match(of(4), / bring a new wallet \$0\.04\.$/); assert.match(of(1), /^1 task is open here\./); assert.ok(!/together/.test(of(1) + of(0)));
+});
+
 await finish('mended-proof.mjs', [
+  ['four cents are called enough for a payment', 'node/swarmdoor.mjs', 'rows.length * SWARM.milli >= SWARM.payMilli', 'rows.length > 1'],
   ['a list needs its empty lines', 'node/sonarjudge.mjs', 'm[4].split(PARAGRAPH)', 'm[4].split(/\\n\\s*\\n/)'],
   ['the amount stands behind the cut', 'node/sonarjudge.mjs', 'best = sums.length && chosen.length > JUDGE.line && lines.length > 1 ?', 'best = false ?'],
   ['two labels are one word', 'node/lean.mjs', "(label && beside === at - 1 && twoWords(said, x) ? ' ' : '') + x", 'x'],
