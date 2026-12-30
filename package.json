@@ -193,6 +193,7 @@
     "proof:lookedat": "node tools/lookedat-proof.mjs",
     "proof:mended": "node tools/mended-proof.mjs",
     "proof:sharecard": "node tools/sharecard-proof.mjs",
+    "proof:claim402": "node tools/claim402-proof.mjs",
     "proof:pdf": "node tools/pdf-proof.mjs",
     "proof:pack": "node tools/pack-proof.mjs",
     "proof:checkout": "node tools/checkout-proof.mjs",

@@ -437,6 +437,7 @@ export const OFFER = {
   // (since 3.134) the path packs by card, for everyone, in USD: each payment link sends the browser back to /seat/confirm, which
   // credits exactly that pack on the key the link named (node/shop.mjs CARD_PACKS)
   micro: 'https://buy.stripe.com/cNi6oA5TG4sQgZNbLDes00G',           // Micro pack, 0.99 USD once, 1,000 calls, 30 days (plink_1UiWns4IVkazyZLzJwFFkFrS)
+  agents: 'https://buy.stripe.com/cNiaEQ2Hu9Na4d102Ves00V',          // "25 AI agents test your page", 0.99 USD once: the micro pack under the name of what was ordered at /swarm (plink_1UsHyj4IVkazyZLzC5KgtNXc; node/shop.mjs SWARM_PACK)
   paths500: 'https://buy.stripe.com/00w00c1Dq4sQ6l99Dves00H',        // 500 agent paths, 3 USD once, 30 days (plink_1UiWoD4IVkazyZLzWWc1XzlH)
   paths2000: 'https://buy.stripe.com/cNi28k81OaRedNB8zres00I',       // 2,000 agent paths, 9 USD once, 30 days (plink_1UiWoE4IVkazyZLzl91czW99)
   paths50k: 'https://buy.stripe.com/6oU7sE95SgbyfVJ16Zes00J',        // 50,000 agent paths, 199 USD once, 90 days (plink_1UiWoF4IVkazyZLzjsebQ4sL)
