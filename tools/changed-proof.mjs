@@ -42,7 +42,7 @@ await proof('the highest stable version on that day, the version now, and each n
 });
 say('which');
 await proof('a name two registries know goes to the living one, and to both where both live; a file says which registry it means', async () => {
-  const d = await ask('lamp'); assert.equal(d.changed.length, 1); assert.equal(d.changed[0].kind, 'npm package'); const t = await ask('twin'); assert.deepEqual(t.changed.map((x) => x.kind).sort(), ['PyPI package', 'npm package']); assert.equal((await ask('@sea/kit')).changed[0].majors[0].major, '1'); assert.equal((await ask('{"dependencies":{"lamp":"^2.0.0"}}')).changed[0].your_file_says, '^2.0.0'); assert.equal((await row('cargo:ember')).kind, 'crate');
+  const d = await ask('lamp'); assert.deepEqual([d.changed.length, d.same.length], [1, 0], 'the namesake nobody has touched since 2012 is not shown beside it'); assert.equal(d.changed[0].kind, 'npm package'); const t = await ask('twin'); assert.deepEqual(t.changed.map((x) => x.kind).sort(), ['PyPI package', 'npm package']); assert.equal((await ask('@sea/kit')).changed[0].majors[0].major, '1'); assert.equal((await ask('{"dependencies":{"lamp":"^2.0.0"}}')).changed[0].your_file_says, '^2.0.0'); assert.equal((await row('cargo:ember')).kind, 'crate');
 });
 await proof('a product with lines says what lost its support since and what loses it within half a year; a language has lines and no package', async () => {
   const x = (await ask('lamp.js')).changed[0]; assert.equal(x.name, 'Lamp.js'); assert.equal(x.now.version, '4.2.0'); assert.deepEqual(x.support.ended, [{ line: '2', day: '2026-04-01' }]); assert.deepEqual(x.support.ends_soon, [{ line: '3', day: '2027-03-01' }]);
