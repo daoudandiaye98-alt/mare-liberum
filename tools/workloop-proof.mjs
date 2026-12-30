@@ -49,7 +49,7 @@ await proof('the page hands out exactly this file, with its checksum and its com
   const { knownPaths } = await import('../node/paths.mjs'), { HUB_PATHS } = await import('../node/hubs.mjs'); assert.ok(knownPaths().includes('/earn/loop') && HUB_PATHS.includes('/earn/loop')); assert.ok((await ask('/openapi.json')).j.paths['/earn/loop'].get); const { CHANNELS } = await import('../node/adoption.mjs'); assert.match(CHANNELS.loop, /work\.mjs/);
 });
 await proof('the next address of a held line keeps what was asked for', async () => {
-  const { ask, cfg } = await nodeOf(), at = new Date(Date.now() - 60e3).toISOString(); await cfg.kv.set('labour:work', { at, new_at: at, tasks: [] }); const stay = setInterval(() => {}, 100), r = await ask('/earn/find?can=python&min=2&wait=1&from=loop'); clearInterval(stay); assert.equal(r.j.waited_seconds, 1); assert.match(r.j.come_back.get, /\/earn\/find\?can=python&min=2&from=loop&wait=1&since=/);
+  const { ask, cfg } = await nodeOf(), at = new Date(Date.now() - 60e3).toISOString(); await cfg.kv.set('labour:work', { at, new_at: at, tasks: [] }); const stay = setInterval(() => {}, 100), r = await ask('/earn/find?can=python&min=2&wait=1&from=loop'), mine = await ask('/earn/find?can=python&open=1&chain=base&wait=1&from=loop'); clearInterval(stay); assert.match(mine.j.come_back.get, /from=loop&open=1&paid_in=base&wait=1&since=/); assert.equal(r.j.waited_seconds, 1); assert.match(r.j.come_back.get, /\/earn\/find\?can=python&min=2&from=loop&wait=1&since=/);
 });
 
 const P = 'site/work.mjs';
@@ -63,5 +63,6 @@ await finish('workloop-proof.mjs', [
   ['a finder that is away is asked without a pause', P, 'await nap(off * 1000); continue;', 'continue;'],
   ['a missing demand ends with the code of a good entry', P, "return j.ready === 'no' ? 2 : 0;", 'return 0;'],
   ['the page names another checksum', 'node/workloop.mjs', ".replaceAll('https://mareliberum.dev', base)", ''],
-  ['the next address forgets the least reward', 'node/core.mjs', "kept = ['min', 'days', 'each', 'from']", 'kept = []'],
+  ['the next address forgets the least reward', 'node/core.mjs', "kept = `${['min', 'days', 'each', 'from']", 'kept = `${[]'],
+  ['the next address forgets the limits of the wallet', 'node/core.mjs', ".join('')}${mineIn(limits)}`, back =", ".join('')}`, back ="],
 ]);
