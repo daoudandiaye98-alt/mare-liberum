@@ -8,7 +8,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 
 const MIN = 60_000, DAY = 86_400_000;
-export const ALT = Object.freeze({ path: '/alt', data: '/alt.json', micro: 10_000, units: 10, usd: 0.01, signs: 140, bytes: 3_000_000, pageBytes: 2_000_000, free: 40, whole: 1000, daily: 60, pictures: 10_000, samples: 3, chunk: 200, days: 60, lanes: 4, jobs: 6, perNetDay: 5, perDay: 600, most: 10_000, growMost: 500, growNow: 20, waitMs: 14_000, tickMs: 5_000, kept: 60, asked: 80 });
+export const ALT = Object.freeze({ path: '/alt', data: '/alt.json', micro: 10_000, units: 10, usd: 0.01, signs: 140, bytes: 3_000_000, pageBytes: 2_000_000, free: 40, whole: 1000, daily: 60, pictures: 10_000, samples: 3, chunk: 200, days: 60, lanes: 4, jobs: 6, perNetDay: 5, perDay: 600, most: 10_000, growMost: 500, growNow: 20, waitMs: 14_000, tickMs: 5_000, kept: 60, asked: 80, payMs: 26 * 60 * MIN });
 const root = (b) => String(b || '').replace(/\/+$/, ''), sha = (s) => createHash('sha256').update(String(s)).digest('hex'), iso = (t) => new Date(t).toISOString();
 const said = (v, n = 300) => String(v ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const no = (code, message, status = 422) => { throw Object.assign(new Error(message), { code, status }); };

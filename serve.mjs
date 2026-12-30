@@ -204,6 +204,8 @@ if (process.env.MARE_STATE) ours.versions = createVersions({ disk: versionDisk(j
 // there it says "not ready"
 if (nexus) ours.nexus = nexus;
 const mindLine = process.env.MARE_MIND !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET }) : null; if (mindLine) ours.mindLine = mindLine;
+// (since 30 December 2026) the eyes: pictures are looked at by a function of their own (deploy/mare-eyes.ts), with the same proof and the same purses
+const eyesLine = process.env.MARE_ALT !== 'off' ? createMindLine({ url: process.env.MARE_DB_URL, secret: process.env.MARE_DB_SECRET, path: '/functions/v1/mare-eyes' }) : null; if (eyesLine) ours.eyesLine = eyesLine;
 const seaNow = () => db.flow || seaOf(db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...ours }, base);
 const inner = (path, ua, init = {}) => handle(new Request(base + path, { ...init, headers: { 'user-agent': ua, 'x-forwarded-for': '127.0.0.1', accept: 'application/json', ...(init.headers || {}) } }), db, { kv, seed, site, watchSeed, waitUntil, geoIndex, indexnowKey, shelf, download, ledger, pulse, ...(dock ? { dock } : {}), ...(projects ? { projects } : {}), ...ours, ...(geoOf ? { geoOf } : {}), ...(disk ? { stateSave: saveSoon } : {}) });
 try {

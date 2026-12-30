@@ -186,6 +186,7 @@
     "proof:standing": "node tools/standing-proof.mjs",
     "proof:meant": "node tools/meant-proof.mjs",
     "proof:frontdesk": "node tools/frontdesk-proof.mjs",
+    "proof:alttext": "node tools/alttext-proof.mjs",
     "proof:ownsettle": "node tools/ownsettle-proof.mjs",
     "proof:panel": "node tools/panel-proof.mjs",
     "proof:customerdoor": "node tools/customerdoor-proof.mjs",
