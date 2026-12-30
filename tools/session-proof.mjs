@@ -429,7 +429,7 @@ await proof('/openapi.json: POST and GET /session and GET /session/{id}, free (s
   const o = (await call('/openapi.json', { ip: '127.0.0.1' })).j;
   for (const [p, m] of [['/session', 'post'], ['/session', 'get'], ['/session/{id}', 'get']]) { const op = o.paths[p]?.[m]; assert.ok(op, `${m} ${p}`); assert.deepEqual(op.security, []); assert.equal(op['x-payment-info'], undefined); }
   assert.deepEqual(Object.keys(o.paths['/session'].post.requestBody.content['application/json'].schema.properties), ['callback_url', 'agent']);
-  const paid = Object.entries(o.paths).flatMap(([p, ops]) => Object.entries(ops).filter(([, op]) => op['x-payment-info']).map(([m]) => `${m.toUpperCase()} ${p}`)); assert.equal(paid.length, 31); assert.ok(!paid.some((x) => /session/.test(x)));
+  const paid = Object.entries(o.paths).flatMap(([p, ops]) => Object.entries(ops).filter(([, op]) => op['x-payment-info']).map(([m]) => `${m.toUpperCase()} ${p}`)); assert.equal(paid.length, 36); assert.ok(!paid.some((x) => /session/.test(x)));
 });
 await proof('llms.txt says how (one call, the doors, the header, the bookmark, the limits); the privacy notice says what is kept, in German and in English', async () => {
   const l = (await call('/llms.txt', { ip: '127.0.0.1', accept: 'text/plain' })).text;
