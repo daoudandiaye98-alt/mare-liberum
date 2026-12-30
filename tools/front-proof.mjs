@@ -127,7 +127,7 @@ await finish('front-proof.mjs', [
   ['who was turned away while he had his copy is nobody', 'node/front.mjs', 'if (given && rest && (r.statusCode >= 500 || r.statusCode === 429)) note(req);', ''],
   ['who had his copy when the node broke off is nobody', 'node/front.mjs', 'end(null); if (given && rest) note(req); if (given', 'end(null); if (given'],
   ['a payment that may have been taken is called not charged', 'node/front.mjs', 'sorry(res, PAYS(req.headers));', 'sorry(res);'],
-  ['a rush on the pages that sell goes to the node', 'node/front.mjs', '(?:customers|customers\\/versus|de\\/kunden|pick|swarm|cents|(?:de\\/)?home-assistant)$|', ''],
+  ['a rush on the pages that sell goes to the node', 'node/front.mjs', '(?:customers|customers\\/versus|de\\/kunden|pick|swarm|cents|(?:de\\/)?home-assistant|research\\/checked|de\\/recherche)$|', ''],
   ['a question is answered with a copy', 'node/front.mjs', 'if (!OPEN.test(u)) return null;', ''],
   ['a key gets the copy of a stranger', 'node/front.mjs', 'for (const k in h) if (OWNED.test(k)) return null;', ''],
   ['an answer that is for one alone is kept', 'node/front.mjs', "|| /private|no-store/.test(cc) || h['set-cookie']", ''],
