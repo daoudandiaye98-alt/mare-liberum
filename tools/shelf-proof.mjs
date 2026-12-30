@@ -37,7 +37,7 @@ await proof('a page that was too slow is not named as its own way; a way that wa
   const slow = gloveOf(BASE, { url: 'https://slow.example/a', host: 'slow.example', error: 'the page did not answer in time (timeout)' }, 'https://slow.example/a'); assert.equal(slow.next, null); assert.match(slow.would, /another source/); assert.doesNotMatch(slow.would, /once more/);
   const way = gloveOf(BASE, { url: 'https://x.example/a', host: 'x.example', error: 'timeout', way: { url: 'https://x.example/llms.txt', by: 'x.example', gives: 'its own guide' } }, 'https://x.example/a'); assert.match(way.next, /\/r\/https:\/\/x\.example\/llms\.txt/);
 });
-await proof('the short guide says what to do when the own read failed', async () => { const g = await N.ask('/llms.txt', { accept: 'text/plain' }); if (g.s === 200) assert.match(g.x, /your own fetch failed\? .*\/read\?url=<address>&after=403/); const { shortGuide } = await import('../node/tariff.mjs'); assert.match(shortGuide(BASE), /your own fetch failed\? Say why/); });
+await proof('the short guide says what to do when the own read failed', async () => { const g = await N.ask('/llms.txt', { accept: 'text/plain' }); if (g.s === 200) assert.match(g.x, /Your own fetch failed\? .*\/read\?url=<address>&after=403/); const { shortGuide } = await import('../node/tariff.mjs'); assert.match(shortGuide(BASE), /Your own fetch failed\? Say why/); });
 
 await proof('the file that makes the entry in the Agent Phonebook ours: both doors on this host, in plain words, each answers', async () => {
   const r = await N.ask('/.well-known/agent-phonebook.json'); assert.equal(r.s, 200); assert.equal(r.j.agents.length, 2); for (const a of r.j.agents) { assert.ok(a.endpoint.startsWith(`${BASE}/`), a.endpoint); assert.ok(['a2a', 'mcp'].includes(a.protocol)); assert.ok(a.name.length <= 60 && a.description.length <= 300, a.name); assert.doesNotMatch(a.description, /\bsea\b/); assert.notEqual((await N.ask(new URL(a.endpoint).pathname)).s, 404); }
@@ -50,5 +50,5 @@ await finish('shelf-proof.mjs', [
   ['the schema of the route left out', 'node/pay.mjs', "  schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {\n    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body']", "  scheme: { type: 'object', properties: {\n    input: { type: 'object', required: ['type', 'method', 'bodyType', 'body']"],
   ['the description lost on the way', 'node/pay.mjs', 'paymentPayload: learned(pay, t),', 'paymentPayload: { ...learned(pay, t), extensions: undefined },'],
   ['the slow page named again', 'node/orderh.mjs', "(own ? `${b}/r/${way.url}?via=glove` : way.url) : null;", "(own ? `${b}/r/${way.url}?via=glove` : way.url) : slow ? `${b}/r/${r.url}` : null;"],
-  ['the guide silent about a failed read', 'node/tariff.mjs', ' · your own fetch failed? Say why', ' · something else: say'],
+  ['the guide silent about a failed read', 'node/tariff.mjs', '- Your own fetch failed? Say why', '- Something else: say'],
 ]);

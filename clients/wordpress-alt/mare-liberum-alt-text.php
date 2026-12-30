@@ -70,6 +70,10 @@ function mlat_t( $key ) {
 		'most'    => array( 'At most %s USD. Only what is written is paid.', 'Höchstens %s $. Bezahlt wird nur, was geschrieben wird.' ),
 		'busy'    => array( 'The texts are being written, about sixty a minute. You can close this page; it goes on by itself.', 'Die Texte werden geschrieben, etwa sechzig in der Minute. Sie können diese Seite schließen, es geht von selbst weiter.' ),
 		'pause'   => array( 'Nobody can look at the pictures just now. It is tried again by itself, half an hour from now at the latest. Only what is written is paid.', 'Gerade kann niemand die Bilder ansehen. Es wird von selbst wieder versucht, spätestens in einer halben Stunde. Bezahlt wird nur, was geschrieben ist.' ),
+		'away'    => array( 'This website does not hand out its pictures to the service just now. It is tried again by itself, and nothing is lost. Only what is written is paid.', 'Diese Website gibt ihre Bilder dem Dienst gerade nicht heraus. Es wird von selbst wieder versucht, verloren geht nichts. Bezahlt wird nur, was geschrieben ist.' ),
+		'few'     => array( 'Some pictures did not come yet, all the others are done. They are asked for again by themselves, within half an hour.', 'Einige Bilder kamen noch nicht, alle anderen sind fertig. Sie werden von selbst noch einmal geholt, innerhalb einer halben Stunde.' ),
+		/* translators: %s: a number of pictures. */
+		'again'   => array( 'Try once more to open %s pictures', '%s Bilder noch einmal öffnen lassen' ),
 		'count'   => array( 'Texts laid into your media library:', 'Texte in Ihrer Mediathek:' ),
 		'deco'    => array( 'decoration, left empty', 'Zierde, bleibt leer' ),
 		'unsure'  => array( 'without a text, because the models did not agree', 'ohne Text, weil sich die Modelle nicht einig waren' ),
@@ -100,8 +104,8 @@ function mlat_t( $key ) {
 		/* translators: %s: a number of pictures. */
 		'one'     => array( '%s pictures have no alt text. Have three written for nothing.', '%s Bilder haben keinen Alternativtext. Drei Texte gibt es gratis.' ),
 		'policy'  => array(
-			'For pictures of this website alternative texts are written by a program (AI). The service is run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany (Mare Liberum). It gets the public addresses and titles of our pictures and looks at them with language models at Hetzner in the EU; the pictures are not kept, addresses and texts until 60 days after the last use, while credit lies there until the credit ends. No data of visitors is sent.',
-			'Für Bilder dieser Website schreibt ein Programm (KI) Alternativtexte. Dienstleister ist Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln (Mare Liberum). Er erhält die öffentlichen Adressen und Titel unserer Bilder und lässt sie von Sprachmodellen bei Hetzner in der EU ansehen; die Bilder werden nicht gespeichert, Adressen und Texte bis 60 Tage nach der letzten Nutzung, solange Guthaben besteht bis zu dessen Ablauf. Daten von Besuchern werden dabei nicht übermittelt.',
+			'For pictures of this website alternative texts are written by a program (AI). The service is run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany (Mare Liberum). It gets the public addresses and titles of our pictures and looks at them with language models at Hetzner in the EU; the pictures are not kept, addresses and texts until 60 days after the last use, while credit lies there 400 days after it at most. No data of visitors is sent.',
+			'Für Bilder dieser Website schreibt ein Programm (KI) Alternativtexte. Dienstleister ist Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln (Mare Liberum). Er erhält die öffentlichen Adressen und Titel unserer Bilder und lässt sie von Sprachmodellen bei Hetzner in der EU ansehen; die Bilder werden nicht gespeichert, Adressen und Texte bis 60 Tage nach der letzten Nutzung, solange Guthaben besteht höchstens 400 Tage danach. Daten von Besuchern werden dabei nicht übermittelt.',
 		),
 	);
 	return isset( $w[ $key ] ) ? $w[ $key ][ $de ? 1 : 0 ] : $key;
@@ -163,7 +167,9 @@ function mlat_keep( $j ) {
 	$s['at']     = time();
 	$s['busy']   = isset( $j['state'] ) && in_array( $j['state'], array( 'the texts are being written', 'the site is being read', 'the whole site is being counted' ), true ) ? 1 : 0;
 	$s['rests']  = isset( $j['state'] ) && 'rests' === $j['state'] ? 1 : 0;
-	$s['pause']  = empty( $j['pause'] ) ? 0 : 1;
+	$whose       = isset( $j['pause']['whose'] ) ? $j['pause']['whose'] : '';
+	$s['pause']  = empty( $j['pause'] ) ? '' : ( 'the website' === $whose ? 'away' : ( 'some pictures' === $whose ? 'few' : 'pause' ) );
+	$s['shut']   = isset( $j['written']['could_not_be_opened'] ) ? (int) $j['written']['could_not_be_opened'] : 0;
 	$s['open']   = isset( $j['price']['pictures_left'] ) ? (int) $j['price']['pictures_left'] : 0;
 	$s['credit'] = isset( $j['key']['texts_it_still_pays'] ) ? (int) $j['key']['texts_it_still_pays'] : ( isset( $j['key'] ) && is_string( $j['key'] ) && isset( $s['credit'] ) ? $s['credit'] : 0 );
 	$s['done']   = isset( $j['your_yes']['written_so_far'] ) ? (int) $j['your_yes']['written_so_far'] : 0;
@@ -546,7 +552,7 @@ function mlat_page() {
 		mlat_soon( 5 );
 	}
 	if ( ! empty( $s['busy'] ) ) {
-		echo '<p style="font-size:1.15em"><span class="spinner is-active" style="float:none;margin:0 .5em 0 0"></span>' . esc_html( mlat_t( empty( $s['pause'] ) ? 'busy' : 'pause' ) ) . '</p>';
+		echo '<p style="font-size:1.15em"><span class="spinner is-active" style="float:none;margin:0 .5em 0 0"></span>' . esc_html( mlat_t( ! empty( $s['pause'] ) && in_array( $s['pause'], array( 'pause', 'away', 'few' ), true ) ? $s['pause'] : 'busy' ) ) . '</p>';
 	} elseif ( $left ) {
 		echo '<p style="font-size:1.15em"><strong>' . esc_html( sprintf( mlat_t( 'open' ), number_format_i18n( $left ), mlat_usd( $left / 100 ) ) ) . '</strong></p>';
 		if ( ! empty( $s['pay'] ) ) {
@@ -575,6 +581,9 @@ function mlat_page() {
 	}
 	if ( $written || $deco || $unsure || $shut ) {
 		echo '<hr><p>' . esc_html( mlat_t( 'count' ) ) . ' <strong>' . esc_html( number_format_i18n( $written ) ) . '</strong>' . ( $deco ? ' · ' . esc_html( number_format_i18n( $deco ) . ' ' . mlat_t( 'deco' ) ) : '' ) . ( $unsure ? ' · ' . esc_html( number_format_i18n( $unsure ) . ' ' . mlat_t( 'unsure' ) ) : '' ) . ( $shut ? ' · ' . esc_html( number_format_i18n( $shut ) . ' ' . mlat_t( 'shut' ) ) : '' ) . '</p><p>' . esc_html( mlat_t( 'look' ) ) . '</p>';
+		if ( empty( $s['busy'] ) && ! empty( $s['shut'] ) && $can ) {
+			mlat_form( 'again', sprintf( mlat_t( 'again' ), number_format_i18n( $s['shut'] ) ) );
+		}
 		if ( $ids ) {
 			echo '<h2>' . esc_html( mlat_t( $written > 3 ? 'last' : 'first' ) ) . '</h2>';
 			mlat_shown( $ids );
@@ -605,7 +614,7 @@ function mlat_page() {
 add_action( 'admin_post_mlat', 'mlat_do' );
 function mlat_do() {
 	$what = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : '';
-	if ( ! current_user_can( 'manage_options' ) || ! in_array( $what, array( 'make', 'pay', 'go', 'auto', 'undo', 'later', 'end' ), true ) ) {
+	if ( ! current_user_can( 'manage_options' ) || ! in_array( $what, array( 'make', 'pay', 'go', 'again', 'auto', 'undo', 'later', 'end' ), true ) ) {
 		wp_die( esc_html__( 'Sorry, you are not allowed to do that.' ), 403 ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress itself.
 	}
 	check_admin_referer( 'mlat_' . $what );
@@ -664,6 +673,13 @@ function mlat_do() {
 		// How many were written when this yes was said goes along, so that a button pressed twice is one yes.
 		$s = get_option( MLAT_STATE );
 		$r = mlat_tell( array( 'most' => max( 1, (int) $value ), 'after' => isset( $s['done'] ) ? (int) $s['done'] : 0 ) );
+		if ( is_array( $r ) && 200 === $r[0] ) {
+			mlat_soon( 20 );
+			$r = null;
+		}
+	} elseif ( 'again' === $what && $w ) {
+		// What could not be opened is asked for once more, within what was agreed; what does not come again costs nothing.
+		$r = mlat_tell( array( 'again' => true ) );
 		if ( is_array( $r ) && 200 === $r[0] ) {
 			mlat_soon( 20 );
 			$r = null;

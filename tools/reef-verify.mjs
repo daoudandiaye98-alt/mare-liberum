@@ -9,7 +9,10 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SEED as SEED1 } from './reef-seed.mjs';
 import { SEED2 } from './reef-seed-2.mjs';
-const SEED = [...SEED1, ...SEED2];
+import { SEED3 } from './reef-seed-3.mjs';
+import { SEED4 } from './reef-seed-4.mjs';
+import { SEED5 } from './reef-seed-5.mjs';
+const SEED = [...SEED1, ...SEED2, ...SEED3, ...SEED4, ...SEED5];
 // (since 3.262) an official page is opened and has to hold the words the entry leans on; curl, because it goes through whatever stands between here and the web
 const opened = new Map(), pageOf = (u) => { const a = u.split('#')[0]; if (!opened.has(a)) opened.set(a, spawnSync('curl', ['-sL', '-m', '40', '--compressed', '-A', 'Mozilla/5.0 (compatible; MareLiberum-reef/1.0; +https://mareliberum.dev/reef)', a], { encoding: 'utf8', maxBuffer: 4e7 }).stdout.replace(/<(script|style)[^]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&#x27;|&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ')); return opened.get(a); };
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROOT, 'config/reef.json'), args = process.argv.slice(2), dry = args.includes('--dry'), only = args.filter((a) => !a.startsWith('--'));
@@ -24,5 +27,6 @@ const entries = []; let bad = 0; for (const [id, area, match, cause, ways, avoid
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}${ok ? '' : `\n     bad: ${hit ? 'as expected' : a.out.trim().slice(-260).replace(/\n/g, ' | ')}\n     good: ${b.code}${b.code ? ` ${b.out.trim().slice(-260).replace(/\n/g, ' | ')}` : ''}`}`);
   if (ok) entries.push({ ...e, tried: { at: today, on: area === 'typescript' ? `TypeScript 5.9, Node ${on.node}` : area === 'python' ? `Python ${on.python}` : area === 'git' ? `git ${on.git}` : area === 'npm' ? `npm ${on.npm}` : area === 'node' ? `Node ${on.node}` : `bash ${on.bash}` }, example: hit.trim().replace(/\/tmp\/mare-reef-\w+/g, '/work').slice(0, 200) });
 }
+for (const e of old.entries) if (!entries.some((x) => x.id === e.id)) { entries.push(e); console.log(`kept ${e.id}: it stands in the chart alone, not in a seed`); } // (since 3.282) until then a run of this tool dropped such an entry
 if (!dry) writeFileSync(OUT, `${JSON.stringify({ format: 'mare.reef/1', at: today, tried_on: on, entries }, null, 1)}\n`);
 console.log(`\n${entries.filter((e) => e.tried).length} tried, ${entries.filter((e) => e.source).length} with a source, ${bad} failed${dry ? '' : `; written to ${OUT}`}`); process.exit(bad ? 1 : 0);

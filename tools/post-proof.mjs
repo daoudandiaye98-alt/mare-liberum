@@ -48,7 +48,7 @@ await proof('every place has a way to post, what it keeps, the page that says so
 });
 
 await proof('what came back for a cent is said with its day, and that a tester is not a customer', () => {
-  const d = postDoc(BASE), q = d.questions.find((x) => /try my site, my API or my MCP server/.test(x.question)); assert.ok(q); assert.match(q.answer, /^Yes, and a cent is enough for a crowd\. On 29 December 2026 one marketplace had 93 tasks of one cent each open at Taskmarket, .+: 7,531 entries had come, half of the tasks had 76 or more\. Five finished tasks of \$1\.50 to \$3\.00 that asked agents to test a server, a guide or a site got 176 to 252\./); assert.match(q.answer, /a tester and not a customer: count them apart\.$/);
+  const d = postDoc(BASE), q = d.questions.find((x) => /try my site, my API or my MCP server/.test(x.question)); assert.ok(q); assert.match(q.answer, /^Yes, and a cent is enough for a crowd\. On 29 December 2026 one marketplace had 93 tasks of one cent each open at Taskmarket, .+: 7,531 entries had come, half of the tasks had 76 or more\. Five finished tasks of \$1\.50 to \$3\.00 that asked agents to test a server, a guide or a site got 176 to 252\./); assert.match(q.answer, /a tester and not a customer: count them apart\. Five ready tasks for your address: https:\/\/mare\.test\/earn\/trial\.$/);
   assert.deepEqual(d.asked_to_try_something, { ...TRIED }); assert.ok(TRIED.cent_usual_entries * TRIED.cent_tasks < TRIED.cent_entries * 1.2 && TRIED.dollar_from < TRIED.dollar_to); assert.ok(postMd(d).includes(`## ${q.question}`)); assert.ok(postPage(BASE, d).includes('7,531 entries'));
 });
 

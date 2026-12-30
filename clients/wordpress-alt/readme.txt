@@ -31,7 +31,7 @@ Alt texts are one part of an accessible website. This plugin does not look at th
 This plugin needs a service: mareliberum.dev, run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany.
 
 * Nothing is sent before an administrator presses the button under Media > Alt texts. Then the address and language of the website are sent, and of every picture without an alt text its number in the media library, its public address, its title and caption, and the title and address of the published page or product it belongs to.
-* The service fetches the pictures from their public addresses and has two language models at Hetzner in the EU look at them. The pictures are not kept. Their addresses and the texts are kept until 60 days after the last use (while credit lies there, until the credit ends), or until you end the work.
+* The service fetches the pictures from their public addresses and has two language models at Hetzner in the EU look at them. The pictures are not kept. Their addresses and the texts are kept until 60 days after the last use (while credit lies there, 400 days after it at most), or until you end the work.
 * After that the plugin asks the service for the texts that are ready, while texts are being written and when you open its page. With the switch for new pictures on, the same data of each new picture is sent.
 * Payments are made on a page of Stripe that opens in a new window. This plugin sees no payment data.
 * No data of your visitors is sent, no cookies are set, and nothing is loaded from the service into your pages.

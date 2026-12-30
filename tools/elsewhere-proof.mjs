@@ -32,7 +32,7 @@ await finish('elsewhere-proof.mjs', [
   ['named beside an answer', 'node/elsewhere.mjs', ' && (Number(r.words) || 0) < ELSEWHERE.words', ''],
   ['a partner without its mark', 'node/elsewhere.mjs', "...(p ? { partner: true } : {}) }; });", '}; });'],
   ['a partner moves up', 'node/elsewhere.mjs', '=> SERVICES.map((s) => {', '=> [...SERVICES].sort((a, b) => (partners[b.id] ? 1 : 0) - (partners[a.id] ? 1 : 0)).map((s) => {'],
-  ['the empty page keeps quiet', 'node/compact.mjs', 'const shell = shellNote(r);', "const shell = '';"],
+  ['the empty page keeps quiet', 'node/compact.mjs', "const shell = shellNote(r) ||", "const shell = '' ||"],
   ['the reviewed door is changed', 'node/core.mjs', "if (!app && name === 'read_page') { const other", "if (name === 'read_page') { const other"],
   ['a refusal sells', 'node/core.mjs', "if (res.status >= 400 && h.has('x-mare-glove-why')) {", 'if (false) {'],
 ]);

@@ -1,0 +1,7 @@
+{
+  "format": "mare.work-counted/1",
+  "how": "Finished tasks of the open board Taskmarket, put up from 25 November to 28 December 2026 and read on 29 December from its open interface, without the slots of split projects; for who was chosen also without tasks under five cents. An entry counts as chosen when its wallet got the first award. The check read only entries of one text file short enough to stand there whole, and none that is a pointer to work elsewhere.",
+  "check": { "day": "29 December 2026", "entries": 551, "tasks": 244, "not_chosen": 512, "lacked": 82, "chosen": 39, "chosen_lacked": 1 },
+  "why": [["part", 51], ["amount", 41], ["form", 39], ["proof", 29], ["doing", 29], ["subject", 9]],
+  "chosen": { "tasks": 523, "first_third": 61, "last_third": 20, "sent_again": 13, "others_sent_again": 8, "longer": 53 }
+}
