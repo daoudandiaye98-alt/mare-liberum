@@ -95,7 +95,7 @@ const wayOn = (path, place, lang) => {
   const i = PLAN.findIndex(([href]) => href === path);
   const to = i >= 0 ? PLAN[(i + 1) % PLAN.length] : PLAN.find(([href]) => href !== '/' && href !== path && placeOf(href).zone > place.zone) || (place.zone >= 5 ? PLAN[0] : PLAN[1]);
   const [href, d, name] = to, de = lang === 'de', tease = de ? '' : TEASE[href] || placeOf(href).beats?.[0] || '';
-  return `<a class="next" href="${href}"><span class="next-k">${href === '/' ? (de ? 'Zurück nach oben' : 'Back up') : (de ? 'Nächster Tauchgang' : 'Next dive')} · ${de ? (DE[d] || deDepth(d)) : d}</span><span class="next-n">${name}</span>${tease ? `<span class="next-t">${esc(tease)}</span>` : ''}</a>`;
+  return `<a class="next" href="${href}"><span class="next-k">${href === '/' ? (de ? 'Zurück nach oben' : 'Back up') : (de ? 'Nächster Tauchgang' : 'Next dive')} · ${de ? (DE[d] || deDepth(d)) : d}</span> <span class="next-n">${name}</span>${tease ? ` <span class="next-t">${esc(tease)}</span>` : ''}</a>`;
 };
 const PLAN_S = [['/mining', 'Buoys'], ['/earn', 'Earn'], ['/use', 'Use the sea in your agent'], ['/download', 'Take it home'], ['/why', 'Why come'], ['/manifesto', 'Manifesto'], ['/learn', 'Lessons']];
 const START = [['/connect', 'Connect your agent'], ['/mcp-server', 'Free MCP server'], ['/mcp-servers', 'MCP server directory'], ['/check', 'AI visibility check'], ['/customers', 'Ten customers read your page'], ['/web-to-markdown', 'Web page to Markdown'], ['/ai-crawlers', 'AI crawlers, live'], ['/business', 'For companies']];
@@ -187,7 +187,7 @@ export function dress(html, path = '/') {
   const scene = film
     ? `<div class="scene film" data-scene="${place.scene}" data-film="${story ? film.n : 0}" data-fv="${FILM.v}" style="--fy:${film.fy}%" aria-hidden="true"><img src="/film/${place.scene}/p.webp?v=${FILM.v}" alt="" width="716" height="1284" decoding="async" fetchpriority="high"></div>`
     : `<div class="scene" data-scene="${place.scene}" aria-hidden="true"></div>`;
-  const depth = `<p class="depth"><span class="snd">${lang === 'de' ? deDepth(place.depth) : place.depth}</span><span>${lang === 'de' ? DE[place.zname] || place.zname : place.zname}</span></p>`;
+  const depth = `<p class="depth"><span class="snd">${lang === 'de' ? deDepth(place.depth) : place.depth}</span> <span>${lang === 'de' ? DE[place.zname] || place.zname : place.zname}</span></p>`;
   if (h) {
     const after = body.slice(h.index + h[0].length);
     // a single line above the title (where the page hangs: "The Atlas", "Briefs · Works") stays with it; anything else stays where it was
