@@ -14,7 +14,7 @@
 //            the same payment then buys one); strict (a refused verdict delivers nothing); /deal makes ten checks an hour per
 //            network for free (5 offers each), the eleventh is a 402 with the terms of that check (not listed), and paying there
 //            makes it with the paid limits; the page a deal check reads is none of the free 100 reads of the day;
-//            /openapi.json (the sold doors), /.well-known/x402 (35 moves), /discovery/resources and /funnel.json name the check
+//            /openapi.json (the sold doors), /.well-known/x402 (36 moves), /discovery/resources and /funnel.json name the check
 // Negative controls at the end: each rule broken in a copy of the code, and this proof must fail there.
 // Runs without the network: node tools/deal-proof.mjs   (exit code 1 when a proof fails or a control is not caught)
 //   --no-controls   only the proofs (the controls run this file that way in each broken copy)
@@ -408,7 +408,7 @@ await proof('GET /x402/deal without a payment: 402, exactly 0.01 USDC to the til
   const p = await call('/x402/deal', { method: 'POST', ip: fresh(), body: { url: 'https://shop.deal-proof.dev/products/trail-runner-3' } }); assert.equal(p.status, 402);
   assert.equal((await funnel()).asked.deal, before + 2); assert.equal((await funnel()).doors.deal, `GET ${BASE}/x402/deal?url=<product page>`);
 });
-await proof('/openapi.json names GET /x402/deal (0.01 USD) and the free /deal (security: []), the sold doors; /.well-known/x402 (35 moves) and /discovery/resources list it', async () => {
+await proof('/openapi.json names GET /x402/deal (0.01 USD) and the free /deal (security: []), the sold doors; /.well-known/x402 (36 moves) and /discovery/resources list it', async () => {
   const o = (await call('/openapi.json', { ip: '127.0.0.1' })).j, op = o.paths['/x402/deal']?.get, free = o.paths['/deal']?.get;
   assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }] }); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
   assert.ok(free); assert.deepEqual(free.security, []);
@@ -417,7 +417,7 @@ await proof('/openapi.json names GET /x402/deal (0.01 USD) and the free /deal (s
   const real = 'https://mareliberum.dev', g2 = JSON.parse(await (await core.handle(new Request(`${real}/openapi.json`, { headers: { 'user-agent': 'deal-proof-agent/1.0', 'x-forwarded-for': '127.0.0.1' } }), db, { ...cfg, base: real })).text()).info['x-guidance'];
   assert.ok(g2.length < 4000, `x-guidance at ${real}: ${g2.length} characters`);
   const w = (await call('/.well-known/x402', { ip: '127.0.0.1' })).j; assert.ok(w.resources.includes(`${BASE}/x402/deal`)); const blk = w.pricing.find((p) => p.capability === 'deal');
-  assert.equal(blk.amount_usd, '0.01'); assert.equal(blk.maxAmountRequired, '10000'); assert.equal(blk.payTo, WALLET); assert.match(w.instructions, /sells 35 moves/); assert.match(w.instructions, /\/x402\/deal\?url=<product page>/);
+  assert.equal(blk.amount_usd, '0.01'); assert.equal(blk.maxAmountRequired, '10000'); assert.equal(blk.payTo, WALLET); assert.match(w.instructions, /sells 36 moves/); assert.match(w.instructions, /\/x402\/deal\?url=<product page>/);
   const d = (await call('/discovery/resources', { ip: '127.0.0.1' })).j, it = d.items.find((x) => x.resource === `${BASE}/x402/deal`);
   assert.ok(it); assert.equal(it.accepts[0].amount, '10000'); assert.ok(it.extensions.bazaar.info.output.example.verdict); assert.equal(d.pagination.total, d.items.length);
 });

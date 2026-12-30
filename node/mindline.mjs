@@ -15,8 +15,10 @@ export function createPace({ bulk = 70, soon = 92, room = {}, now = Date.now, sl
     async turn(m, many, ms) { const end = now() + ms; for (;;) { const t = now(); let next = Infinity; for (const x of [m].flat()) { const most = mostOf(x, many), l = of(x), r = rests.get(x) || 0; if (r <= t && l.length < most) { l.push(t); return Array.isArray(m) ? x : true; } next = Math.min(next, Math.max(r, l.length < most ? 0 : l[l.length - most] + 60_001)); } if (next > end) return false; await sleep(Math.max(50, next - t)); } },
   };
 }
+//   plenty() → so many searches are left at this hour that the index may be asked first and not last (since change 404)
+const PLENTY = 120;
 export function createMindLine({ url, secret, fetchFn = (...a) => globalThis.fetch(...a), path = '/functions/v1/mare-mind', webPath = '/functions/v1/mare-web', now = () => Date.now(), pace = null } = {}) {
-  if (!url || !secret) return null; const root = String(url).replace(/\/+$/, ''), at = `${root}${path}`; let shut = 0;
+  if (!url || !secret) return null; const root = String(url).replace(/\/+$/, ''), at = `${root}${path}`; let shut = 0, left = 0;
   const post = async (op, body, ms, to = at) => { const r = await fetchFn(to, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'MareLiberum-self/1.0 (mind)' }, body: JSON.stringify({ secret, op, body }), signal: AbortSignal.timeout(ms) }); return { status: r.status, j: await r.json().catch(() => null) }; };
   return {
     ready: async () => { try { const r = await post('ready', null, 8000); return r.status === 200 && r.j?.ready === true; } catch { return false; } },
@@ -24,9 +26,10 @@ export function createMindLine({ url, secret, fetchFn = (...a) => globalThis.fet
     async embed(list, { purse, ms = 20_000 } = {}) {
       try { const r = await post('embed', { input: list, ...(purse ? { purse } : {}) }, ms); if (r.status !== 200 || !r.j?.ok) return { ok: false, why: String(r.j?.error || `status ${r.status}`).slice(0, 160) }; const b = Buffer.from(String(r.j.i8), 'base64'); return b.length === r.j.dims * list.length ? { ok: true, dims: r.j.dims, i8: new Int8Array(b.buffer, b.byteOffset, b.length), tokens: r.j.tokens } : { ok: false, why: 'what came back was cut off' }; } catch (e) { return { ok: false, why: /timeout|abort/i.test(`${e?.name} ${e?.message}`) ? 'no answer in time' : 'the line did not hold' }; }
     },
+    plenty: () => left >= PLENTY && now() >= shut,
     async wide(q, { lang, ms = 3300 } = {}) {
-      if (now() < shut) return []; const rest = (s) => { shut = now() + s * 1000; return []; };
-      try { const r = await post('search', { q, ...(lang ? { lang } : {}), ms }, ms + 500, `${root}${webPath}`); if (r.status === 429) return rest(900); if (r.status === 404 || r.status === 403 || r.status === 503) return rest(600); if (r.status !== 200 || !Array.isArray(r.j?.rows)) return []; return r.j.rows.filter((x) => /^https?:\/\//.test(x?.url || '')).map((x) => ({ url: x.url, title: String(x.title || ''), content: String(x.says || ''), ...(x.day ? { publishedDate: x.day } : {}), engines: ['brave api'] })); } catch { return []; }
+      if (now() < shut) return []; const rest = (s) => { shut = now() + s * 1000; left = 0; return []; };
+      try { const r = await post('search', { q, ...(lang ? { lang } : {}), ms }, ms + 500, `${root}${webPath}`); if (r.status === 429) return rest(900); if (r.status === 404 || r.status === 403 || r.status === 503) return rest(600); if (r.status !== 200 || !Array.isArray(r.j?.rows)) return []; left = Number(r.j.left_today) || 0; return r.j.rows.filter((x) => /^https?:\/\//.test(x?.url || '')).map((x) => ({ url: x.url, title: String(x.title || ''), content: String(x.says || ''), ...(x.day ? { publishedDate: x.day } : {}), engines: ['brave api'] })); } catch { return []; }
     },
     // many: this thought takes its turn like a picture does, behind whoever waits (true: one row of a whole table; false: somebody looks on). Left out, it goes out at once and is counted
     async chat({ model: wanted, system, user, schema, max_tokens, ms = 8000, effort, purse, many }) {

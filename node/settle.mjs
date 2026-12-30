@@ -29,6 +29,8 @@ export function manyCall(target, calls) {
 }
 const reason = (e) => { const m = String(e?.message || e); return /used or canceled/i.test(m) ? 'authorization_used' : /exceeds balance/i.test(m) ? 'insufficient_funds' : /invalid signature/i.test(m) ? 'invalid_signature' : /expired/i.test(m) ? 'authorization_expired' : /not yet valid/i.test(m) ? 'authorization_not_yet_valid' : /revert/i.test(m) ? 'transfer_reverts' : null; };
 
+const UNBORN = /(?:6492){16}$/, FINAL = new Set(['insufficient_funds', 'authorization_used', 'authorization_expired', 'invalid_signature']);
+
 export function createOwnTill({ wallet = null, call, rest = () => false, now = () => Date.now(), log = () => {}, usdc = USDC_BASE, sleep = (ms) => new Promise((r) => { setTimeout(r, ms).unref?.(); }) } = {}) {
   const off = () => !wallet?.address || !wallet.sign || /^off$/i.test(process.env.MARE_TILL_OWN || '') || !!rest(), line = []; let pumping = null, purse = { at: 0, eth: 0n, fee: 0n };
   const fees = async () => { const block = await call('eth_getBlockByNumber', ['latest', false]), base = BigInt(block?.baseFeePerGas || '0x0'), tip = BigInt(await call('eth_maxPriorityFeePerGas', []).catch(() => '0xf4240')); return { tip, max: base * 2n + tip }; };
@@ -40,6 +42,12 @@ export function createOwnTill({ wallet = null, call, rest = () => false, now = (
     if (off()) return null; const t = transferCall(pay?.payload); if (!t) return { isValid: false, invalidReason: 'invalid_payload' }; const a = pay.payload.payload.authorization;
     if (String(a.to).toLowerCase() !== String(terms.payTo).toLowerCase() || BigInt(a.value) !== BigInt(terms.atomic)) return { isValid: false, invalidReason: 'another wallet or another sum' }; if (!(await covered())) return null;
     try { await call('eth_call', [{ from: wallet.address, to: usdc, data: t.data }, 'latest']); return { isValid: true, payer: a.from }; } catch (e) { const why = reason(e); return why ? { isValid: false, invalidReason: why } : null; }
+  }
+  // (since 30 December 2026) a look at the chain before any work is done for a payment (node/pay.mjs lookFirst): the transfer is tried and not sent. It moves nothing, asks no facilitator and needs neither ETH nor our wallet.
+  // Only a no that stays a no counts here: an empty wallet, a used number, a time that has run out, a signature that is none. Everything else is left to who verifies the payment, also the signature of a smart wallet that is not on the chain yet (ERC-6492)
+  async function look(pay) {
+    const t = transferCall(pay?.payload); if (!t || UNBORN.test(String(pay.payload.payload.signature))) return null;
+    try { await call('eth_call', [{ from: wallet?.address || pay.payload.payload.authorization.to, to: usdc, data: t.data }, 'latest']); return { isValid: true }; } catch (e) { const why = reason(e); return FINAL.has(why) ? { isValid: false, invalidReason: why } : null; }
   }
   // one bundle: signed and sent in the line of the wallet, so that a payout and a bundle never take the same number; the wait for the block stands outside of it
   async function bundle(items) {
@@ -53,7 +61,7 @@ export function createOwnTill({ wallet = null, call, rest = () => false, now = (
   // the next bundle does not wait for the block of the one before: at most eight are on their way, 320 payments within the two seconds of a block
   const pump = () => (pumping ||= (async () => { const air = new Set(); try { while (line.length) { await sleep(SETTLE.gatherMs); const items = line.splice(0, SETTLE.most); if (!items.length) continue; const b = bundle(items).catch((e) => { log('mare_settle', String(e?.message || e).slice(0, 200)); for (const x of items) x.lost(e); }).finally(() => air.delete(b)); air.add(b); if (air.size >= SETTLE.air) await Promise.race(air); } } finally { pumping = null; } })());
   return {
-    ready: () => !off(), verify, waiting: () => line.length,
+    ready: () => !off(), verify, look, waiting: () => line.length,
     // → { success, transaction, payer } as a facilitator says it; throws when no word came in time (the sale then stays on its way)
     settle(pay) { const t = transferCall(pay?.payload); if (off() || !t) return Promise.resolve({ success: false, errorReason: 'this node does not settle by itself' }); return new Promise((done, lost) => { line.push({ t, done, lost }); pump(); }); },
     // a payment the facilitator gave no clear word on: is its number used on the chain? Then the money has arrived

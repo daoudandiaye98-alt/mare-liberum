@@ -21,7 +21,7 @@ import { publicWords } from './opportunity.mjs';
 import { page, esc } from './pages.mjs';
 
 export const TELL = Object.freeze({ path: '/tell', format: 'mare.tell/1', shards: 16, most: 6000, days: 120, perNet: 80, gives: 30, q: 300, is: 400, quote: 420, name: 40, shown: 60, open: 400, openFor: 30, near: 0.6, recent: 800, wrongs: 300, text: 400_000, markS: 120 * 86400, again: Object.freeze({ hours: 3 * 3600, days: 86400, months: 14 * 86400, never: 60 * 86400 }) });
-const ID = /^[\w-]{24}$/, FIELDS = Object.freeze(['right', 'wrong', 'taken_down', 'taught', 'put_right', 'waiting', 'confirmed', 'turned_away', 'handed_on']);
+const ID = /^[\w-]{24}$/, KEPTAS = { right: 'said_right' }, FIELDS = Object.freeze(['right', 'wrong', 'taken_down', 'taught', 'put_right', 'waiting', 'confirmed', 'turned_away', 'handed_on']);
 const plain = (s, n) => { const t = String(s ?? '').normalize('NFKC').replace(HIDDEN, '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim(); return n && t.length > n ? t.slice(0, n) : t; };
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } }, same = (a, b) => flatText(a) === flatText(b) || (holdsValue(a, b) && holdsValue(b, a));
 // what no agent may teach another one: a word for sale, a danger, or a way to somebody's money
@@ -94,7 +94,7 @@ export function createTell(h) {
     // right or not
     async told(id, ok, { net = null, own = false } = {}) {
       turn(); if (!ID.test(String(id || ''))) return { error: 'the id stands in the answer itself, in the field say: 24 signs' }; const M = h.mind(); await load(); const r = rows.get(id), c = r ? cardOf(r) : M ? await M.card(id) : null, word = ok ? 'right' : 'wrong', kept = c ? 'kept' : 'not one that is kept: a program takes it from its place each time';
-      if (own) return { said: word, counted: false, answer: kept }; if (ok && r && net && by.get(id) === net) return { said: word, counted: false, note: 'you taught this one yourself: another agent has to say it', answer: r.wait ? 'it waits for another agent' : kept }; if (!once(net, id)) return { said: word, counted: false, note: 'one network says it once a day for one answer', answer: kept }; await bump(word);
+      if (own) return { said: word, counted: false, answer: kept }; if (ok && r && net && by.get(id) === net) return { said: word, counted: false, note: 'you taught this one yourself: another agent has to say it', answer: r.wait ? 'it waits for another agent' : kept }; if (!once(net, id)) return { said: word, counted: false, note: 'one network says it once a day for one answer', answer: kept }; await bump(ok ? 'said_right' : 'wrong'); // (since 3.285) counted anew: until then every answer carried a ready link that said "right", and whatever opens links had said it 37 times in an hour, never once "wrong"
       if (r?.wait) { if (ok && by.get(id) !== (net || '')) { delete r.wait; r.ok = (r.ok || 0) + 1; keep(id); await bump('confirmed'); return { said: word, counted: true, answer: 'confirmed: from now on it is handed on' }; } if (!ok) { drop(id); keep(id); } return { said: word, counted: true, answer: ok ? 'it waits for another agent than the one who taught it' : 'gone' }; }
       const m = r ? { right: r.ok || 0, wrong: r.no || 0 } : await marks(id); m[word]++; if (r) { r.ok = m.right; r.no = m.wrong; keep(id); } else await setMarks(id, { ...m, at: iso() }); if (ok) return { said: word, counted: true, answer: kept, ...(r ? { see: `${h.base}${TELL.path}/${id}` } : {}) };
       const was = recent.get(id); await wrongs({ at: iso(), id, ...(was || (r ? { q: r.q, said: r.a, source: r.at } : c ? { said: c.value || c.answer, source: c.quotes?.[0]?.url } : {})) }); let down = false;
@@ -124,7 +124,7 @@ export function createTell(h) {
     },
     async one(id) { await load(); const r = rows.get(id); return r ? view(r) : null; },
     async last(n = TELL.shown) { await load(); return Promise.all([...rows.values()].filter((r) => !r.wait).sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, n).map(view)); },
-    async counts() { const b = await book('tell:days', {}), all = Object.fromEntries(FIELDS.map((f) => [f, 0])), t = { ...all }; for (const [d, x] of Object.entries(b)) for (const f of FIELDS) { all[f] += x[f] || 0; if (d === day()) t[f] += x[f] || 0; } await load(); return { stand_here: [...rows.values()].filter((r) => !r.wait).length, today: t, in_all: all, since: Object.keys(b).sort()[0] || day() }; },
+    async counts() { const b = await book('tell:days', {}), all = Object.fromEntries(FIELDS.map((f) => [f, 0])), t = { ...all }; for (const [d, x] of Object.entries(b)) for (const f of FIELDS) { const n = x[KEPTAS[f] || f] || 0; all[f] += n; if (d === day()) t[f] += n; } await load(); return { stand_here: [...rows.values()].filter((r) => !r.wait).length, today: t, in_all: all, since: Object.keys(b).sort()[0] || day() }; },
     async paths(since = null) { await load(); return [...rows.values()].filter((r) => !r.wait && (!since || r.d >= since)).sort((a, b) => (a.d < b.d ? 1 : -1)).map((r) => ({ path: `${TELL.path}/${r.id}`, at: (r.seen || r.d).slice(0, 10) })); },
     wrong: () => book('tell:wrong', []),
     flush: async () => { while (later.size) await Promise.all([...later.values()].map((x) => x.go())); },
@@ -160,6 +160,7 @@ export async function tellDoor(x) {
   if (!get1 && req.method !== 'POST') return json({ error: { code: 'METHOD_NOT_ALLOWED', message: 'GET or POST' } }, 405, { allow: 'GET, HEAD, POST', ...CORS });
   const id = path === TELL.path ? null : path.slice(TELL.path.length + 1), sent = get1 ? {} : await x.body(), b = { ...Object.fromEntries(url.searchParams), ...(sent && typeof sent === 'object' && !Array.isArray(sent) ? sent : {}) }, okOf = (v) => (/^(?:1|true|yes|right|worked)$/i.test(String(v ?? '')) ? true : /^(?:0|false|no|wrong|failed)$/i.test(String(v ?? '')) ? false : null), ok = okOf(b.ok ?? b.right ?? b.worked), teaches = ['is', 'answer', 'value'].some((k) => b[k] !== undefined);
   if (id === null && get1 && !teaches && ok === null) { const d = tellDoc(await x.tell.counts(), await x.tell.last(), base); return out(200, d, open, () => tellPage(base, d)); }
+  if (get1 && !teaches && ok === null && url.searchParams.has('ok')) return out(400, { error: 'write 1 (right) or 0 (wrong) behind ok=' });
   if (id === 'open' && get1) { const d = openDoc(await x.tell.open(), base); return out(200, d, open, () => openPage(base, d), () => openMd(d)); }
   if (id !== null && get1 && !teaches && ok === null) { const r = ID.test(id) ? await x.tell.one(id) : null; return r ? out(200, r, r.waits ? none : open, () => onePage(base, r)) : out(404, { error: 'nothing an agent taught stands under this id; ?ok=1 says that the answer with this id was right, ?ok=0 that it was not' }); }
   if (x.readOnly) return out(400, { error: 'a crawler reads this page and says nothing' });
