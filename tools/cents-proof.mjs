@@ -6,7 +6,7 @@
 //   pace     whoever pays is not held back after 120 calls an hour, whoever sends payments that are none is
 //   shelf    one page and one table of everything under a dollar; the manifest, the openapi and the catalogue name the same doors
 // Negative controls at the end. No network. node tools/cents-proof.mjs [--no-controls]
-import assert from 'node:assert/strict';
+import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
 process.env.MARE_X402_FACILITATOR = 'https://house.facilitator.test'; process.env.MARE_SWARM_HOUSE = 'off';
@@ -31,6 +31,13 @@ say('work');
 const hands = (o = {}) => ({ base: BASE, answer: async () => ({ found: 'The Ister is 2,850 kilometres long.', value: '2,850 km', quote: 'The Ister is 2,850 kilometres long', source: 'https://example.org/ister', read_at: '2026-12-29', stage: 'answered' }), search: async () => [{ title: 'The Ister', url: 'https://example.org/ister' }, { title: 'Rivers', url: 'https://example.org/rivers', snippet: 'Ten rivers' }], read: async () => ({ markdown: 'The Ister is 2,850 kilometres long and flows through ten countries.' }), sellers: () => null, doors: async () => ({}), who: async () => null, open: async () => ({ status: 0 }), ...o }), door = (id) => C.SHELF.find((d) => d.id === id);
 await proof('an answer comes with its sentence, its page and pages to read on, the source not among them; without a source there is none', async () => {
   const r = await C.centRun(door('answer'), { q: 'how long is the Ister' }, hands()); assert.equal(r.value, '2,850 km'); assert.equal(r.source, 'https://example.org/ister'); assert.deepEqual(r.pages_to_read_on.map((p) => p.url), ['https://example.org/rivers']); for (const x of [null, { found: 'It is long' }]) await assert.rejects(C.centRun(door('answer'), { q: 'how long is the Ister' }, hands({ answer: async () => x })), (e) => e instanceof C.NotSold && e.status === 422); const slow = await C.centRun(door('answer'), { q: 'how long is the Ister' }, hands({ search: () => Promise.reject(new Error('down')) })); assert.deepEqual(slow.pages_to_read_on, []);
+});
+await proof('a paid search asks the large index first; a free look and an empty or broken index are answered by the open engines, and nothing found is not sold', async () => {
+  const large = [{ url: 'https://www.rijksmuseum.nl/en', title: 'Rijksmuseum', content: 'The museum of the Netherlands' }]; let asked = 0; const h = (o = {}) => hands({ wide: async () => { asked++; return large; }, ...o }), run = async (o) => (await C.centRun(door('search'), { q: 'Rijksmuseum official website' }, h(o))).results.map((r) => r.url), open = ['https://example.org/ister', 'https://example.org/rivers'];
+  assert.deepEqual(await run(), ['https://www.rijksmuseum.nl/en']); assert.equal((await C.centRun(door('search'), { q: 'Rijksmuseum official website' }, h())).results[0].says, 'The museum of the Netherlands'); assert.equal(asked, 2);
+  assert.deepEqual(await run({ purse: 'taste' }), open); assert.equal(asked, 2, 'a free look costs the large index nothing'); for (const wide of [null, async () => [], async () => null, () => Promise.reject(new Error('shut'))]) assert.deepEqual(await run({ wide }), open);
+  await assert.rejects(C.centRun(door('search'), { q: 'nothing at all' }, h({ wide: async () => [], search: async () => [] })), (e) => e.status === 422 && /no page was found/.test(e.message));
+  assert.match(readFileSync(new URL('../node/core.mjs', import.meta.url), 'utf8'), /createStanding\(\{[^\n]*centRun\(d, a, \{ \.\.\.handsOf\(db, s\.cfg, base, null\), wide: null \}\)/, 'a standing order compares the open engines with the open engines');
 });
 await proof('claims are held against the text of their own page, over the whole door, and paid once', async () => {
   const claims = [{ text: 'The Ister is 2,850 kilometres long', url: 'https://example.org/ister' }, { text: 'The Ister is 1,000 kilometres long', url: 'https://example.org/ister' }], h = signed(), r = await ask('/x402/claims', { method: 'POST', body: { claims }, headers: h, ip: net() }); assert.equal(r.s, 200, r.x.slice(0, 300)); assert.equal(r.j.claims, 2); assert.equal(r.j.rows[0].verdict, 'supported'); assert.notEqual(r.j.rows[1].verdict, 'supported'); assert.equal(r.j.paid.amount_usd, '0.010000'); const plain = await ask(`/x402/claims?text=${E('The Ister flows through ten countries')}&url=${E('https://example.org/ister')}`, { method: 'POST', headers: signed(), ip: net() }); assert.equal(plain.j.supported, 1, 'one claim fits into an address'); const again = await ask('/x402/claims', { method: 'POST', body: { claims }, headers: h, ip: net() }); assert.equal(again.s, 402); assert.match(again.x, /used before/); const f = (await ask('/funnel.json')).j; assert.equal((f.paid.claims || 0) + (f.tests.claims || 0), 2);
@@ -63,6 +70,10 @@ await proof('one page, one table: everything here under a dollar, with its price
 });
 await proof('what a facilitator learns of a door is its own name and words', async () => { const t = C.doorTerms(door('seller'), pay, { base: BASE }); assert.equal(t.shelf.serviceName, 'Check an x402 seller'); assert.equal(t.bazaar().info.input.queryParams.host, 'api.example.com'); });
 await finish('cents-proof.mjs', [
+  ['the large index is asked for a free look', 'node/wide.mjs', "h.purse !== 'taste' && h.wide", 'h.wide'],
+  ['the large index is never asked', 'node/wide.mjs', "h.purse !== 'taste' && h.wide", 'false'],
+  ['an empty large index sells nothing', 'node/wide.mjs', 'wide?.length ? wide : ', 'wide ? wide : '],
+  ['a standing order asks the large index', 'node/core.mjs', 'handsOf(db, s.cfg, base, null), wide: null }', 'handsOf(db, s.cfg, base, null) }'],
   ['who pays is held back all the same', 'node/core.mjs', "if (tp?.sale?.status === 'settled' || tp?.pearls) tillPaid();", ''],
   ['nobody is held back', 'node/core.mjs', 'TILL.delete(TILL.keys().next().value); return n > 120; };\n    // (since 29', 'TILL.delete(TILL.keys().next().value); return false; };\n    // (since 29'],
   ['an answer without a source is sold', 'node/cents.mjs', 'if (!x?.found || !x.source) no(', 'if (false) no('],
