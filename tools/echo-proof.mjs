@@ -214,6 +214,7 @@ if (!process.argv.includes('--no-controls')) {
     ['a domain sent to a third host', 'node/echo.mjs', 'u.hostname === x.host && own', 'own'],
     ['a skill of a stranger taken for ours', 'node/echo.mjs', "r.j?.owner?.handle === c.repo.split('/')[0]", 'r.j?.skill'],
     ['a new release that waits for the round', 'node/echo.mjs', ' || news(p); })', '; })'],
+    ['a release that sends the worker to every place that mends itself', 'node/echo.mjs', 'p.repair && !p.anyRelease &&', 'p.repair &&'],
     ['a door at rest that goes on', 'node/echo.mjs', 'if (busy || h.rest?.()) return null;', 'if (busy) return null;'],
     ['an MCP connection called found on its own', 'node/echo.mjs', "if (mcp) return built('an MCP connection');", "if (mcp) return { cls: 'organic', via: 'x' };"],
     ['both links of one way counted', 'node/follower.mjs', "if (had && had.ok !== rep.ok) c.follows = 'both ways'; else", ''],

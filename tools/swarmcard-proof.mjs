@@ -90,7 +90,7 @@ await finish('swarmcard-proof.mjs', [
   ['an order opens again with every look', 'node/swarm.mjs', 'if (!c || c.order || !(await till.paid(c))) return c;', 'if (!c || !(await till.paid(c))) return c;'],
   ['two looks at once open two orders', 'node/swarm.mjs', 'const begin = (token, till) => line(`c:${token}`, async () => {', 'const begin = (token, till) => line(`c:${token}:${Math.random()}`, async () => {'],
   ['whoever has paid lands on a page with a key', 'node/core.mjs', "if (waits) return new Response(null, { status: 303, headers: { ...sh, location: `${base}${SWARM.order}${waits}` } });", ''],
-  ['whoever closes the window is forgotten', 'node/core.mjs', 'for (const t of (await S.waiting()).slice(0, 20)) await handle(', 'for (const t of []) await handle('],
+  ['whoever closes the window is forgotten', 'node/core.mjs', 'for (const t of await S.waiting(SWARM.unpaidATide)) await handle(', 'for (const t of []) await handle('],
   ['the page never asks the till', 'node/smallroutes.mjs', 'return (await ok()) || ((await x.recheck(sv)) && ok()); },', 'return ok(); },'],
   ['an order of 25 agents takes one call', 'node/swarm.mjs', "takes: 900,", 'takes: 1,'],
   ['an agent in a chat gets no address of the answers', 'node/customerdoor.mjs', '`Where the answers will stand: ${s.this_address}`', "''"],
