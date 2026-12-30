@@ -36,6 +36,10 @@ export function classify(ua) {
 // the home page says how many of its visits came from people.
 const BROWSER_MARKS = ['sec-fetch-mode', 'sec-fetch-site', 'sec-fetch-dest', 'upgrade-insecure-requests'];
 export const INDEXERS = new Set(['search', 'search-ai', 'ai-crawler']);
+// (since 30 December 2026) who makes the small card under a shared link asks for "*/*" like a program and needs the title and the picture of the page. They were handed the data, and a link to this place
+// shared on LinkedIn, X, Slack or WhatsApp stood there without any card. Named one by one: a robot that is not here goes on getting what it asks for
+const CARDS = /LinkedInBot|Twitterbot|facebookexternalhit|Slackbot|Discordbot|WhatsApp\/|TelegramBot|redditbot|Bluesky|Mastodon\/|Pinterest|SkypeUriPreview|MicrosoftPreview|Iframely|Embedly|vkShare|Viber|XING-contenttabreceiver/i;
+export const takesPage = (who, ua) => INDEXERS.has(who?.kind) || CARDS.test(String(ua || ''));
 export function callerOf(headers) {
   const who = classify(headers.get('user-agent'));
   return who.kind === 'browser' && !BROWSER_MARKS.some((h) => headers.get(h)) ? { ...who, kind: 'tool', name: 'Scripts named like browsers' } : who;
