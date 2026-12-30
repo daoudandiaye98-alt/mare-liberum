@@ -69,6 +69,10 @@ export const HINTS = Object.freeze([
   [/https?:\/\/|\bwww\.\w/i, ['read_page', 'site', 'check_site'], 6], [/\burn:/i, ['get', 'mark'], 6],
   // a question about the world, not about the caller, the sea or a purchase
   [/^(?!.*\b(?:i|my|me|mine|here|this place|ich|mein\w*|mir|hier|agent\w*|website|shop|should|soll)\b)\s*(?:what(?:'s| is| are| was| does)|who|when|why|how (?:many|much|old|long|do|does|to)|was (?:ist|sind|kostet)|wer (?:ist|hat)|wann|warum|wie (?:viele?|hoch|alt|lange|gross|groß|funktioniert))\b/i, ['think'], 4],
+  // (since 3.282) work that pays: of 58 needs that agents of strangers gave this search on 29 December 2026, thirty asked for paid tasks, and half of them got the index of tools first. And a fact of the world that is not put as a question
+  [/\b(?:paid|pays?|paying|reward\w*|earn(?:ing)?|bezahlt\w*|vergutet\w*|verdien\w*)\b.{0,60}\b(?:tasks?|jobs?|work|gigs?|bount(?:y|ies)|entr(?:y|ies)|submissions?|auftr\w+|aufgaben?|arbeit)\b|\b(?:tasks?|jobs?|work|gigs?|auftr\w+|aufgaben?)\b.{0,60}\b(?:paid|pays?|rewards?|bounty|bezahlt\w*)\b/i, ['earn'], 7],
+  [/\b(?:look up|find out|check|get|find|tell me)\b.{0,40}\b(?:(?:latest|current|newest|stable|lts)\b.{0,30}\b(?:version|release|price)|release date|cause of|meaning of|default (?:value|port))\b/i, ['think'], 6],
+  [/^\s*(?:please\s+)?(?:buy|purchase|order|kauf\w*|bestell\w*)\s+(?!(?:nothing|nichts)\b)\S/i, ['ask', 'decide'], 5],
 ]);
 // ---------------------------------------------------------------- one word for all its forms
 export const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '').replace(/ß/g, 'ss');

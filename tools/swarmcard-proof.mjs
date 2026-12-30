@@ -95,7 +95,7 @@ await finish('swarmcard-proof.mjs', [
   ['an order of 25 agents takes one call', 'node/swarm.mjs', "takes: 900,", 'takes: 1,'],
   ['an agent in a chat gets no address of the answers', 'node/customerdoor.mjs', '`Where the answers will stand: ${s.this_address}`', "''"],
   ['a gift is counted as a look somebody asked for', 'node/smallroutes.mjs', "{ paid: true, usd: 0, via: 'swarm', own: true }", "{ paid: true, usd: 0, via: 'swarm' }"],
-  ['an answer is cut in the middle', 'node/swarmdoor.mjs', "main = finding || value || answer || '';", "main = String(finding || value || answer || '').slice(0, 140);"],
+  ['an answer is cut in the middle', 'node/swarmdoor.mjs', 'main = finding || (v.q', 'main = finding?.slice(0, 140) || (v.q'],
   ['the result of a customer may be found by everybody', 'node/swarmdoor.mjs', "null, '/og/swarm.png', { robots: d.by ? undefined : 'noindex, nofollow' });", "null, '/og/swarm.png', {});"],
   ['whoever wants a second look types it all again', 'node/swarmdoor.mjs', 'orderForm(d.by ? {} : { target: d.target, ask: d.ask }, ', 'orderForm({}, '],
   ['the real order at the front is gone', 'node/swarmdoor.mjs', '\n${exampleHtml(example)}\n', '\n'],

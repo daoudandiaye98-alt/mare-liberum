@@ -12,9 +12,12 @@ export const STATES = Object.freeze({
 });
 export const warmGoals = () => [...STATES.both, ...STATES.government].map((c) => `who is the ${/^(?:Germany|Austria)$/.test(c) ? 'chancellor' : 'prime minister'} of ${c}`).concat([...STATES.both, ...STATES.state].map((c) => `who is the president of ${c}`));
 
+// (since 3.282) the handbooks most questions of agents are about are fetched before the first of them asks: an index and a whole text take one or two seconds the first time (node/handbooks.mjs). Named by
+// what 65 agents of strangers had met at their work on 29 December 2026, and by what the brain is asked most
+export const FIRST_BOOKS = Object.freeze(['taskmarket', 'x402', 'mcp', 'node', 'python', 'solana', 'base', 'cloudflare', 'claude', 'claude-code', 'arc', 'mdn', 'openai', 'stripe', '402index']);
 // ask(path) → answers when the node has; one question at a time, a pause after each, and none while many wait at the door (busy)
-export function createWarm({ ask, busy = () => false, goals = warmGoals(), paceMs = WARM.paceMs, sleep = (ms) => new Promise((r) => setTimeout(r, ms).unref?.()), log = () => {} }) {
+export function createWarm({ ask, busy = () => false, goals = warmGoals(), books = [], paceMs = WARM.paceMs, sleep = (ms) => new Promise((r) => setTimeout(r, ms).unref?.()), log = () => {} }) {
   let running = null, last = null;
-  const round = () => (running ||= (async () => { const t0 = Date.now(); let asked = 0, held = 0, left = 0; for (const g of goals) { if (busy()) { left++; await sleep(paceMs); continue; } try { const j = await ask(`/brain?fmt=beside&ms=${WARM.waitMs}&q=${encodeURIComponent(g)}`); asked++; if (j?.answer) held++; } catch { asked++; } await sleep(paceMs); } last = { at: new Date(t0).toISOString(), asked, held, left, ms: Date.now() - t0 }; log('mare_warm', `${held} of ${asked} read ahead${left ? `, ${left} left out while many waited` : ''}`); return last; })().finally(() => { running = null; }));
+  const round = () => (running ||= (async () => { const t0 = Date.now(); let asked = 0, held = 0, left = 0; for (const b of books) { if (!busy()) await Promise.resolve(ask(`/handbooks/${b}?q=limits&read=0&format=json`)).catch(() => null); await sleep(paceMs); } for (const g of goals) { if (busy()) { left++; await sleep(paceMs); continue; } try { const j = await ask(`/brain?fmt=beside&ms=${WARM.waitMs}&q=${encodeURIComponent(g)}`); asked++; if (j?.answer) held++; } catch { asked++; } await sleep(paceMs); } last = { at: new Date(t0).toISOString(), asked, held, left, ms: Date.now() - t0 }; log('mare_warm', `${held} of ${asked} read ahead${left ? `, ${left} left out while many waited` : ''}`); return last; })().finally(() => { running = null; }));
   return { round, last: () => last };
 }

@@ -1,7 +1,7 @@
 {
  "schema": "mare.omega.benchmark/1",
- "run_id": "toolneeds-2026-12-22T17:09Z",
- "commit": "c89e08e",
+ "run_id": "toolneeds-2026-12-29T20:06Z",
+ "commit": "1b214a74",
  "environment": "local",
  "origin": "own",
  "dataset_version": "toolneeds/1",
@@ -107,17 +107,17 @@
   },
   "older_phrases": {
    "n": 45,
-   "recall_at_1": 0.4222,
+   "recall_at_1": 0.4,
    "recall_at_3": 0.5333,
    "recall_at_5": 0.6889,
-   "recall_at_8": 0.7111,
+   "recall_at_8": 0.6889,
    "hits_at_5": 31,
    "in_five_or_named": 0.9778,
    "interval_at_5": [
     0.5433,
     0.8047
    ],
-   "mean_reciprocal_rank": 0.5111,
+   "mean_reciprocal_rank": 0.5,
    "german": {
     "n": 7,
     "recall_at_5": 0.5714
@@ -129,9 +129,9 @@
   1
  ],
  "tool_context": {
-  "every_tool_bytes": 40531,
-  "five_found_bytes_mean": 2433,
-  "less": 0.94
+  "every_tool_bytes": 40532,
+  "five_found_bytes_mean": 1439,
+  "less": 0.9645
  },
  "limits": [
   "one author wrote the tasks and, after them, the words of the search: the holdout is held out from the tuning, not from the author, and says too much",
