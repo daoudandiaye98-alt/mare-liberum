@@ -25,7 +25,7 @@ const say1 = (i, x = {}) => ({ wallet: w(i), tried: 'find out what a team of fiv
 
 say('order');
 await proof('both doors ask exactly their price and name a free look at a real result; another sum is not taken; no payment is looked at before that', async () => {
-  for (const d of D.SWARM_DOORS) { const r = await ask(d.path); assert.equal(r.s, 402); const t = JSON.parse(Buffer.from(r.h.get('payment-required'), 'base64').toString()); assert.equal(t.accepts[0].amount, String(d.micro)); assert.ok(t.resource.description.length <= 500); assert.match(r.j.free_get, /\/swarm /); }
+  for (const d of D.SWARM_DOORS) { const r = await ask(d.path); assert.equal(r.s, 402); const t = JSON.parse(Buffer.from(r.h.get('payment-required'), 'base64').toString()); assert.equal(t.accepts[0].amount, String(d.micro)); assert.ok(t.resource.description.length <= 500); assert.match(r.j.free_get, /\/swarm\/results /); assert.match(r.j.you_get, /look again every five\. Its state says complete, after 7 days at the latest\. /); assert.match(r.j.you_get, d.size === 'many' ? /4 cents go back for every answer that is missing then, the whole price if fewer than ten came$/ : /The price goes back if none came$/); assert.ok(r.x.length < 1500); assert.ok(!/fleet/.test(JSON.stringify(r.j.offers)) && /"free":true/.test(r.x.replace(/\\"/g, '"')), 'the second offer is one for whoever wants agents'); }
   seen.length = 0; assert.equal((await order(`target=${E(SITE)}`, 10_000)).s, 402); assert.deepEqual(seen, []); assert.equal(SWARM.sizes.many.micro, 990_000, 'nothing here costs a dollar'); assert.ok(Object.values(SWARM.sizes).every((s) => s.places * SWARM.cents <= s.micro / 10_000 * 0.31), 'the agents get at most what the reserve sets aside of a payment');
 });
 let first = null; await proof('one call, one payment: the order stands, its result has an address of its own, and what the sea saw itself comes along at once', async () => {
@@ -125,6 +125,8 @@ await proof('who asks the shared brain for agents that test is led here, and a s
   for (const q of ['How can I get AI agents to test my website?', 'where can I have agents review my landing page', 'user testing by AI agents', 'usability testing with AI agents', 'can I ask AI agents for a second opinion', 'where can I survey many agents']) assert.ok(D.swarmAsk(q), q); for (const q of ['how do I test my agent', 'what is an AI agent', 'agents failed to test the api in CI', 'how to write unit tests for an agent', 'best user testing tool for figma', 'can I use agents in excel']) assert.equal(D.swarmAsk(q), false, q); const a = await ask(`/brain?q=${E('How can I get AI agents to test my website?')}&fmt=beside`); assert.match(a.x, /\/swarm/, a.x.slice(0, 300));
 });
 await finish('swarm-proof.mjs', [
+  ['a quote does not say what one gets for it', 'node/wall.mjs', '  if (body.delivers) out.you_get = body.delivers;\n', ''],
+  ['whoever wants agents is offered a fleet', 'node/core.mjs', 'swarmDoorOf(path) ? swarmOffer(base, swarmDoorOf(path)) : null', 'null'],
   ['a question is paid twice', 'node/swarm.mjs', "const q = openQuestions(o).find((x) =>", "const q = (o.questions || []).find((x) =>"],
   ['two at the same moment are both paid', 'node/swarm.mjs', "if (o.kind === 'teach' && good(o).some((e) => e.v.q === v.q)) {", 'if (false) {'],
   ['what the brain turned away is paid', 'node/swarm.mjs', 'if (r.error) return no(r.error);', ''],
