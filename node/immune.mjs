@@ -30,6 +30,8 @@ import { HIDDEN, SECRETS, COMMANDS } from './leaks.mjs';
 import { SELFHELD } from './selfquarantine.mjs';
 
 const POLICY_KEY = 'immune:policy', REPORTS_KEY = 'immune:reports';
+// (since 30 December 2026) numbers the operator may move without a delivery, and how far at most: policy.limits: [{ name, at, until }]. What the sea may spend in a day on small work it pays itself, in USD
+const LIMITS = Object.freeze({ swarm_day_usd: 5 });
 const MODES = ['normal', 'calm', 'shelter'];
 const PACE = { perMinute: 900, burst: 300 }, SHELTER_PACE = { perMinute: 180, burst: 90 };
 // (since 3.239) an address a provider publishes as its own carries all of its people (node/hosted.mjs)
@@ -106,7 +108,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
   function tidy(p) {
     const o = p && typeof p === 'object' ? p : {};
     const until = (x) => { const t = Date.parse(x); return Number.isFinite(t) ? t : 0; };
-    const out = { mode: MODES.includes(o.mode) ? o.mode : 'normal', note: text(o.note, 300), rest: [], ips: new Map(), nets: [], agents: new Map(), hosts: [], harbours: new Map(), pace: null, banned: 0 };
+    const out = { mode: MODES.includes(o.mode) ? o.mode : 'normal', note: text(o.note, 300), rest: [], ips: new Map(), nets: [], agents: new Map(), hosts: [], harbours: new Map(), limits: new Map(), pace: null, banned: 0 };
     out.keys = new Map(); out.sanctions = entriesOf([...(Array.isArray(o.sanctions) ? o.sanctions : []), ...auto], now());
     for (const r of Array.isArray(o.rest) ? o.rest.slice(0, 60) : []) { const s = text(r, 80); if (s) out.rest.push(s); }
     for (const b of Array.isArray(o.ban) ? o.ban.slice(0, 5000) : []) {
@@ -128,6 +130,7 @@ export function createImmune({ now = () => Date.now() } = {}) {
     for (const [n, s] of bans.nets) { const [a, bits] = n.split('/'), v = v4(a), k = Number(bits); if (v == null) continue; out.nets.push({ why: `${s.why} (${s.id})`, until: s.until ? Date.parse(s.until) : 0, bits: k, base: Math.floor(v / 2 ** (32 - k)) }); out.banned++; }
     // one harbour at rest (what it holds is kept) or closed (what it holds is taken away): { id, do: 'rest' | 'close', why }
     for (const x of Array.isArray(o.harbours) ? o.harbours.slice(0, 500) : []) { if (x && typeof x === 'object' && /^[a-f0-9]{12}$/.test(String(x.id || ''))) { const room = Math.floor(Number(x.room)); out.harbours.set(x.id, strip0({ do: x.do === 'close' ? 'close' : x.do === 'rest' || !(room >= 1) ? 'rest' : undefined, why: text(x.why, 200), room: room >= 1 ? Math.min(100, room) : undefined, plan: text(x.plan, 40) || undefined })); } }
+    for (const l of Array.isArray(o.limits) ? o.limits.slice(0, 20) : []) { const most = Object.hasOwn(LIMITS, String(l?.name)) ? LIMITS[l.name] : 0, at = Number(l?.at); if (most && at > 0 && (!l.until || until(l.until) > now())) out.limits.set(l.name, { at: Math.min(most, at), until: until(l.until) }); }
     const pm = Number(o.pace?.perMinute), bu = Number(o.pace?.burst);
     if (pm >= 30 && pm <= 1_000_000) out.pace = { perMinute: pm, burst: bu >= 10 && bu <= 1_000_000 ? bu : Math.max(10, Math.round(pm / 3)) };
     return out;
@@ -412,6 +415,8 @@ export function createImmune({ now = () => Date.now() } = {}) {
     },
     set(p) { raw = p ?? null; policy = tidy(raw); loaded = new Date(now()).toISOString(); return policy.mode; },          // for a node without a database, and for the proofs
     load, meet, strike, hostile, shield, gate: gateWrite, door, report, status, sweep, readText, spend, searching, forgetMindAddresses, atRest, keyMiss, keyBraked,
+    // a number the operator moved, as long as he said, or null: then the number in the code holds
+    limitOf: (name) => { const l = policy.limits.get(name); return l && (!l.until || l.until > now()) ? l.at : null; },
     get mode() { return policy.mode; },
     get harbours() { return policy.harbours; },
     // (since 3.186) the entries of the book as the policy holds them, and the ways a live sanction takes out of every ranking
