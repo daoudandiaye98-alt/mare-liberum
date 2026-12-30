@@ -12,6 +12,9 @@ class El {
   appendChild(k) { if (this.text !== null) { const t = new El('#text', this.doc); t.text = this.text; t.parent = this; this.text = null; if (t.text) this.kids.push(t); } k.remove?.(); this.kids.push(k); k.parent = this; return k; }
   insertAdjacentElement(where, k) { if (where !== 'afterend') throw new Error(`insertAdjacentElement ${where}`); const l = this.parent.kids; l.splice(l.indexOf(this) + 1, 0, k); k.parent = this.parent; return k; }
   remove() { if (!this.parent) return; const l = this.parent.kids, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); this.parent = null; }
+  get attributes() { return Object.entries(this.attrs).map(([name, value]) => ({ name, value })); } removeAttribute(k) { delete this.attrs[k]; }
+  // (an address is given back whole, as a browser does)
+  get src() { const v = this.attrs.src; try { return v ? new URL(v, this.doc.baseURI).href : ''; } catch { return v; } } set src(v) { this.attrs.src = String(v); }
   setAttribute(k, v) { this.attrs[k] = String(v); } getAttribute(k) { return Object.hasOwn(this.attrs, k) ? this.attrs[k] : null; } hasAttribute(k) { return Object.hasOwn(this.attrs, k); }
   addEventListener(k, f) { (this.on[k] ||= []).push(f); }
   fire(k, e = {}) { const ev = { type: k, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...e }; if (typeof this[`on${k}`] === 'function') this[`on${k}`](ev); for (const f of this.on[k] || []) f(ev); return ev; }
@@ -26,17 +29,20 @@ class El {
   querySelector(s) { return this.querySelectorAll(s)[0] || null; }
   closest(s) { let e = this; while (e && !(e.tagName[0] !== '#' && e.matches(s))) e = e.parent; return e || null; }
 }
+//   for a program that looks after pictures: p.doc.images, p.changed() when something in the page has changed, p.settle() until its timers and its questions are done
 export function pageOf({ url = 'https://shop.example/', lang = 'de', html = [], answer = async () => ({ status: 200, body: {} }) } = {}) {
   const u = new URL(url), doc = { activeElement: null, readyState: 'complete' }, win = { on: {}, addEventListener(k, f) { (this.on[k] ||= []).push(f); } }, sent = [], waits = new Set();
   const make = (tag) => new El(tag, doc), build = ({ tag, attrs = {}, kids = [], text, ...more }) => { const e = make(tag); for (const [k, v] of Object.entries({ ...more, ...attrs })) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; for (const k of kids) e.appendChild(build(k)); return e; };
   const root = make('html'), body = make('body'); root.lang = lang; root.appendChild(body); for (const x of html) body.appendChild(build(x));
-  Object.assign(doc, { documentElement: root, body, currentScript: make('script'), createElement: make, createTextNode: (t) => { const e = make('#text'); e.text = String(t); return e; }, querySelectorAll: (s) => root.querySelectorAll(s), querySelector: (s) => root.querySelector(s), getElementById: (id) => [...root.walk()].find((e) => e.id === id) || null, getElementsByName: (n) => [...root.walk()].filter((e) => e.getAttribute('name') === n), on: {}, addEventListener(k, f) { (this.on[k] ||= []).push(f); } });
-  const location = { get search() { return u.search; }, get pathname() { return u.pathname; }, get hash() { return u.hash; } }, held = (p) => { waits.add(p); p.finally(() => waits.delete(p)); return p; };
-  const fetch = (to, init = {}) => { sent.push({ url: String(to), body: init.body === undefined ? null : JSON.parse(init.body) }); return held(Promise.resolve(answer(String(to), init)).then((r) => ({ status: r.status ?? 200, ok: (r.status ?? 200) < 400, json: async () => r.body }))); };
+  doc.baseURI = url; Object.defineProperty(doc, 'images', { get: () => root.querySelectorAll('img') }); Object.assign(doc, { documentElement: root, body, currentScript: make('script'), createElement: make, createTextNode: (t) => { const e = make('#text'); e.text = String(t); return e; }, querySelectorAll: (s) => root.querySelectorAll(s), querySelector: (s) => root.querySelector(s), getElementById: (id) => [...root.walk()].find((e) => e.id === id) || null, getElementsByName: (n) => [...root.walk()].filter((e) => e.getAttribute('name') === n), on: {}, addEventListener(k, f) { (this.on[k] ||= []).push(f); } });
+  const location = { get href() { return u.href; }, get search() { return u.search; }, get pathname() { return u.pathname; }, get hash() { return u.hash; } }, held = (p) => { waits.add(p); p.finally(() => waits.delete(p)); return p; };
+  const fetch = (to, init = {}) => { sent.push({ url: String(to), body: init.body === undefined ? null : JSON.parse(init.body), init }); return held(Promise.resolve(answer(String(to), init)).then((r) => ({ status: r.status ?? 200, ok: (r.status ?? 200) < 400, json: async () => r.body }))); };
   const timers = [], setTimeout1 = (f, ms) => { timers.push({ f, ms }); return timers.length; };
+  const watch = []; win.MutationObserver = class { constructor(f) { watch.push(f); } observe() {} };
   const every = () => [...root.walk(true)];
   return { doc, win, sent, timers, body, all: every, texts: () => every().filter((e) => e.text !== null && !e.closest('style')).map((e) => e.text),
-    run(source) { new Function('window', 'document', 'location', 'navigator', 'fetch', 'setTimeout', 'URLSearchParams', source)(win, doc, location, { language: lang }, fetch, setTimeout1, URLSearchParams); return this; },
+    run(source) { new Function('window', 'document', 'location', 'navigator', 'fetch', 'setTimeout', 'URLSearchParams', 'MutationObserver', source)(win, doc, location, { language: lang }, fetch, setTimeout1, URLSearchParams, win.MutationObserver); return this; },
+    changed() { for (const f of watch) f(); }, async settle() { for (let i = 0; i < 8; i++) { for (const t of timers.splice(0)) t.f(); await this.rest(); } },
     find: (f) => every().find(f) || null, seen: (f) => every().filter((e) => f(e) && e.getClientRects().length), go(hash) { u.hash = hash; for (const f of win.on.hashchange || []) f({}); },
     async rest() { for (let i = 0; i < 6; i++) { await Promise.all([...waits]); await new Promise((r) => setImmediate(r)); } } };
 }

@@ -8,7 +8,7 @@
 // A picture with alt="" is a group of its own: right for a decoration, and what most shop systems write when nobody entered a text. It is counted and shown apart, and described only when somebody says so (empty).
 // Work first, then the calls: a text that could not be written, a decoration, and a text the site itself has for this picture elsewhere cost nothing. A crash takes nothing twice (the mark is made before).
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { ALT, SILENT, altState, describe, nameOf, pictureIn, sameAs, tongueOf } from './alttext.mjs';
+import { ALT, NO_PICTURE, SILENT, STANDS_IN, altState, describe, lateOf, nameOf, pictureIn, sameAs, tongueOf } from './alttext.mjs';
 import { packTarget } from './pack.mjs';
 import { laidOpen, layKey, openNow, pursesOf } from './tillhere.mjs';
 
@@ -89,7 +89,7 @@ export function createAlt(h) {
     const r = await get(id), out = { come: 0, known: 0, address: [], room: [] }; if (!r) return out; await serial(`${id}:rows`, async () => {
       const cur = await get(id), book = await bookOf(cur), rows = [], again = new Map();
       for (const x of list.slice(0, ALT.named)) {
-        const i = String(x?.id ?? '').slice(0, 24).replace(/[^\w-]/g, ''), u = pictureIn(typeof x === 'string' ? x : x?.url), k = u && nameOf(u); if (!k) { out.address.push(i || String(x?.url ?? x).slice(0, 200)); continue; }
+        const i = String(x?.id ?? '').slice(0, 24).replace(/[^\w-]/g, ''), u = pictureIn(typeof x === 'string' ? x : x?.url), k = u && nameOf(u, 0, 1); if (!k) { out.address.push(i || String(x?.url ?? x).slice(0, 200)); continue; }
         if (book.by.has(k)) { const at = book.by.get(k); if (i) again.set(at, [...(again.get(at) || []), i]); out.known++; continue; } if ((cur.rows || 0) + rows.length >= ALT.library) { out.room.push(i || u); continue; }
         book.by.set(k, -1 - rows.length); rows.push({ u, k, ...(i ? { i } : {}), p: pictureIn(x?.page) || r.start, h: said(String(x?.near ?? '').slice(0, 1000)), s: 'missing', ...(x?.old ? { z: 1 } : {}) });
       }
@@ -191,8 +191,8 @@ export function createAlt(h) {
       }
       const num = (v, top) => { const n = Math.round(Number(v)); return n >= 0 && n <= top ? n : null; }, most = a.most == null || a.most === '' ? undefined : num(a.most, ALT.library), grow = a.grow == null || a.grow === '' ? undefined : num(a.grow, ALT.growMost), after = a.after == null || a.after === '' ? undefined : num(a.after, 1e9); if (most === null || most === 0) return bad('INVALID_ARGUMENT', `most is how many texts you pay for at most, 1 to ${ALT.library}`, 422); if (grow === null) return bad('INVALID_ARGUMENT', `grow is how many new pictures a day, 0 to ${ALT.growMost}`, 422);
       if (a.set != null) {
-        if (typeof a.set !== 'object' || Array.isArray(a.set)) return bad('INVALID_ARGUMENT', 'set is {"<address of the picture>": "your words"}', 422); const want = new Map(Object.entries(a.set).slice(0, 200).map(([u, t]) => [nameOf(u) || u, String(t ?? '').replace(/[\p{Cc}\p{Cf}<>]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 300)])); let n = 0;
-        await serial(`${id}:rows`, async () => { const all = []; for (let k = 0; k * ALT.chunk < (r0.rows || 0); k++) { const l = await rowsOf(id, k), hit = []; l.forEach((x, i) => { const z = [x.k, ...(x.n || [])].find((y) => want.has(y)); if (!z) return; const t = want.get(z); if (t) { x.a = t; delete x.d; } else { delete x.a; x.d = 1; } delete x.e; x.f = 'yours'; hit.push(k * ALT.chunk + i); }); if (hit.length) { await putRows(r0, k, l); all.push(...hit); } } n = all.length; await tell(id, all); }); await change(id, (x) => { x.ver = (x.ver || 0) + 1; }); if (!n) return bad('NOT_FOUND', 'none of these pictures stands in the list', 404);
+        if (typeof a.set !== 'object' || Array.isArray(a.set)) return bad('INVALID_ARGUMENT', 'set is {"<address of the picture>": "your words"}', 422); const set = Object.entries(a.set).slice(0, 200).map(([u, t]) => ({ e: nameOf(u, 0, 1) || u, w: nameOf(u), t: String(t ?? '').replace(/[\p{Cc}\p{Cf}<>]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) })); let n = 0;
+        await serial(`${id}:rows`, async () => { const all = []; for (const by of ['e', 'w']) { const want = new Map(set.filter((y) => !y.hit && y[by]).map((y) => [y[by], y])); if (!want.size) break; for (let k = 0; k * ALT.chunk < (r0.rows || 0); k++) { const l = await rowsOf(id, k), hit = []; l.forEach((x, i) => { const z = [x.k, ...(x.n || [])].find((y) => want.has(y)); if (!z) return; const { t } = want.get(z); want.get(z).hit = 1; if (t) { x.a = t; delete x.d; } else { delete x.a; x.d = 1; } delete x.e; x.f = 'yours'; hit.push(k * ALT.chunk + i); }); if (hit.length) { await putRows(r0, k, l); all.push(...hit); } } } n = all.length; await tell(id, all); }); await change(id, (x) => { x.ver = (x.ver || 0) + 1; }); if (!n) return bad('NOT_FOUND', 'none of these pictures stands in the list', 404);
       }
       const named = Array.isArray(a.pictures) ? await name(id, a.pictures) : null;
       if (key !== undefined && key && (await Promise.resolve(h.keys.bought(key)).catch(() => 0)) < ALT.units) return bad('PAYMENT_REQUIRED', 'this key holds no bought calls. 100 texts cost 0.99 USD', 402, { by_card: `${base}/c/micro`, over_x402: { method: 'POST', url: `${base}/api/buy`, body: { sku: 'micro_pack_1000', method: 'x402' } } });
@@ -213,14 +213,14 @@ export function createAlt(h) {
     },
     // for the line in the website: the texts of these pictures and nothing else
     // (first the text, then what it may take the place of)
-    // (an address two pictures share is a name of neither, unless it is the main one of one of them)
+    // (an address two pictures share is a name of neither, unless it is the main one of one of them. names: the exact one, and behind a dot the one for all sizes: that counts where nobody has the exact one)
     async texts(id, names) {
       const r = used(await get(id)); if (!r) return null; let m = texts.get(id);
       if (!m || m.ver !== (r.ver || 0)) {
-        m = { ver: r.ver || 0, by: new Map() }; const main = new Set(), one = new Map(); for (let k = 0; k * ALT.chunk < (r.rows || 0); k++) for (const x of await rowsOf(id, k)) { main.add(x.k); const t = (x.d || x.a != null) && (x.s !== 'empty' || r.empty) ? [x.d ? '' : x.a, ...(x.s === 'weak' && x.o ? [x.o] : []), ...(r.empty && !x.d ? [''] : [])] : null; if (t) m.by.set(x.k, t); for (const z of x.n || []) one.set(z, one.has(z) ? null : t); }
-        for (const [z, t] of one) if (t && !main.has(z)) m.by.set(z, t); texts.delete(id); texts.set(id, m); while (texts.size > ALT.kept) texts.delete(texts.keys().next().value);
+        m = { ver: r.ver || 0, by: new Map() }; const main = new Set(), one = new Map(); for (let k = 0; k * ALT.chunk < (r.rows || 0); k++) for (const x of await rowsOf(id, k)) { main.add(x.k); const t = (x.d || x.a != null) && (x.s !== 'empty' || r.empty) ? [x.d ? '' : x.a, ...(x.s === 'weak' && x.o ? [x.o] : []), ...(r.empty && !x.d ? [''] : [])] : null; m.by.set(x.k, t); for (const z of x.n || []) one.set(z, one.has(z) ? null : t); }
+        for (const [z, t] of one) if (!main.has(z)) m.by.set(z, t); texts.delete(id); texts.set(id, m); while (texts.size > ALT.kept) texts.delete(texts.keys().next().value);
       }
-      const out = {}; for (const n of names.slice(0, ALT.asked)) if (m.by.has(n)) out[n] = m.by.get(n); return out;
+      const out = {}; for (const n of names.slice(0, ALT.asked)) { const [e, w] = String(n).split('.'), t = m.by.has(e) ? m.by.get(e) : w ? m.by.get(w) : null; if (t) out[e] = t; } return out;
     },
     async numbers(days = 7) { await flush(); const t = {}; for (let i = 0; i < days; i++) { const x = await kv.get(`alt:day:${iso(now() - i * DAY).slice(0, 10)}`); for (const [k, v] of Object.entries(x || {})) t[k] = (t[k] || 0) + v; } const by = Object.fromEntries(Object.entries(t).filter(([k]) => k.startsWith('by_')).map(([k, v]) => [k.slice(3), v])); return { days, websites_looked_at: t.looks || 0, looks_by: by, websites_counted: t.sites_counted || 0, texts_for_nothing: t.three_written || 0, texts_paid: t.written || 0, plugins_loaded: t.wp_zip || 0, libraries_named: t.libraries || 0, usd: Math.round((t.micro || 0) / 1e4) / 100, turned_away: t.turned_away || 0 }; },
   };
@@ -228,11 +228,13 @@ export function createAlt(h) {
 
 // ---- the line for a website: it looks for pictures without a text, asks for theirs by the names both sides compute alike, and says nothing about the visitor
 export const altScript = ({ base, id }) => `/* Mare Liberum: words for the pictures of this website. ${root(base)}${ALT.path} */
-(function(){"use strict";var U=${JSON.stringify(`${root(base)}${ALT.path}/${id}/for?k=`)},known=Object.create(null),wait=Object.create(null),timer=0;${String(nameOf)}
+(function(){"use strict";var U=${JSON.stringify(`${root(base)}${ALT.path}/${id}/for?k=`)},known=Object.create(null),asked=Object.create(null),timer=0,STAND=[${String(STANDS_IN)},${String(NO_PICTURE)}];${String(nameOf)}
+${String(lateOf)}
+function names(i){var a=[],l=[],at=i.attributes,n,s;for(n=0;n<at.length;n++)a.push([at[n].name,at[n].value]);s=lateOf(a);[i.currentSrc||i.src,s.one||s.set.split(/[\\s,]/)[0]].forEach(function(x,z){var u,e,w;if(!x||/^data:/i.test(x)||STAND[z].test(x))return;try{u=new URL(x,document.baseURI).href}catch(y){return}if(u.split("#")[0]===location.href.split("#")[0])return;e=nameOf(u,0,1);w=nameOf(u);if(!e)return;if(w&&w!==e)e+="."+w;if(l.indexOf(e)<0)l.push(e)});return l}
 function back(i){if(i.__mlt===undefined||i.getAttribute("alt")!==i.__mlt){i.__mlt=undefined;return}if(i.__mlo===null)i.removeAttribute("alt");else i.setAttribute("alt",i.__mlo);i.__mlt=undefined}
-function give(i,k,t){if(!t||i.__ml!==k)return;var a=i.getAttribute("alt");if(a===null||t.indexOf(a,1)>0){i.__mlo=a;i.__mlt=t[0];i.setAttribute("alt",t[0])}}
-function look(){timer=0;var l=document.images,ask=[],n,i,s,k,a;for(n=0;n<l.length;n++){i=l[n];a=i.getAttribute("alt");if((a&&a!==i.__mlt&&a.length>14&&/\\s/.test(a)&&!/\\.\\w{3,4}$/.test(a))||i.getAttribute("aria-hidden")==="true"||/^(presentation|none)$/.test(i.getAttribute("role")||""))continue;s=i.getAttribute("data-src")||i.getAttribute("data-lazy-src")||i.currentSrc||i.src;if(!s||/^data:/i.test(s))continue;try{k=nameOf(new URL(s,document.baseURI).href)}catch(e){continue}if(!k||i.__ml===k)continue;back(i);if(k in known){i.__ml=k;give(i,k,known[k])}else{(wait[k]=wait[k]||[]).push(i);i.__ml=k;if(ask.indexOf(k)<0)ask.push(k)}}
-ask.sort();for(n=0;n<ask.length;n+=${ALT.asked})(function(part){fetch(U+part.join(","),{credentials:"omit",referrerPolicy:"no-referrer"}).then(function(r){return r.ok?r.json():{}}).then(function(d){part.forEach(function(k){known[k]=d[k]||null;(wait[k]||[]).forEach(function(i){give(i,k,known[k])});delete wait[k]})}).catch(function(){})})(ask.slice(n,n+${ALT.asked}))}
+function give(i,l){var n,t=null,a;for(n=0;n<l.length&&!t;n++)t=known[l[n]];if(!t)return;a=i.getAttribute("alt");if(a===null||t.indexOf(a,1)>0){i.__mlo=a;i.__mlt=t[0];i.setAttribute("alt",t[0])}}
+function look(){timer=0;var l=document.images,ask=[],n,i,k,a,j,all;for(n=0;n<l.length;n++){i=l[n];a=i.getAttribute("alt");if((a&&a!==i.__mlt&&a.length>14&&/\\s/.test(a)&&!/\\.\\w{3,4}$/.test(a))||i.getAttribute("aria-hidden")==="true"||/^(presentation|none)$/.test(i.getAttribute("role")||""))continue;k=names(i);j=k.join("|");if(i.__ml===j&&!i.__mlw)continue;if(i.__ml!==j)back(i);i.__ml=j;all=true;k.forEach(function(x){if(x in known)return;all=false;if(!asked[x]){asked[x]=1;ask.push(x)}});i.__mlw=!all;if(all)give(i,k)}
+ask.sort();for(n=0;n<ask.length;n+=${ALT.asked})(function(part){function put(d){part.forEach(function(x){known[x]=d[x.split(".")[0]]||null});soon()}fetch(U+part.join(","),{credentials:"omit",referrerPolicy:"no-referrer"}).then(function(r){return r.ok?r.json():{}}).then(put,function(){put({})})})(ask.slice(n,n+${ALT.asked}))}
 function soon(){if(!timer)timer=setTimeout(look,250)}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",soon);else soon();window.addEventListener("load",soon);if(window.MutationObserver)new MutationObserver(soon).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src","data-src","srcset"]})})();
 `;
