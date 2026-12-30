@@ -135,7 +135,7 @@ await finish('swarm-proof.mjs', [
   ['orders for a deed are taken', 'node/swarm.mjs', 'const no = refusedAsk(ask) ||', 'const no = null && refusedAsk(ask) ||'],
   ['an order nobody paid stays', 'node/smallroutes.mjs', 'if (o) await S.drop(o.id)', 'if (false) await S.drop(o.id)'],
   ['the payment is taken before the order is looked at', 'node/smallroutes.mjs', 'const S = x.swarm(), draft = await S.prepare(a), first', "const S = x.swarm(), draft = await S.prepare(a).catch(() => ({ kind: 'question', ask: 'x' })), first"],
-  ['the house has no ceiling', 'node/swarm.mjs', 'if (d + n > H.dayMilli || m + n > H.monthMilli) break;', ''],
+  ['the house has no ceiling', 'node/swarm.mjs', 'if (n > 0 && (d + n > most || m + n > SWARM.house.monthMilli)) return false;', ''],
   ['the house promises more than it has', 'node/swarm.mjs', 'if (has != null && (Number(await get(\'swarm:owed\')) || 0) + set + n > has) break;', ''],
   ['a payout goes out before its week', 'node/swarm.mjs', '|| now() - Date.parse(p.since) < 7 * DAY * 1000) continue;', ') continue;'],
   ['a point of the model needs no answer', 'node/swarm.mjs', 'p.say.length > 14 && p.answers.length && !commands(p.say)', 'p.say.length > 14 && !commands(p.say)'],

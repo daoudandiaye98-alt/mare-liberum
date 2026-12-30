@@ -190,6 +190,7 @@
     "proof:versus": "node tools/versus-proof.mjs",
     "proof:forclients": "node tools/forclients-proof.mjs",
     "proof:swarmcard": "node tools/swarmcard-proof.mjs",
+    "proof:swarmfree": "node tools/swarmfree-proof.mjs",
     "proof:lookedat": "node tools/lookedat-proof.mjs",
     "proof:pdf": "node tools/pdf-proof.mjs",
     "proof:pack": "node tools/pack-proof.mjs",
