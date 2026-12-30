@@ -67,6 +67,12 @@ function mlfd_t( $key ) {
 		'show'    => array( 'Show it on the website', 'Auf der Website zeigen' ),
 		'again'   => array( 'Read my pages again', 'Meine Seiten neu lesen' ),
 		'fresh'   => array( 'When you publish or change a page, the desk reads your website again by itself, about ten minutes later.', 'Wenn Sie eine Seite veröffentlichen oder ändern, liest der Tresen Ihre Website etwa zehn Minuten später von selbst neu.' ),
+		'every'   => array( 'The desk on every channel', 'Der Tresen auf allen Kanälen' ),
+		'mailto'  => array( 'Put this link into your automatic mail reply, and it opens the desk at once:', 'Dieser Link in Ihrer automatischen E-Mail-Antwort öffnet den Tresen sofort:' ),
+		'more'    => array( 'Ready texts for mail, WhatsApp, Instagram and Facebook, and a QR code for paper, stand behind the button "Questions, answers and settings".', 'Fertige Texte für E-Mail, WhatsApp, Instagram und Facebook und ein QR-Code für Papier stehen hinter dem Knopf „Fragen, Antworten und Einstellungen“.' ),
+		'code'    => array( 'In the middle of a page: the shortcode [mare_desk] shows a box with questions your website answers.', 'Mitten auf einer Seite: Der Kurzcode [mare_desk] zeigt einen Kasten mit Fragen, die Ihre Website beantwortet.' ),
+		'boxon'   => array( 'Show this box under every product', 'Diesen Kasten unter jedem Produkt zeigen' ),
+		'boxoff'  => array( 'Do not show the box under products', 'Den Kasten unter Produkten nicht mehr zeigen' ),
 		'words'   => array( 'The words for your privacy policy stand under Settings > Privacy > Policy Guide.', 'Der Text für Ihre Datenschutzerklärung steht unter Einstellungen > Datenschutz > Leitfaden.' ),
 		'end'     => array( 'Remove the desk and everything kept of it', 'Tresen entfernen, mit allem, was dazu gespeichert ist' ),
 		/* translators: %s: a number of cases. */
@@ -99,8 +105,8 @@ function mlfd_t( $key ) {
 		'link'    => array( 'Try to connect again', 'Noch einmal verbinden' ),
 		'one'     => array( 'One click is left: set up your desk.', 'Ein Klick fehlt noch: Tresen aufstellen.' ),
 		'policy'  => array(
-			'On this website a program (AI) answers questions of visitors out of the texts of this website. The service is run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany (Mare Liberum). What you write into the panel, and the text of the message field of our contact form when you press "Check at once" there, is processed on servers in the EU; a language model at Hetzner in the EU words the answer. We see questions and answers for 30 days, without an IP address; please do not write a name into them. Against misuse the service counts how often was asked, under a name for the network that is drawn anew every day, and deletes this after two days. What you leave for a person goes straight to us and is not kept by the service. No cookies are set. The legal basis is our legitimate interest in answering questions quickly (Art. 6(1)(f) GDPR).',
-			'Auf dieser Website beantwortet ein Programm (KI) Fragen der Besucher aus den Texten dieser Website. Dienstleister ist Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln (Mare Liberum). Verarbeitet wird, was Sie in das Fenster schreiben, und der Text des Nachrichtenfelds unseres Kontaktformulars, wenn Sie dort auf „Sofort nachsehen“ drücken, auf Servern in der EU; die Antwort formuliert ein Sprachmodell bei Hetzner in der EU. Fragen und Antworten sehen wir 30 Tage lang, ohne IP-Adresse; bitte schreiben Sie keinen Namen hinein. Gegen Missbrauch zählt der Dienstleister unter einer täglich neu ausgelosten Kennung des Netzes, wie oft gefragt wurde, und löscht das nach zwei Tagen. Was Sie für einen Menschen hinterlassen, geht direkt an uns und wird beim Dienstleister nicht gespeichert. Es werden keine Cookies gesetzt. Rechtsgrundlage ist unser berechtigtes Interesse, Fragen schnell zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
+			'On this website a program (AI) answers questions of visitors out of the texts of this website. The service is run by Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln, Germany (Mare Liberum). What you write into the panel, and the text of the message field of our contact form when you press "Check at once" there, is processed on servers in the EU; a language model at Hetzner in the EU words the answer. We see questions and answers for 30 days, without an IP address, and whether you came over a link in a mail, a messenger or on paper; please do not write a name into them. Against misuse the service counts how often was asked, under a name for the network that is drawn anew every day, and deletes this after two days. What you leave for a person goes straight to us and is not kept by the service. No cookies are set. The legal basis is our legitimate interest in answering questions quickly (Art. 6(1)(f) GDPR).',
+			'Auf dieser Website beantwortet ein Programm (KI) Fragen der Besucher aus den Texten dieser Website. Dienstleister ist Oroboros, Daouda Ndiaye, Eulenbergstraße 22, 51065 Köln (Mare Liberum). Verarbeitet wird, was Sie in das Fenster schreiben, und der Text des Nachrichtenfelds unseres Kontaktformulars, wenn Sie dort auf „Sofort nachsehen“ drücken, auf Servern in der EU; die Antwort formuliert ein Sprachmodell bei Hetzner in der EU. Fragen und Antworten sehen wir 30 Tage lang, ohne IP-Adresse, dazu, ob Sie über einen Link aus einer E-Mail, einem Messenger oder von Papier kamen; bitte schreiben Sie keinen Namen hinein. Gegen Missbrauch zählt der Dienstleister unter einer täglich neu ausgelosten Kennung des Netzes, wie oft gefragt wurde, und löscht das nach zwei Tagen. Was Sie für einen Menschen hinterlassen, geht direkt an uns und wird beim Dienstleister nicht gespeichert. Es werden keine Cookies gesetzt. Rechtsgrundlage ist unser berechtigtes Interesse, Fragen schnell zu beantworten (Art. 6 Abs. 1 lit. f DSGVO).',
 		),
 	);
 	return isset( $w[ $key ] ) ? $w[ $key ][ $de ? 1 : 0 ] : $key;
@@ -150,6 +156,20 @@ function mlfd_enqueue() {
 	}
 	// The address names the desk and the service keeps it current, so there is no version to add.
 	wp_enqueue_script( 'mare-liberum-front-desk', MLFD_SEA . '/frontdesk/' . $d['desk'] . '.js', array(), null, array( 'in_footer' => true, 'strategy' => 'async' ) ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
+}
+
+// ---- a box with questions in the middle of a page: by shortcode anywhere, and under every product of WooCommerce when the administrator says so. The script fills it; without it there is nothing to see.
+add_shortcode( 'mare_desk', 'mlfd_box' );
+function mlfd_box() {
+	$d = mlfd_desk();
+	return $d && ! empty( $d['on'] ) ? '<div data-mare-desk></div>' : '';
+}
+add_action( 'woocommerce_after_add_to_cart_form', 'mlfd_product' );
+function mlfd_product() {
+	$d = mlfd_desk();
+	if ( $d && ! empty( $d['on'] ) && ! empty( $d['product'] ) ) {
+		echo '<div data-mare-desk style="margin:1.5em 0"></div>';
+	}
 }
 
 // ---- something was published, changed or taken back: the desk reads the pages again, once for all changes of ten minutes.
@@ -393,6 +413,11 @@ function mlfd_page() {
 		echo '<p>' . esc_html( mlfd_t( 'fresh' ) ) . '</p>';
 		mlfd_mails();
 		echo '<p>' . esc_html( mlfd_t( 'words' ) ) . '</p>';
+		$link = home_url( '/' ) . ( 0 === strpos( get_locale(), 'de' ) ? '#frage-mail' : '#ask-mail' );
+		echo '<h2>' . esc_html( mlfd_t( 'every' ) ) . '</h2><p>' . esc_html( mlfd_t( 'mailto' ) ) . ' <code>' . esc_html( $link ) . '</code></p><p>' . esc_html( mlfd_t( 'more' ) ) . '</p><p>' . esc_html( mlfd_t( 'code' ) ) . '</p>';
+		if ( class_exists( 'WooCommerce' ) ) {
+			mlfd_form( empty( $d['product'] ) ? 'boxon' : 'boxoff', mlfd_t( empty( $d['product'] ) ? 'boxon' : 'boxoff' ) );
+		}
 		mlfd_numbers();
 		echo '<hr>';
 		$s = get_option( MLFD_STATE );
@@ -408,7 +433,7 @@ function mlfd_page() {
 add_action( 'admin_post_mlfd', 'mlfd_do' );
 function mlfd_do() {
 	$what = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : '';
-	if ( ! current_user_can( 'manage_options' ) || ! in_array( $what, array( 'make', 'take', 'show', 'hide', 'read', 'mail', 'later', 'end' ), true ) ) {
+	if ( ! current_user_can( 'manage_options' ) || ! in_array( $what, array( 'make', 'take', 'show', 'hide', 'boxon', 'boxoff', 'read', 'mail', 'later', 'end' ), true ) ) {
 		wp_die( esc_html__( 'Sorry, you are not allowed to do that.' ), 403 ); // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress itself.
 	}
 	check_admin_referer( 'mlfd_' . $what );
@@ -437,6 +462,9 @@ function mlfd_do() {
 		}
 	} elseif ( $d && ( 'show' === $what || 'hide' === $what ) ) {
 		$d['on'] = 'show' === $what ? 1 : 0;
+		update_option( MLFD_OPTION, $d, false );
+	} elseif ( $d && ( 'boxon' === $what || 'boxoff' === $what ) ) {
+		$d['product'] = 'boxon' === $what ? 1 : 0;
 		update_option( MLFD_OPTION, $d, false );
 	} elseif ( $d && 'mail' === $what ) {
 		mlfd_connect( array() );

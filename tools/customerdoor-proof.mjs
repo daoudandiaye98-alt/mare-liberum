@@ -203,7 +203,7 @@ await finish('customerdoor-proof.mjs', [
   ['a hidden run has the share of the known ones', 'node/smallroutes.mjs', "run.seen ? 'runs' : 'unseen'", "'runs'"],
   ['a run may ask as often as it likes', 'node/smallroutes.mjs', 'run.pages + 10 > 1000', 'false'],
   ['a look for a run that brought nothing stays taken', 'node/smallroutes.mjs', 'catch (e) { await P.untaste(null, share);', 'catch (e) {'],
-  ['whoever checks his website is led nowhere', 'node/core.mjs', "(typeof r?.score === 'number' && r.host ? siteReaders(r.host) + deskInvite(r.host, 'check') : '') + ", ''],
+  ['whoever checks his website is led nowhere', 'node/core.mjs', "(typeof r?.score === 'number' && r.host ? siteReaders(r.host) + altInvite(r.host, 'check', r.pictures) + deskInvite(r.host, 'check') : '') + ", ''],
   ['an agent that checked a site is told nothing of the ten', 'node/core.mjs', 'customers: siteAsk(r.host, base), ', ''],
   ['the register does not hear of it', 'node/echo.mjs', "'server-customers.json', ", ''],
   ['the tools call the customers people', 'node/customerdoor.mjs', "The customers are played by a language model: no people, no forecast of sales.", ''],
