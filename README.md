@@ -325,6 +325,7 @@ This repository is itself an install source. The official MCP Registry connects 
 | Any client that reads the official MCP Registry, answers for voice assistants and local models | the server `dev.mareliberum/answer` | `/mcp/answer` | `server-answer.json` |
 | Any client that reads the official MCP Registry, simulated customers for whoever builds pages | the server `dev.mareliberum/customers` | `/mcp/customers` | `server-customers.json` |
 | Any client that reads the official MCP Registry, a front desk for whoever builds websites | the server `dev.mareliberum/frontdesk` | `/mcp/frontdesk` | `server-frontdesk.json` |
+| Any client that reads the official MCP Registry, words for pictures | the server `dev.mareliberum/alt` | `/mcp/alt` | `server-alt.json` |
 | WordPress, the same front desk as a plugin | upload the archive under Plugins, one button under Settings | `/frontdesk/wordpress.zip` | `clients/wordpress/` |
 | Any client that reads the official MCP Registry, paid work | the server `dev.mareliberum/paid-work` | `/mcp/work` | `server-work.json` |
 | Any client that reads the official MCP Registry, lean door | the server `dev.mareliberum/lean` | `/mcp/lean` | `server-lean.json` |

@@ -53,7 +53,7 @@ export const ALIASES = Object.freeze({
   '/mcp/sonar/server-card': '/mcp/sonar/server-card.json',
   '/mcp/search/server-card': '/mcp/search/server-card.json',
   '/mcp/work/server-card': '/mcp/work/server-card.json',
-  '/mcp/customers/server-card': '/mcp/customers/server-card.json', '/mcp/frontdesk/server-card': '/mcp/frontdesk/server-card.json', '/frontdesk/mcp': '/mcp/frontdesk', '/mcp/answer/server-card': '/mcp/answer/server-card.json', '/homeassistant': '/home-assistant', '/voice-assistant': '/home-assistant', '/de/homeassistant': '/de/home-assistant',
+  '/mcp/customers/server-card': '/mcp/customers/server-card.json', '/mcp/frontdesk/server-card': '/mcp/frontdesk/server-card.json', '/frontdesk/mcp': '/mcp/frontdesk', '/mcp/alt/server-card': '/mcp/alt/server-card.json', '/alt/mcp': '/mcp/alt', '/mcp/alt-text': '/mcp/alt', '/mcp/answer/server-card': '/mcp/answer/server-card.json', '/homeassistant': '/home-assistant', '/voice-assistant': '/home-assistant', '/de/homeassistant': '/de/home-assistant',
   '/.well-known/api-catalog.json': '/.well-known/api-catalog',
   '/.well-known/agent-card.js': '/.well-known/agent-card.json',
   '/api/openapi.json': '/openapi.json',

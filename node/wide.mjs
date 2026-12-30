@@ -196,7 +196,7 @@ export const WIDE = Object.freeze([
     params: { url: P('the address of the picture (JPEG, PNG, WebP or GIF, up to 3 MB)', { required: true, maxLength: 2000 }), lang: P('the language of the text, two letters such as de; without it English', { maxLength: 8 }), context: P('words that stand near the picture: the name of the product, the heading, the caption', { maxLength: 400 }) }, call: { url: 'https://mareliberum.dev/icon-512.png', lang: 'en' },
     out: { alt: { type: 'string', description: 'at most 140 signs; empty for a decoration' }, decoration: { type: 'boolean' }, kind: { type: 'string' }, words_in_it: { type: 'string' }, says: { type: 'string' } }, example: { picture: 'https://shop.example/rad.jpg', alt: 'Red city bike with a wicker basket on the handlebar, leaning against a brick wall', decoration: false, kind: 'product', language: 'en', size: '800×600', says: 'alt="Red city bike with a wicker basket on the handlebar, leaning against a brick wall"' },
     gives: 'an alt text for a picture, checked against it', not: 'a picture two models do not agree on, and one that cannot be opened, are not charged', wrong: (a) => (!pictureIn(a.url ?? a.image) ? 'url is the public address of a picture' : a.lang && !tongueOf(a.lang) ? 'lang is a language of two letters, such as de' : null),
-    run: (a, h) => describe(a, h), facts: (x) => ({ alt: x.alt, kind: x.kind }) }),
+    run: (a, h) => describe(a, h, { purse: h.purse || 'paid' }), facts: (x) => ({ alt: x.alt, kind: x.kind }) }),
 ]);
 export const wideOf = (id) => WIDE.find((d) => d.id === id) || null;
 

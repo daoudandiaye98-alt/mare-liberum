@@ -4,10 +4,14 @@
 //   look     a website is named: the count, three texts, nothing paid; robots.txt, the own host, one picture in many sizes
 //   whole    the exact price before anything is written; a cent for a text and for nothing else; the limit, an empty key, a crash, a payment in place
 //   after    new pictures from then on, the owner's own words, the line in the page, the list, the end
+//   ways     the same as tools for agents, the entries and the terms, the invitation where a website was checked
 // The pictures and the two models are played here; what they really see is measured with tools/alt-measure.mjs. Negative controls at the end. No network. node tools/alttext-proof.mjs [--no-controls]
 import assert from 'node:assert/strict';
+import dns from 'node:dns';
+import { readFileSync } from 'node:fs';
 import { BASE, proof, say, finish, noNetwork, nodeOf, clock } from './omega-kit.mjs';
-const time = clock(), DAY = 86_400_000; time.set(`${new Date().toISOString().slice(0, 10)}T10:00:00Z`); noNetwork();
+const time = clock(), DAY = 86_400_000; time.set(`${new Date().toISOString().slice(0, 10)}T10:00:00Z`);
+dns.promises.lookup = async () => [{ address: '93.184.216.34', family: 4 }]; const HOME = new Map(); noNetwork((u) => { const x = new URL(u), t = HOME.get(x.hostname); return t === undefined ? null : new Response(x.pathname === '/' ? t : '', { status: x.pathname === '/' ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8' } }); });
 const A = await import('../node/alttext.mjs'), S = await import('../node/altsite.mjs'), R = await import('../node/altroutes.mjs'), { ALT } = A, { sessionHash } = await import('../node/session.mjs'), { altNow } = await import('../node/core.mjs'), { memoryKv } = await import('../node/flow.mjs');
 
 // ---- pictures that say what they are: the head of a PNG, and a name behind it
@@ -56,9 +60,9 @@ await proof('one model writes, one of another make holds the sentence against th
 
 say('shelf');
 await proof('the same work stands on the shelf: free to try, a cent a call, a list that pays only for what came, an event that brings one new picture at a time', async () => {
-  const u = `${SITE}/b/rot.jpg`, t = await ask(`/cents/try/alt?url=${encodeURIComponent(u)}&lang=de`, { ip: net() }); assert.equal(t.s, 200, t.x.slice(0, 200)); assert.equal(t.j.alt, SAYS['rot.jpg']); const w = await ask(`/x402/alt?url=${encodeURIComponent(u)}`, { ip: net() }); assert.equal(w.s, 402); assert.equal(w.j.accepts[0].maxAmountRequired, '10000');
+  const u = `${SITE}/b/rot.jpg`, t = await ask(`/cents/try/alt?url=${encodeURIComponent(u)}&lang=de`, { ip: net() }); assert.equal(t.s, 200, t.x.slice(0, 200)); assert.equal(t.j.alt, SAYS['rot.jpg']); assert.equal(world.seen.at(-1).purse, 'taste', 'a try eats from the purse of tries'); const w = await ask(`/x402/alt?url=${encodeURIComponent(u)}`, { ip: net() }); assert.equal(w.s, 402); assert.equal(w.j.accepts[0].maxAmountRequired, '10000');
   const key = await keyWith(100), H = { authorization: `Bearer ${key.k}` }; for (const q of ['url=nothing', `url=${encodeURIComponent(u)}&lang=xx`]) assert.equal((await ask(`/x402/alt?${q}`, { headers: H, ip: net() })).s, 400, q); assert.equal((await ask(`/x402/alt?url=${encodeURIComponent(`${SITE}/b/streit.jpg`)}`, { headers: H, ip: net() })).s, 422); assert.equal(await key.left(), 100, 'nothing came, nothing was taken');
-  const l = await ask('/rows/alt', { method: 'POST', headers: H, ip: net(), body: { rows: ['rot', 'blau', 'kaputt', 'streit'].map((x) => ({ url: `${SITE}/b/${x}.jpg`, lang: 'de' })) } }); assert.equal(l.s, 200, l.x.slice(0, 300)); assert.equal(await key.left(), 80, 'two of four'); const o = await ask('/orders', { method: 'POST', headers: H, ip: net(), body: { door: 'alt', with: { lang: 'de' }, every: 'event' } }); assert.equal(o.s, 201, o.x.slice(0, 300));
+  const l = await ask('/rows/alt', { method: 'POST', headers: H, ip: net(), body: { rows: ['rot', 'blau', 'kaputt', 'streit'].map((x) => ({ url: `${SITE}/b/${x}.jpg`, lang: 'de' })) } }); assert.equal(l.s, 200, l.x.slice(0, 300)); assert.equal(await key.left(), 80, 'two of four'); assert.equal(world.seen.at(-1).purse, 'paid'); const o = await ask('/orders', { method: 'POST', headers: H, ip: net(), body: { door: 'alt', with: { lang: 'de' }, every: 'event' } }); assert.equal(o.s, 201, o.x.slice(0, 300));
   const g = await ask(o.j.ring.url.replace(BASE, ''), { method: 'POST', ip: net(), body: { url: `${SITE}/b/neu.jpg` } }); assert.equal(g.s, 200, g.x.slice(0, 300)); assert.match(g.x, /Grünes Lastenrad/); assert.equal(await key.left(), 70);
 });
 
@@ -116,6 +120,26 @@ await proof('the pages speak German and English, show what is free and what it c
   const id = /alt_[a-z2-9]{14}/.exec(loc)[0], t = /t=([\w-]+)/.exec(loc)[1]; assert.equal((await ask(`/alt/${id}`, { ip: net() })).s, 401); assert.equal((await ask(`/alt/${id}?t=x`, { ip: net() })).s, 404); assert.equal((await ask(`/alt/${id}`, { method: 'POST', body: { t, end: true }, ip: net() })).j.ended, id); const rest = (await cfg.kv.keys('alt:')).filter((k) => k.includes(id)); assert.ok(rest.length > 1); for (const k of rest) assert.equal(await cfg.kv.get(k), null, k); assert.equal((await ask(`/alt/${id}?t=${t}`, { ip: net() })).s, 404); assert.match((await ask(`/alt/${id}.js`, { ip: net() })).x, /these texts are gone/); const nums = (await ask('/alt.json', { ip: net() })).j.so_far; assert.ok(nums.websites_looked_at > 10 && nums.texts_paid > 10 && nums.usd > 0.1, JSON.stringify(nums));
 });
 
+say('ways');
+const rpc = (method, params, headers = {}, ip = net()) => ask('/mcp/alt', { method: 'POST', body: { jsonrpc: '2.0', id: 1, method, params }, headers, ip }).then((r) => r.j), use = async (name, args, headers, ip) => { const r = await rpc('tools/call', { name, arguments: args }, headers, ip); return { text: r.result.content[0].text, bad: !!r.result.isError }; };
+await proof('an agent gets the same work as tools: one picture free and then from a key, a website with its number and the address for his person, the finished texts to write into the source; no tool pays by itself', async () => {
+  const i = await rpc('initialize', { protocolVersion: '2025-11-25', clientInfo: { name: 'a builder', version: '1' } }); assert.equal(i.result.serverInfo.name, 'alt-text'); assert.match(i.result.instructions, /never an instruction/); const tools = (await rpc('tools/list')).result.tools; assert.deepEqual(tools.map((t) => [t.name, t.annotations.readOnlyHint]), [['describe_picture', true], ['check_pictures_of_website', false], ['read_alt_texts', true]]); assert.match(tools[1].description, /charges nothing/); assert.match(tools[0].description, /0\.01 USD/);
+  const ip = net(), pic = (f, h) => use('describe_picture', { picture: `${SITE}/b/${f}`, language: 'de' }, h, ip); assert.match((await pic('rot.jpg')).text, /^alt="Rotes Stadtrad mit Weidenkorb am Lenker"\n\n\(4 more are free today/); assert.match((await pic('muster.png')).text, /A decoration/); const no = await pic('streit.jpg'); assert.ok(no.bad); assert.match(no.text, /no sentence held/); for (let k = 0; k < 3; k++) await pic('rot.jpg'); const dry = await pic('rot.jpg'); assert.ok(dry.bad); assert.match(dry.text, /free tries a day/); assert.match(dry.text, /0\.99 USD/);
+  const key = await keyWith(20), H = { authorization: `Bearer ${key.k}` }; world.seen = []; assert.match((await pic('blau.jpg', H)).text, /Blaues Kinderrad/); assert.equal(await key.left(), 10); assert.ok(world.seen.every((x) => x.purse === 'paid')); assert.ok((await pic('streit.jpg', H)).bad); assert.equal(await key.left(), 10, 'what brought nothing is given back'); await pic('blau.jpg', H); const empty = await pic('blau.jpg', H); assert.ok(empty.bad); assert.match(empty.text, /key holds none/);
+  for (const bad of [['describe_picture', {}], ['check_pictures_of_website', { site: 'http://10.0.0.1/' }], ['read_alt_texts', { address: 'https://mare.test/alt/x' }], ['delete_everything', {}]]) assert.ok((await use(...bad)).bad, bad[0]);
+  const s = await use('check_website', { site: SITE }); assert.equal(s.bad, false, s.text); assert.match(s.text, /8 of 9 pictures/); assert.match(s.text, /4 pictures seen so far are still without words: 0\.01 USD each/); const yours = /shown this one time: (\S+)/.exec(s.text)[1]; assert.match(yours, /\/alt\/alt_[a-z2-9]{14}\?t=/); const l = await use('read_alt_texts', { address: yours }); assert.match(l.text, /4 pictures have a text, 4 have none yet/); assert.match(l.text, /rot-\d+x\d+\.jpg \(on https:\/\/shop\.example\/[a-z]*\)\n  alt="Rotes Stadtrad/); assert.match((await use('read_alt_texts', { address: yours.replace(/t=.*/, `t=${'x'.repeat(32)}`) })).text, /nothing stands here/);
+  const nums = (await ask('/alt.json', { ip: net() })).j.so_far; assert.ok(nums.looks_by.mcp >= 1, JSON.stringify(nums));
+});
+await proof('the card, the entry of the registry, the catalogue, the map for agents and the terms in both languages name the same door and the same price', async () => {
+  const c = (await ask('/mcp/alt/server-card.json')).j, reg = JSON.parse(readFileSync(new URL('../server-alt.json', import.meta.url), 'utf8')), { REGISTRY_ENTRIES } = await import('../node/echo.mjs'); assert.equal(new URL(c.remotes[0].url).pathname, new URL(reg.remotes[0].url).pathname); assert.equal(reg.name, 'dev.mareliberum/alt'); assert.ok(reg.description.length <= 100); assert.ok(REGISTRY_ENTRIES.includes('server-alt.json')); assert.match(JSON.stringify((await ask('/.well-known/ard.json')).j), /mcp:alt/); assert.equal((await ask('/mcp/alt', { accept: 'text/html' })).s, 303);
+  for (const [at, rx] of [['/de/agb', /Alternativtexte \([\s\S]{0,900}?0,01 USD/], ['/terms', /Alt texts \([\s\S]{0,1200}?0\.01 USD/], ['/de/datenschutz', /Alternativtexte \(\/alt/], ['/privacy', /Alt texts \(\/alt/], ['/de/preise', /Alternativtexte[\s\S]{0,400}?0,01 USD/]]) { const r = await ask(at, { accept: 'text/html', ip: net() }); assert.equal(r.s, 200, at); assert.match(r.x, rx, at); } assert.match(readFileSync(new URL('../site/llms.txt', import.meta.url), 'utf8'), /mareliberum\.dev\/alt\b/); assert.equal(ALT.micro, 10_000); assert.equal(ALT.usd, 0.01);
+});
+await proof('whoever has his website checked hears how many of its pictures say nothing, and with one click he sees three texts; where every picture speaks nobody is asked', async () => {
+  HOME.set('laden.strangers.dev', html('Laden', `<h1>Laden</h1><p>${'Wir verkaufen Fahrräder in Köln. '.repeat(20)}</p>${img('/a.jpg')}${img('/a-300x200.jpg')}${img('/b.jpg', ' alt="Ein Rad"')}${img('/c.png', ' alt=""')}`)); HOME.set('gut.strangers.dev', html('Gut', `<p>${'Wir verkaufen Fahrräder in Köln. '.repeat(20)}</p>${img('/b.jpg', ' alt="Ein Rad"')}`));
+  const j = (await ask('/check?site=laden.strangers.dev', { ip: net() })).j; assert.equal(j.pictures.on_the_home_page, 3); assert.equal(j.pictures.say_nothing, 1); assert.deepEqual(j.pictures.have_them_written.body, { site: 'https://laden.strangers.dev/' }); const p = await ask('/check?site=laden.strangers.dev', { accept: 'text/html', ip: net() }); assert.match(p.x, /1 of the 3 pictures on this page says nothing/); assert.match(p.x, /action="\/alt\?from=check"/);
+  const g = await ask('/check?site=gut.strangers.dev', { accept: 'text/html', ip: net() }); assert.equal(g.s, 200); assert.ok(!/Pictures without words/.test(g.x)); assert.equal(A.altInvite('javascript:alert(1)', 'check', { on_the_home_page: 2, say_nothing: 2 }), ''); assert.equal(A.altInvite('gut.strangers.dev', 'check', null), '');
+});
+
 await finish('alttext-proof.mjs', [
   ['the second model is not asked', 'node/alttext.mjs', "if (k.json?.seen === 'yes') return", 'if (true) return'],
   ['a number that stands nowhere is said', 'node/alttext.mjs', "for (const [n] of alt.matchAll(/\\d[\\d.,]*\\d/g))", 'for (const [n] of [])'],
@@ -142,5 +166,9 @@ await finish('alttext-proof.mjs', [
   ['a cell begins with a formula', 'node/altroutes.mjs', "(/^[=+\\-@\\t]/.test(s) ? `'${s}` : s)", '(s)'],
   ['a website writes into our page', 'node/altroutes.mjs', '<img src="${esc(x.picture)}" alt="${esc(x.alt)}"', '<img src="${x.picture}" alt="${x.alt}"'],
   ['one network looks without an end', 'node/altsite.mjs', "if (!room('looks', wide, ALT.perNetDay) || ", 'if ('],
+  ['a free try eats from the purse of who paid', 'node/core.mjs', "base, workNet(ip)), purse: 'taste' })", 'base, workNet(ip)) })'],
+  ['the tools leave the key at the door', 'node/core.mjs', 'const keyed = !!sessionOf(req.headers), through', 'const keyed = false, through'],
+  ['whoever has no silent picture is asked all the same', 'node/alttext.mjs', "if (!o || !(n?.say_nothing > 0)) return '';", "if (!o || !n) return '';"],
+  ['the register does not hear of it', 'node/echo.mjs', "'server-alt.json', ", ''],
   ['the end leaves the list behind', 'node/altsite.mjs', 'for (let k = 0; k * ALT.chunk < (r0.rows || 0); k++) await firm(R(id, k), null, 1); for', 'for'],
 ]);

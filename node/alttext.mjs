@@ -105,3 +105,11 @@ export function picturesIn(html, at) {
   }
   return { title: said(title, 160), lang, pictures: out, links: [...links] };
 }
+// how many different pictures a page has, and how many of them tell nothing to somebody who cannot see them (the check of a website, node/check.mjs)
+export function silentIn(html, at) { const by = new Map(); for (const p of picturesIn(html, at).pictures) if (p.name && by.get(p.name) !== 'fine') by.set(p.name, p.state); const l = [...by.values()]; return { on_the_home_page: l.length, say_nothing: l.filter((s) => s === 'missing' || s === 'weak').length }; }
+const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// for whoever has just seen it: one click, and he has the number for the whole website and three texts. Where every picture speaks, nobody is asked
+export function altInvite(url, from = 'page', n = null) {
+  let o = null; try { const u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`); o = /^https?:$/.test(u.protocol) ? u.origin : null; } catch { /* no address, no invitation */ } if (!o || !(n?.say_nothing > 0)) return ''; const one = n.on_the_home_page === 1;
+  return `<h2>Pictures without words</h2><p>${one ? 'The one picture' : `${esc(n.say_nothing)} of the ${esc(n.on_the_home_page)} pictures`} on this page ${one || n.say_nothing === 1 ? 'says' : 'say'} nothing to somebody who cannot see ${one || n.say_nothing === 1 ? 'it' : 'them'}, nor to a search for pictures. A text costs ${ALT.usd.toFixed(2)} USD, held against the picture by a second model. The number for the whole website and three texts are free.</p><form method="post" action="${ALT.path}?from=${esc(from)}"><input type="hidden" name="site" value="${esc(o)}/"><button type="submit">Show me the number and three texts</button></form>\n`;
+}
