@@ -1,0 +1,5 @@
+// Mare Liberum · the words of a question about a standard (since 3.216; a file of its own since 30 December 2026, because the judge of an answer reads the same words: node/rfcdoor.mjs, node/sonarjudge.mjs)
+const STOP = new Set(`a an and are as ask asks at be by can code define defines definition do does for from header how i if in into is it its many mean means much must of on or rfc say says section should status that the their this to use used uses value values what when where which who why with`.split(/\s+/));
+export const bits = (s) => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), stem = (w) => (/^\d/.test(w) ? w : w.replace(/ies$/, 'y').replace(/(?<=[a-z]{3})(?:ing|ed|es|s)$/, ''));
+// (MUST, SHOULD and MAY in capitals are words of a standard, in small letters they are words of the question)
+export const askWords = (q, n) => { const t = String(q || '').replace(new RegExp(`\\brfc[\\s-]?0*${n}\\b`, 'gi'), ' '), big = new Set((t.match(/\b(?:MUST|SHOULD|MAY|SHALL|DEFINE)\b/g) || []).map((w) => w.toLowerCase())); return [...new Set(bits(t).filter((w) => big.has(w) || (!STOP.has(w) && (w.length > 1 || /\d/.test(w)))).map(stem))].slice(0, 14); };

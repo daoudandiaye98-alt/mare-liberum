@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url)), LEAF = readFileSync(join(ROOT, 'node/rfcdoor.mjs'), 'utf8'), HEDGE = readFileSync(join(ROOT, 'node/hedge.mjs'), 'utf8'), BASE = 'https://mare.test';
+const ROOT = fileURLToPath(new URL('..', import.meta.url)), WORDS = readFileSync(join(ROOT, 'node/rfcwords.mjs'), 'utf8'), LEAF = readFileSync(join(ROOT, 'node/rfcdoor.mjs'), 'utf8').replace("import { askWords, bits, stem } from './rfcwords.mjs';\nexport { askWords } from './rfcwords.mjs';", () => WORDS), HEDGE = readFileSync(join(ROOT, 'node/hedge.mjs'), 'utf8'), BASE = 'https://mare.test';
 let failed = 0, passed = 0;
 const proof = async (name, f) => { try { await f(); passed++; console.log(`ok   ${name}`); } catch (e) { failed++; console.log(`FAIL ${name}: ${String(e?.message || e).split('\n')[0].slice(0, 300)}`); } };
 const scratch = mkdtempSync(join(tmpdir(), 'mare-rfc-')); process.once('exit', () => { try { rmSync(scratch, { recursive: true, force: true }); } catch {} });
