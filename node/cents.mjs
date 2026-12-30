@@ -3,6 +3,7 @@
 //   /x402/answer   one question, one checked fact: the value, the sentence it stands in, the page, when it was read, and pages to read on
 //   /x402/claims   an answer with its sources: every claim held against the text of its own page
 //   /x402/seller   before a paid service is paid: does its door open now, what does it ask, does the money go where it always went, who paid it and who came back
+//   /x402/preflight  before a paid task is begun (since 30 December 2026): is it open this second, how many paid places are left, what does it pay and ask, has its text changed (node/preflight.mjs)
 // The rules of every door here:
 //   price     exactly what stands in the 402, never more; a payment buys once
 //   order     what can be checked without the facilitator, then the work, then the payment: work that brought nothing is not sold, and the claim on the payment is given back
@@ -14,6 +15,7 @@ import { orPearls } from './pearlpay.mjs';
 import { page, esc } from './pages.mjs';
 import { checkCites, CITES } from './cites.mjs';
 import { sellerDoc, sellerHost } from './seller.mjs';
+import { PREFLIGHT, askedFor } from './preflight.mjs';
 import { WIDE } from './wide.mjs';
 
 const root = (base) => String(base || '').replace(/\/+$/, ''), SCHEMA = 'https://json-schema.org/draft/2020-12/schema';
@@ -43,7 +45,13 @@ const seller = Object.freeze({ id: 'seller', path: '/x402/seller', micro: CENTS.
   out: { seller: { type: 'string' }, says: { type: 'string' }, door: { type: 'object', description: 'what its paid address answers now: status, price, network, wallet' }, customers: { type: 'object' }, others_of_its_kind: { type: 'array' } },
   example: { seller: 'api.example.com', says: 'Its door opens and asks $0.01 on Base. 7 customers paid it in the last seven days, 2 of them came back.', door: { address: 'https://api.example.com/x402/lookup', opens: true, status: 402, price_usd: 0.01, network: 'Base', pays_to: '0x0000000000000000000000000000000000000000' }, customers: { wallets: 7, came_back: 2, payments: 120 }, others_of_its_kind: [{ seller: 'api.example.org', came_back: 5, a_call_usd: [0.01, 0.01] }] },
   free: (b, a) => `${b}/earn/buyers?who=${a.host ? encodeURIComponent(sellerHost(a.host) || a.host) : '<domain>'}`, gives: 'the open door, its price and wallet, its customers and who came back, and who else sells the same', not: 'a name nobody knows and no door answers at is not charged' });
-export const SHELF = Object.freeze([answer, claims, seller, ...WIDE]);
+const preflight = Object.freeze({ id: 'preflight', path: PREFLIGHT.door, micro: CENTS.micro, units: CENTS.micro / 1000, method: 'GET', noun: 'a look at a task', name: 'Is this paid task still open', tags: Object.freeze(['agent jobs', 'bounty', 'paid tasks', 'task status', 'freelance']), page: PREFLIGHT.path,
+  what: (b, listed) => `Before an AI agent begins a paid task, bounty or job: is it open this second, how many paid places are left, what does it really pay, when does it close, what does it ask beside the work, and has its text changed. Read at the board itself, never from a list. Cannot tell, no charge. 0.01 USDC a look, no account, no key.${listed ? ` Try it free: GET ${b}${PREFLIGHT.path}?task=<address> (${PREFLIGHT.free} a day).` : ''} By Mare Liberum`,
+  params: Object.freeze({ task: P('the address of the task at its board: Taskmarket, a GitHub issue, or any public page of one task. For Taskmarket its id of 0x and 64 signs does as well', { required: true, maxLength: 700 }), was: P('the sum the last look gave: the answer then says whether a word of the text has changed', { maxLength: 16 }) }), call: { task: 'https://taskmarket.dev/tasks/0x0000000000000000000000000000000000000000000000000000000000000000' },
+  out: { state: { type: 'string', description: 'open, full, closed or gone' }, says: { type: 'string' }, checked_at: { type: 'string' }, what_decided: { type: 'array', description: 'the field of the board, or the words of the page' }, pays: { type: 'object' }, places_left: { type: 'number' }, closes_at: { type: ['string', 'null'] }, gates: { type: 'array' }, terms: { type: 'object', description: 'the sum of the text, and whether it changed' } },
+  example: { state: 'open', says: 'Open. It pays every valid entry $0.05. 7 places are left. It closes 2026-12-31, 18:00:00 UTC. Looked at 2026-12-30, 12:00:03 UTC.', checked_at: '2026-12-30T12:00:03.000Z', what_decided: [{ field: 'status', value: 'open' }, { field: 'campaign.unitsLeft', value: 7 }], pays: { usd: 0.05, how: 'every valid entry is paid while places are left', in: 'USDC on Base' }, places_left: 7, closes_at: '2026-12-31T18:00:00.000Z', gates: [], terms: { sum: '1f3a5c7e9b2d4f60', signs: 812 } },
+  free: (b, a) => `${b}${PREFLIGHT.path}?task=${a.task ? encodeURIComponent(a.task) : '<address of the task>'}`, gives: 'whether a paid task is still open, its places, pay, end and conditions', not: 'a look that cannot tell is not charged' });
+export const SHELF = Object.freeze([answer, claims, seller, preflight, ...WIDE]);
 export const centOf = (path) => SHELF.find((d) => d.path === path) || null;
 
 // ---- how a door names its price, in both shapes x402 knows
@@ -61,11 +69,12 @@ export function doorTerms(d, cfg, { base }) {
 }
 const EXACT = new Map(); export const doorExact = (d) => EXACT.get(d.id) || EXACT.set(d.id, exactFor(d.noun)).get(d.id);
 const usage = (d, b) => (d.how ? d.how(b) : d.method === 'GET' ? `GET ${b}${d.path}?${Object.entries(d.params).map(([k, p]) => `${k}=<${p.required ? '' : 'optional: '}${k}>`).join('&')}` : `POST ${b}${d.path} ${JSON.stringify(d.call)}`);
+const upper = (s) => `${s[0].toUpperCase()}${s.slice(1)}`;
 // card: the second offer, for whoever holds no USDC (node/cardsale.mjs); it stands in a header of its own beside the terms of x402
 export function doorRequired(t, { base, error, cors = {}, card = null }) {
   const b = root(base), d = t.door, v2 = { x402Version: 2, error: error || 'PAYMENT-SIGNATURE header is required', resource: { url: t.resource, description: t.description, mimeType: 'application/json', serviceName: d.name, tags: [...d.tags], iconUrl: `${b}/icon-512.png` }, accepts: [t.v2], extensions: { bazaar: doorBazaar(d) } };
   const body = { error: error || 'X-PAYMENT header is required', x402Version: 1, accepts: [t.v1], amount_usd: usd6(t.micro), unit: 'USDC on Base, 6 decimals (maxAmountRequired is in millionths of a dollar)', what: t.description, call: `${usage(d, b)}; an x402 client pays this 402 by itself and gets the answer in the same exchange`, parameters: Object.fromEntries(Object.entries(d.params).map(([k, p]) => [k, p.says])),
-    pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'], ...(card ? { by_card: 'the header WWW-Authenticate: Payment … holds the same price for a card or Link (MPP, method stripe): call again with Authorization: Payment <credential>' } : {}), ...orPearls(t), exact: `a payment of exactly this amount; any other is not taken. ${d.not[0].toUpperCase()}${d.not.slice(1)}`, you_get: d.gives, pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, terms: `${b}/terms#s4`, page: `${b}${d.page || CENTS.path}`, note: 'No account, no key. The USDC goes from your wallet straight to the address above.' };
+    pay: ['x402 v2: call again with the header PAYMENT-SIGNATURE (the PAYMENT-REQUIRED header holds the terms, base64 JSON)', 'x402 v1: call again with the header X-PAYMENT (the terms are in "accepts" of this body)'], ...(card ? { by_card: 'the header WWW-Authenticate: Payment … holds the same price for a card or Link (MPP, method stripe): call again with Authorization: Payment <credential>' } : {}), ...orPearls(t), exact: `a payment of exactly this amount; any other is not taken. ${d.not[0].toUpperCase()}${d.not.slice(1)}`, you_get: d.gives, delivers: d.delivers || `${upper(d.gives)}. ${upper(d.not)}`, pay_to: t.payTo, network: 'Base (eip155:8453)', asset: 'USDC', window_seconds: t.window, terms: `${b}/terms#s4`, page: `${b}${d.page || CENTS.path}`, note: 'No account, no key. The USDC goes from your wallet straight to the address above.' };
   const short = { scheme: 'exact', network: 'base', to: t.payTo, payTo: t.payTo, amount_usd: usd6(t.micro), decimals: 6, asset: 'USDC', maxTimeoutSeconds: t.window };
   return new Response(JSON.stringify(body), { status: 402, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'payment-required': b64(JSON.stringify(v2)), 'x402-payment-required': JSON.stringify(short), 'x-pay-to': t.payTo, 'x-settle-window': String(t.window), link: `<${b}${d.page || CENTS.path}>; rel="describedby"`, ...(card ? { 'www-authenticate': card, 'x-payment-protocol': 'x402, mpp' } : {}), ...cors, 'access-control-expose-headers': [cors['access-control-expose-headers'], `payment-required,x402-payment-required${card ? ',www-authenticate,payment-receipt' : ''}`].filter(Boolean).join(',') } });
 }
@@ -79,6 +88,7 @@ export function centWrong(d, a0) {
   const a = d.id === 'claims' ? claimed(a0) : a0;
   if (d.id === 'answer') { const q = said(a.q ?? a.question, CENTS.askMax + 1); return q.length < 6 ? 'q is the question, in one sentence' : q.length > CENTS.askMax ? `q holds at most ${CENTS.askMax} characters` : null; }
   if (d.id === 'claims') return (typeof a.answer === 'string' && a.answer.trim()) || (Array.isArray(a.claims) && a.claims.some((c) => c && typeof c.text === 'string' && c.text.trim() && /^https?:\/\//.test(String(c.url || '')))) ? null : 'send claims, each with text and url, or answer with its sources';
+  if (d.id === 'preflight') return askedFor(a.task ?? a.url ?? a.id, {}).error || null;
   return sellerHost(a.host ?? a.url ?? a.site) ? null : 'host is the domain of the paid service, such as api.example.com';
 }
 // one claim fits into an address as well: text= and url= (a person at the wallet page, a client without a body)
@@ -95,6 +105,7 @@ export async function centRun(d, a0, h) {
     const r = await checkCites(a, { read: h.read }); if (!r.rows.length) no('INVALID_ARGUMENT', 'no claim was found in what you sent: claims, each with text and url, or answer with [1] behind its sentences and sources.', 400); if (!r.sources_read) no('UNAVAILABLE', `none of the pages could be read (${said(r.rows[0]?.sources?.[0]?.lacks?.[0], 160) || 'no text came'}).`);
     return r;
   }
+  if (d.id === 'preflight') { const r = await h.flight(String(a.task ?? a.url ?? a.id ?? ''), { was: a.was }); if (!r || r.error) no('INVALID_ARGUMENT', `${r?.error || 'nothing was looked at'}.`, 400); if (r.state === 'cannot_tell') no('UNAVAILABLE', r.says); return r; }
   const raw = String(a.host ?? a.url ?? a.site ?? '').trim(), host = sellerHost(raw), whole = /^https:\/\/[^/]+\/./i.test(raw) ? raw : null, [d0, known] = await Promise.all([Promise.resolve(h.sellers()).catch(() => null), Promise.resolve(h.doors(host)).catch(() => ({}))]);
   const doc = sellerDoc(d0, host, h.base, known || {}), doors = known?.doors || [], who = await Promise.resolve(h.who(host)).catch(() => null), at = whole || doors[0]?.address || `https://${host}/`, x = await h.open(at).catch(() => null), door = { address: at, ...termsIn(x) }, c = who?.seller, listed = !!c?.listed || !!doc;
   if (!listed && !doors.length && door.status !== 402) no('NOT_FOUND', `no paid address of ${host} stands in the public catalogues, and ${x?.status ? `it answers ${x.status} there` : 'nothing answers there'}. Name the paid address itself.`);

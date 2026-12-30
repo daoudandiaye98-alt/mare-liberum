@@ -1,6 +1,6 @@
 ---
 name: official-docs-lookup
-description: "Look up one entry of the official documentation of a programming language, framework, database or tool: the default of a setting, a flag, a parameter, a function, an HTTP status code. Use when you need the exact wording of the docs for Python, Node.js, React, PostgreSQL, Docker, Kubernetes, Git, TypeScript, CSS and some 70 others, instead of a search and a long page. No account, no key."
+description: "Look up one entry of the official documentation of a programming language, framework, database or tool: the default of a setting, a flag, a parameter, a function, an HTTP status code. Use when you need the exact wording of the docs for Python, Node.js, React, PostgreSQL, Docker, Kubernetes, Git, TypeScript, CSS, Stripe, Cloudflare, Supabase and some 600 others, instead of a search and a long page. No account, no key."
 version: 1.0.0
 homepage: https://mareliberum.dev/skills
 metadata: {"license":"MIT","source":"https://mareliberum.dev/skills/official-docs-lookup/SKILL.md"}
@@ -23,6 +23,14 @@ The answer is the one entry as short Markdown, with the address of the official 
 - Name the product and write the setting, flag or function as the docs write it: `--init of docker run`, `useEffect in React`.
 - Add a version where it matters: `python 3.12 itertools.batched`.
 - The products it knows: https://mareliberum.dev/manual
+
+## A product that is not among them
+
+Some 600 makers publish an index of their documentation. Ask in a sentence that names the product; you get the page and the passage:
+
+```
+curl -s "https://mareliberum.dev/handbooks?q=How+many+bound+parameters+does+Cloudflare+D1+allow" -H 'accept: text/markdown'
+```
 
 ## When it has nothing
 
