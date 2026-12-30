@@ -24,15 +24,17 @@ export const MODELS: Record<string, { id: string; in: number; cached: number; ou
 const EMBED = { id: "BAAI/bge-m3", in: 11_900 };
 // What a day may cost. (29 December 2026, 21:19 and 21:53, the owner: raise the budget as far as a breakthrough needs; it shall be enough to earn the 500,000 euros)
 // base   what may be spent without a cent coming in. Until the end of 31 December (UTC) the shared brain 3.00, the free looks of the simulated customers 10.00, the building 2.50 euros; from
-//        1 January 2027 on 0.60, 2.00 and 1.50 again, by itself. Paid looks keep 3.00, which is what 75 dollars of sales cost
+//        1 January 2027 on 2.00 for the looks of the simulated customers and 1.50 for the building again, by itself. Paid looks keep 3.00, which is what 75 dollars of sales cost.
+//        The shared brain keeps 3.00 a day through January 2027, 93 euros in the month at the most (30 December 2026, 18:38, the owner), and falls back to 0.60 on 1 February, by itself
 // share  so that no ceiling ever stops a sale, the ceilings grow with what came in: by thirty cents for paid work, ten for free looks and five for the shared brain with every euro of today's sales
 //        (mare.sales: settled, never a test of our own). Paid work costs 3 to 20 hundredths of its price, so its ceiling always rises faster than its bill
 // top    where somebody has to look, whatever the books say: some 3,300 euros of sales in a day
 type Purse = "node" | "session" | "paid" | "taste";
 const DAY: Record<Purse, number> = { node: Number(Deno.env.get("MARE_MIND_DAY_NODE") ?? 600_000), session: Number(Deno.env.get("MARE_MIND_DAY_SESSION") ?? 1_500_000), paid: Number(Deno.env.get("MARE_MIND_DAY_PAID") ?? 3_000_000), taste: Number(Deno.env.get("MARE_MIND_DAY_TASTE") ?? 2_000_000) };
 const MORE = { until: Date.parse("2027-01-01T00:00:00Z"), node: 3_000_000, session: 2_500_000, paid: 3_000_000, taste: 10_000_000 } as const;
+const JANUARY = { until: Date.parse("2027-02-01T00:00:00Z"), node: 3_000_000 } as const;
 const SHARE: Record<Purse, number> = { node: 0.05, session: 0, paid: 0.30, taste: 0.10 }, TOP: Record<Purse, number> = { node: 100_000_000, session: 2_500_000, paid: 1_000_000_000, taste: 300_000_000 };
-export const capOf = (who: Purse, came: number, now = Date.now()) => Math.min(TOP[who], Math.max(DAY[who], now < MORE.until ? MORE[who] : 0) + Math.floor(SHARE[who] * Math.max(0, came)));
+export const capOf = (who: Purse, came: number, now = Date.now()) => Math.min(TOP[who], Math.max(DAY[who], now < MORE.until ? MORE[who] : 0, who === "node" && now < JANUARY.until ? JANUARY.node : 0) + Math.floor(SHARE[who] * Math.max(0, came)));
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const env = (k: string) => Deno.env.get(k) ?? "";
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
