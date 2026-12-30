@@ -44,6 +44,7 @@ const CUTS = [
   (o) => { if (o.accepts) o.accepts = o.accepts.map((a) => (a.outputSchema?.input ? { ...a, outputSchema: { input: { type: a.outputSchema.input.type, method: a.outputSchema.input.method, discoverable: a.outputSchema.input.discoverable } } } : a)); },
   (o) => { delete o.pearls; },
   (o) => { if (o.by_card) o.by_card = 'or by card or Link: answer the WWW-Authenticate header (MPP)'; },
+  (o) => { if (o.on_tempo) o.on_tempo = 'or on Tempo: answer the WWW-Authenticate header (MPP)'; },
   (o) => { delete o.free; },
   (o) => { delete o.free_get; },
 ];
@@ -56,13 +57,13 @@ export function shortWall(body, ctx) {
   const terms = Array.isArray(body.accepts) ? body.accepts : null; if (!terms && !ctx.mpp) return null;
   const usd = ctx.usd > 0 ? Number(ctx.usd) : null, said = typeof body.error === 'string' && !PLAIN.test(body.error) ? body.error : null;
   const self = { what: body.sku ? `this purchase: ${body.name || body.sku}` : ctx.path === '/reader/credit' ? `${body.credit?.pages || 50} pages of the reader, ${body.credit?.days || 30} days` : ctx.mpp ? String(body.detail || 'this purchase') : ctx.topup ? `${ctx.topup} free calls again on this key` : /^\/(?:r\/|read$|v[12]\/scrape$|api\/r$)/.test(ctx.path) ? 'this page' : 'this call', price_usd: usd,
-    pay: ctx.mpp ? 'by card or Link: answer the WWW-Authenticate header (MPP) and send this request again with Authorization: Payment <credential>'
+    pay: ctx.mpp ? `${ctx.coins ? 'on Tempo' : 'by card or Link'}: answer the WWW-Authenticate header (MPP) and send this request again with Authorization: Payment <credential>`
       : ctx.human ? `for your human: send this request again with "method":"${ctx.human}"${ctx.human === 'invoice' ? ' and "business":true' : ''}; the answer holds ${ctx.human === 'invoice' ? 'the goods, due in 7 days' : 'the page to pay on'}` : 'sign accepts[0], send this request again with PAYMENT-SIGNATURE (x402 v2) or X-PAYMENT (v1)' };
   const offers = [self, ...(body.sku === ctx.fleet.sku ? [] : [ctx.pack || fleetOffer(ctx.fleet, ctx.base, ctx.ref)])];
   const out = { ...(body.renamed ? { renamed: body.renamed } : {}), ...(terms ? { x402Version: body.x402Version || 1 } : { type: body.type, title: body.title, status: body.status, detail: body.detail }) };
   if ('success' in body) out.success = body.success;
   if ('code' in body) out.code = body.code;
-  out.error = body.error && typeof body.error === 'object' ? { code: body.error.code, message: body.error.message } : said || (ctx.mpp ? `payment required: ${usd ? `${usd.toFixed(2)} USD ` : ''}by card or Link` : `payment required: ${usd} USDC`);
+  out.error = body.error && typeof body.error === 'object' ? { code: body.error.code, message: body.error.message } : said || (ctx.mpp ? `payment required: ${usd ? `${usd.toFixed(2)} USD ` : ''}${ctx.coins ? 'in USDC.e or OUSD on Tempo' : 'by card or Link'}` : `payment required: ${usd} USDC`);
   if (ctx.go_on) out.go_on = ctx.go_on;
   if (terms) { out.accepts = terms.map(termOf); out.amount_usd = body.amount_usd ?? String(usd); }
   if (body.delivers) out.you_get = body.delivers;
@@ -70,6 +71,8 @@ export function shortWall(body, ctx) {
   out.offers = offers;
   if (ctx.ways?.length) out.other_methods = ctx.ways;
   if (ctx.card) out.by_card = `or by card or Link (MPP): mpp pay ${ctx.href}, or answer the WWW-Authenticate header with Authorization: Payment <credential>`;
+  // (since 30 December 2026) the same price in a dollar coin on Tempo (node/temposale.mjs)
+  if (ctx.tempo) out.on_tempo = `or in USDC.e or OUSD on Tempo (MPP, method tempo): npx mppx ${ctx.href}, or answer the WWW-Authenticate header. Taken first; if the work fails, the same header works again for a day`;
   if (body.pearls && !body.delivers) out.pearls = body.pearls;
   if (ctx.plain && !body.brain) out.free_get = ctx.plain;
   if (body.brain) out.free = `the shared brain for the same task: ${body.brain}`; else if (ctx.free) out.free = ctx.free;

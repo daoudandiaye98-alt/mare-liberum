@@ -47,12 +47,13 @@ const idOf = (key, c) => createHmac('sha256', key).update(jcs({ realm: c.realm, 
 export function mppRequest({ cents = MPP.cents, description, networkId = MPP.networkId, externalId = `mare_${randomBytes(12).toString('base64url')}` } = {}) {
   return { amount: String(cents), currency: 'usd', description, externalId, recipient: networkId, methodDetails: { networkId, paymentMethodTypes: [...MPP.types] } };
 }
-// a fresh challenge: { challenge, header }
-export function mppChallenge({ realm, key, now = Date.now(), request }) {
-  const c = { realm, method: 'stripe', intent: 'charge', request: b64u(jcs(request)), expires: iso(now + MPP.ttlSec * 1000) };
+// a fresh challenge of any method of the protocol: { challenge, header } (since 30 December 2026 "tempo" as well, node/temposale.mjs)
+export function mppSeal({ realm, key, method, now = Date.now(), ttlSec = MPP.ttlSec, request }) {
+  const c = { realm, method, intent: 'charge', request: b64u(jcs(request)), expires: iso(now + ttlSec * 1000) };
   c.id = idOf(key, c);
-  return { challenge: c, header: `Payment id="${c.id}", realm="${c.realm}", method="stripe", intent="charge", request="${c.request}", expires="${c.expires}"` };
+  return { challenge: c, header: `Payment id="${c.id}", realm="${c.realm}", method="${c.method}", intent="charge", request="${c.request}", expires="${c.expires}"` };
 }
+export const mppChallenge = ({ realm, key, now = Date.now(), request }) => mppSeal({ realm, key, method: 'stripe', now, request });
 
 // the credential of Authorization: Payment <base64url JSON>: { challenge, payload } or { problem }
 export function mppCredential(authorization) {
@@ -64,22 +65,26 @@ export function mppCredential(authorization) {
   return { challenge: v.challenge, payload: v.payload };
 }
 
-// the credential checked against the challenge it echoes, before any payment material is touched (spec: id, then expiry);
-// → { ok: true, spt, challenge, request } or { problem, detail }
-export function mppVerify(cred, { key, now = Date.now(), realm, cents = MPP.cents, networkId = MPP.networkId }) {
+// the challenge a credential echoes, checked before any payment material is touched: was it issued here, and unchanged? → { challenge, request, expired } or { problem, detail }
+export function mppEcho(cred, { key, now = Date.now(), realm, method }) {
   const c = cred?.challenge || {};
   const fields = ['id', 'realm', 'method', 'intent', 'request', 'expires'];
   if (fields.some((f) => typeof c[f] !== 'string' || c[f].length > 4096)) return { problem: 'malformed-credential', detail: 'the credential does not echo a whole challenge' };
   const want = Buffer.from(idOf(key, c)), got = Buffer.from(c.id);
   if (want.length !== got.length || !timingSafeEqual(want, got)) return { problem: 'invalid-challenge', detail: 'this challenge was not issued by this door, or was changed' };
-  if (c.realm !== realm || c.method !== 'stripe' || c.intent !== 'charge') return { problem: 'invalid-challenge', detail: 'another realm, method or intent' };
-  const exp = Date.parse(c.expires); if (!Number.isFinite(exp) || exp <= now) return { problem: 'invalid-challenge', detail: 'the challenge expired; take the fresh one' };
+  if (c.realm !== realm || c.method !== method || c.intent !== 'charge') return { problem: 'invalid-challenge', detail: 'another realm, method or intent' };
   if (!B64U.test(c.request)) return { problem: 'malformed-credential', detail: 'the request is not base64url' };
   let r = null; try { r = JSON.parse(unb64u(c.request)); } catch { return { problem: 'malformed-credential', detail: 'the request is not JSON' }; }
+  const exp = Date.parse(c.expires); return { challenge: c, request: r, expired: !Number.isFinite(exp) || exp <= now };
+}
+// a credential of the card till (spec: id, then expiry), before the token is touched → { ok: true, spt, challenge, request } or { problem, detail }
+export function mppVerify(cred, { key, now = Date.now(), realm, cents = MPP.cents, networkId = MPP.networkId }) {
+  const e = mppEcho(cred, { key, now, realm, method: 'stripe' }); if (e.problem) return e; if (e.expired) return { problem: 'invalid-challenge', detail: 'the challenge expired; take the fresh one' };
+  const r = e.request;
   if (r?.amount !== String(cents) || r?.currency !== 'usd' || r?.methodDetails?.networkId !== networkId) return { problem: 'invalid-challenge', detail: 'the amount, currency or profile is not this door\'s' };
   const spt = String(cred.payload.spt || '');
   if (!/^spt_[A-Za-z0-9]{8,64}$/.test(spt)) return { problem: 'malformed-credential', detail: 'payload.spt is not a Shared Payment Token' };
-  return { ok: true, spt, challenge: c, request: r };
+  return { ok: true, spt, challenge: e.challenge, request: r };
 }
 
 // the receipt of a charge that succeeded (Payment-Receipt)

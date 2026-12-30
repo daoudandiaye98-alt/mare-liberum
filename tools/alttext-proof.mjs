@@ -423,7 +423,7 @@ await finish('alttext-proof.mjs', [
   ['a file in the old signs goes back in others', 'node/altfile.mjs', "if (as === 'windows-1252') {", 'if (false) {'],
   ['a line break in a cell ends the row', 'node/altfile.mjs', `if (text[i] === '"') { i++; for (;;)`, 'if (false) { i++; for (;;)'],
   ['the end leaves the list behind', 'node/altsite.mjs', 'for (let k = 0; k * ALT.chunk < (r0.rows || 0); k++) await firm(R(id, k), null, 1); for', 'for'],
-  ['a catalogue takes every turn at the model', 'node/mindline.mjs', 'const most = many ? bulk : soon', 'const most = soon'],
+  ['a catalogue takes every turn at the model', 'node/mindline.mjs', 'const most = mostOf(x, many)', 'const most = soon'],
   ['a thought is not counted', 'node/mindline.mjs', 'pace?.note(model); try', 'try'],
   ['a model that asks for a second is given none', 'node/mindline.mjs', 'pace.hold(model, r.j.retry_after); ', ''],
   ['a look gives up at the first refusal', 'node/mindline.mjs', 'if (i < 5 && Date.now() < end) continue;', ''],
