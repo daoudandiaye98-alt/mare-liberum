@@ -59,7 +59,7 @@ await finish('lookedat-proof.mjs', [
   ['the small print is judged like a text', 'node/sonarjudge.mjs', "const law = standardIn(goal, text, String(from.endpoint || '')); if (law) return law;", ''],
   ['the address is that of our door', 'node/sonarjudge.mjs', 'raw: best, source: m[5],', 'raw: best,'],
   ['always the first paragraph', 'node/sonarjudge.mjs', 'return n > a.n ? { n, p } : a; }', 'return a.n < 0 ? { n, p } : a; }'],
-  ['an amount is not looked for', 'node/sonarjudge.mjs', '(sums.length ? sums : paras).reduce(', 'paras.reduce('],
+  ['an amount is not looked for', 'node/sonarjudge.mjs', 'most(sums.length ? sums : paras)', 'most(paras)'],
   ['a point of a list stands without its sentence', 'node/sonarjudge.mjs', '.flatMap(itemsOf), words =', ', words ='],
   ['any section is an answer', 'node/sonarjudge.mjs', "holds(`${title} ${paras.join(' ')}`) * 2 < words.length", 'false'],
   ['an order somebody paid for stands on the page', 'node/swarm.mjs', '.filter((o) => o?.house); return l.reverse();', '.filter(Boolean); return l.reverse();'],
