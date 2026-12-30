@@ -466,7 +466,7 @@ await finish('answerdoor-proof.mjs', [
   ['a figure with fewer places is another one', 'node/mind.mjs', 'mine = decimalsOf(t).filter((x) => share', 'mine = [].filter((x) => share'],
   ['any figure near by will do', 'node/mind.mjs', 'Number(p.v.toFixed(x.k)) === x.v)).flatMap', 'Math.abs(p.v - x.v) < 0.2)).flatMap'],
   ['two cells of a table are one number', 'node/mind.mjs', "places(flatText(cells(s)))", 'places(flatText(s))'],
-  ['a range is one number', 'node/mind.mjs', ".replace(/(?<=\\d)-(?=\\d)/g, ' / ')", ''],
+  ['a range is one number', 'node/mind.mjs', "[ ,.'](?=\\d{3}(?!\\d))/g, '') // (since 3.282)", "[ ,.'-](?=\\d{3}(?!\\d))/g, '') // (since 3.282)"], // (since the join of 395 and 381 the thousands are joined before the signs fall, and that alone keeps a range apart)
   ['three places are three thousands', 'node/mind.mjs', 'places(flatText(cells(s)))', 'flatText(cells(s))'],
   ['a sentence is no value', 'node/mind.mjs', 'if (telling) return telling;', ''],
   ['any names make a value', 'node/mind.mjs', 'return l.every((x) => p.includes(', 'return l.some((x) => p.includes('],
