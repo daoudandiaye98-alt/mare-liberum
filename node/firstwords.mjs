@@ -39,6 +39,8 @@ export const TOOL_WORDS = Object.freeze({
   lay_path: { q: { example: TASK }, to: { example: 'https://example.com/' } }, rate_path: { path: { 'x-from': 'mcp.lay_path path.id' } }, course: { q: { example: 'write a cold email' } }, course_done: { ticket: { 'x-from': 'mcp.course ticket' } }, mind: { key: KEY }, mind_add: { key: KEY, note: { example: 'Invoices go out on the first of the month' } }, arena_answer: { run: { 'x-from': 'mcp.arena_start run' } }, sonar: { goal: { first: TASK } },
   ask_customers: { url: { first: 'https://example.com/' }, goal: { first: 'read more about it' } }, pick_text: { versions: { first: ['Save time on invoices', 'Write an invoice in 40 seconds'] }, what: { first: 'a headline' } },
   set_up_front_desk: { site: { first: 'https://example.com/' } }, read_front_desk: { address: { 'x-from': 'mcp.set_up_front_desk /(https?:[^\\s"\\\\]+\\/frontdesk\\/fd_[a-z2-9]{14}\\?t=[\\w-]{20,})/' } },
+  // (since 30 December 2026) the texts for pictures (node/altmcp.mjs)
+  describe_picture: { picture: { first: 'https://mareliberum.dev/og.png' } }, check_pictures_of_website: { site: { first: 'https://example.com/' } }, read_alt_texts: { address: { 'x-from': 'mcp.check_pictures_of_website /(https?:[^\\s"\\\\]+\\/alt\\/alt_[a-z2-9]{14}\\?t=[\\w-]{20,})/' } },
 });
 const over = (s, w) => { const { first, required: _, description, ...r } = w; return { ...s, ...r, ...(description && !s.description ? { description } : {}) }; };
 // the OpenAPI document with the words laid over it; changes the document it is given and gives it back
