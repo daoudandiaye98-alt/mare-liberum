@@ -60,7 +60,7 @@ await finish('ourselves-proof.mjs', [
   ['the pages a day are written by hand', 'node/ourselves.mjs', "${n(FREE.readPerDay)} pages a day as Markdown (/r/)", '250 pages a day as Markdown (/r/)'],
   ['it vouches for itself', 'node/ourselves.mjs', 'This is the place itself speaking, so check it instead of believing it.', 'Mare Liberum is completely safe.'],
   ['the time a question is kept is another', 'node/ourselves.mjs', 'the answer can have changed (three hours to sixty days), and', 'the answer can have changed, and'],
-  ['the brain does not know the place', 'node/core.mjs', 'const self = selfAsk(goal); if (self) return', 'const self = null; if (self) return'],
+  ['the brain does not know the place', 'node/core.mjs', 'const self = ctx.readOnly ? null : selfAsk(goal); if (self) return', 'const self = null; if (self) return'],
   ['the word about a shop stays at one door', 'node/core.mjs', 'const shop = ctx.readOnly ? null : trustAsk(goal); if (shop) return', 'const shop = null; if (shop) return'],
   ['a passage nobody read goes out as the answer', 'node/core.mjs', "stage: held ? 'answered' : 'opened', ...(held", "stage: 'answered', ...(held"],
 ]);

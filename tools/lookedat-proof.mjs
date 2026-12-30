@@ -36,7 +36,7 @@ await proof('a question that names one plan gets its number as the value, the se
 });
 
 await finish('lookedat-proof.mjs', [
-  ['a plan that is named changes nothing', 'node/core.mjs', 'value: planIn(r, goal)?.value ?? r.v ?? r.a,', 'value: r.v ?? r.a,'],
+  ['a plan that is named changes nothing', 'node/core.mjs', 'value: mine?.value ?? r.v ?? r.a,', 'value: r.v ?? r.a,'],
   ['of two plans the first is taken', 'node/limits.mjs', 'return hit.length === 1 ? { plan: hit[0]', 'return hit.length ? { plan: hit[0]'],
   ['the number of a plan is another one', 'node/limits.mjs', "'vercel-deploys': { hobby: '100', pro: '6,000' }", "'vercel-deploys': { hobby: '100', pro: '7,000' }"],
   ['the small print is judged like a text', 'node/sonarjudge.mjs', "const law = standardIn(goal, text, String(from.endpoint || '')); if (law) return law;", ''],

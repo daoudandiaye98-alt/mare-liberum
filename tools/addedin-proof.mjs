@@ -65,7 +65,7 @@ const CONTROLS = [
   ['the last api file that names it counts', 'node/addedin.mjs', 'for (const k of [p, s, short]) if (k && !m.has(k.toLowerCase()))', 'for (const k of [p, s, short]) if (k)'],
   ['a release counts as something added', 'node/addedin.mjs', '|released on|release date|latest|newest|download|install)', '|download|install)'],
   ['every question reads the books again', 'node/addedin.mjs', 'if (h && (h.run || now() - h.at < ADDED.dayMs)) return h.run || Promise.resolve(h.v);', ''],
-  ['a heading that stands whole in the question counts for nothing', 'node/rfcdoor.mjs', 'if (w && r.len) r.score += 6 * w;', ''],
+  ['a heading that stands whole in the question counts for nothing', 'node/rfcdoor.mjs', 'else r.score += 6 * whole(r.s.title);', ''],
   ['a question about an RFC is taken for an error', 'node/core.mjs', 'if (rfcAsk(q)) return null; const a = FACT_ASKED', 'const a = FACT_ASKED'],
   ['both plans stand in the value', 'node/forplan.mjs', 'if (parts.length < 2 || of.length !== 1', 'if (true) return { plan, value: v }; if (parts.length < 2 || of.length !== 1'],
   ['one of two plans that were asked for is dropped', 'node/forplan.mjs', 'if (asked.length !== 1 || v.length > 400) return null;', 'if (!asked.length || v.length > 400) return null;'],
