@@ -2593,7 +2593,7 @@ const STANDINGS = new WeakMap(), sendOut = (cfg) => async (to, m) => { const h =
 function standingOf(db, cfg, base) {
   const kv = hKv(db, cfg); let s = STANDINGS.get(kv); if (s && s.base === base) { s.cfg = cfg; return s.orders; } s = { base, cfg };
   s.orders = createStanding({ kv, base, doors: SHELF, wrong: centWrong, run: (d, a) => centRun(d, a, handsOf(db, s.cfg, base, null)), check: callbackOf, send: (to, m) => sendOut(s.cfg)(to, m), behind: (p) => behind(s.cfg, p), rest: () => immune.atRest('standing'), log: (tag, m) => console.error(tag, m),
-    keys: { take: (h, door, o) => sessionsOf(db, s.cfg).take(h, door, o), back: (h, t) => sessionsOf(db, s.cfg).back(h, t), unfinished: (h, tag) => sessionsOf(db, s.cfg).resume(h, tag), finished: (h, tag) => sessionsOf(db, s.cfg).finished(h, tag), bought: async (h) => { const p = await sessionsOf(db, s.cfg).peek(h).catch(() => null); return ['active', 'overage'].includes(p?.seat?.state) ? Math.max(0, p.seat.left) : 0; } } });
+    keys: { take: (h, door, o) => sessionsOf(db, s.cfg).take(h, door, o), back: (h, t) => sessionsOf(db, s.cfg).back(h, t), unfinished: (h, tag) => sessionsOf(db, s.cfg).resume(h, tag), finished: (h, tag) => sessionsOf(db, s.cfg).finished(h, tag), bought: (h) => sessionsOf(db, s.cfg).bought(h) } });
   if (process.env.MARE_STATE && process.env.MARE_STANDING !== 'off') s.orders.start(); STANDINGS.set(kv, s); return s.orders;
 }
 export const standingNow = (db, cfg, base) => standingOf(db, cfg, base);
@@ -2606,7 +2606,7 @@ function frontdeskOf(db, cfg, base) {
     read: async (u) => { if (s.cfg.deskRead) return s.cfg.deskRead(u); const r = await seaOf(db, s.cfg, base).read({ url: u, whole: true }, home()), at = r.final || r.url || u; return { ...r, markdown: longPages.get(at) || longPages.get(u) || r.markdown }; },
     fetchText: async (u) => { if (s.cfg.deskText) return s.cfg.deskText(u); const h = safeHost(u); if (!h || !(await publicDns(h))) return null; const g = await grab(u, { max: 3_000_000, ms: 7000 }); return { status: g.status, body: g.body }; },
     chat: (x) => (line() && !still() ? line().chat(x) : Promise.resolve({ ok: false, why: 'no mind on this node' })), embed: (l, o) => (line()?.embed && !still() ? line().embed(l, o) : Promise.resolve({ ok: false })),
-    keys: { take: (h, door, o) => sessionsOf(db, s.cfg).take(h, door, o), back: (h, t) => sessionsOf(db, s.cfg).back(h, t), unfinished: (h, tag) => sessionsOf(db, s.cfg).resume(h, tag), finished: (h, tag) => sessionsOf(db, s.cfg).finished(h, tag), bought: async (h) => { const p = await sessionsOf(db, s.cfg).peek(h).catch(() => null); return ['active', 'overage'].includes(p?.seat?.state) ? Math.max(0, p.seat.left) : 0; } } });
+    keys: { take: (h, door, o) => sessionsOf(db, s.cfg).take(h, door, o), back: (h, t) => sessionsOf(db, s.cfg).back(h, t), unfinished: (h, tag) => sessionsOf(db, s.cfg).resume(h, tag), finished: (h, tag) => sessionsOf(db, s.cfg).finished(h, tag), bought: (h) => sessionsOf(db, s.cfg).bought(h) } });
   if (process.env.MARE_STATE && process.env.MARE_FRONTDESK !== 'off') s.desk.start(); FRONTDESKS.set(kv, s); return s.desk;
 }
 export const frontdeskNow = (db, cfg, base) => frontdeskOf(db, cfg, base);
@@ -2949,7 +2949,7 @@ async function proofCheck(sea, host) {
 // (since 3.153) the link order a payment books: the orders of a seat id (one key's link orders of a UTC day share it, a keyless one
 // has its own), the oldest one still to pay for the sku that was paid; null when none fits (nothing is booked by mistake)
 // (since 29 December 2026) the packs of 99 cents a key has ordered by payment link and not paid yet, the newest first; and when a key last asked whether one was
-const ASKED_TILL = new Map(), openPacks = async (db, cfg, sv) => (await shopOf(db, cfg).byKey(sv.id).catch(() => []) || []).filter((o) => o?.method === 'link' && o.sku === MICRO.sku && o.status === 'awaiting_payment' && o.pay_url).sort((p, q) => String(q.at).localeCompare(String(p.at)));
+const ASKED_TILL = new Map(), openPacks = async (db, cfg, sv, any = false) => (await shopOf(db, cfg).byKey(sv.id).catch(() => []) || []).filter((o) => o?.method === 'link' && (o.sku === MICRO.sku || (any && CARD_PACKS.some((p) => p.sku === o.sku))) && o.status === 'awaiting_payment' && o.pay_url).sort((p, q) => String(q.at).localeCompare(String(p.at)));
 async function linkOrderOf(db, cfg, seatId, sku) {
   const v = await hKv(db, cfg).get(`link:${seatId}`).catch(() => null), ids = Array.isArray(v) ? v : v ? [v] : [], shop = shopOf(db, cfg);
   for (const id of ids) { const o = await shop.get(id).catch(() => null); if (o && o.method === 'link' && o.sku === sku && o.status === 'awaiting_payment') return o; }
@@ -6174,13 +6174,13 @@ async function handleOne(req, db, cfg = {}) {
       // whoever paid and closed the window before Stripe sent him back: the key asks once in ten seconds whether its order was paid, and the payment is booked as if he had come back
       recheck: async (sv) => {
         const t = Date.now(), kc = cfg.checkout || {}, env = globalThis.process?.env || {}; if (env.MARE_CHECKOUT === 'off' || t - (ASKED_TILL.get(sv.id) || 0) < 10_000) return false; ASKED_TILL.delete(sv.id); ASKED_TILL.set(sv.id, t); if (ASKED_TILL.size > 5000) ASKED_TILL.delete(ASKED_TILL.keys().next().value);
-        for (const o of (await openPacks(db, cfg, sv)).slice(0, 3)) {
+        for (const o of (await openPacks(db, cfg, sv, true)).slice(0, 3)) {
           let ref = null; try { ref = new URL(o.pay_url).searchParams.get('client_reference_id'); } catch {} const r = await checkoutFind({ link: CARD_PACKS.find((p) => p.sku === o.sku)?.linkId, ref, since: Math.floor(Date.parse(o.at) / 1000) - 60 }, { url: kc.url ?? env.MARE_DB_URL, anon: kc.anon ?? env.MARE_DB_KEY, secret: kc.secret ?? env.MARE_DB_SECRET, fetchFn: kc.fetch || fetch });
           if (r.ok) { const b = await handle(new Request(`${base}/seat/confirm?session=${encodeURIComponent(r.s.id)}`, { headers: { accept: 'application/json', 'user-agent': 'MareLiberum-self/1.0 (till)', 'x-forwarded-for': '127.0.0.1' } }), db, cfg); if (b.status === 200) return true; }
         }
         return false;
       },
-      order: async (key) => { const h = new Headers(req.headers); for (const k of ['content-length', 'x-sea-session', 'authorization', 'payment-signature', 'x-payment']) h.delete(k); h.set('content-type', 'application/json'); if (key) h.set('authorization', `Bearer ${key}`); const at = `${base}${SHOP.door}?via=customers`, r = await shopDoor({ req: new Request(at, { method: 'POST', headers: h, body: JSON.stringify({ sku: MICRO.sku, method: 'link' }) }), url: new URL(at), path: SHOP.door, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind, at: 'customers' } }); return { status: r.status, doc: await r.json().catch(() => null) }; },
+      order: async (key, { sku = MICRO.sku, via = 'customers' } = {}) => { const h = new Headers(req.headers); for (const k of ['content-length', 'x-sea-session', 'authorization', 'payment-signature', 'x-payment']) h.delete(k); h.set('content-type', 'application/json'); if (key) h.set('authorization', `Bearer ${key}`); const at = `${base}${SHOP.door}?via=${via}`, r = await shopDoor({ req: new Request(at, { method: 'POST', headers: h, body: JSON.stringify({ sku, method: 'link' }) }), url: new URL(at), path: SHOP.door, base, db, cfg, payCfg, ledger, hdr: paidHdr, tillRests, tillBusy, caller, sea, ask: { kind: ctx.whoKind, at: via } }); return { status: r.status, doc: await r.json().catch(() => null) }; },
       tooFast: () => (tillBusy() ? json({ error: { code: 'RESOURCE_EXHAUSTED', message: 'the till asks this address for a calmer pace (120 an hour that did not end in a payment). Nothing was charged.' } }, 429, { ...paidHdr, 'retry-after': '300' }) : null), hands: () => handsOf(db, cfg, base, workNet(ip)), pace: (net) => handPace(net), oldDoors: () => oldShelf(base),
       firstLook: async (o) => { const c = await inTime(sea.check(new URL(o.target).hostname, { ...home(), paidCheck: true }), 7000); return c && typeof c.score === 'number' ? { how_agents_see_the_site: `${c.score} of 100`, grade: c.grade, to_fix_first: (c.fixes || []).slice(0, 3), all_of_it: `${base}/check/${c.host}` } : null; } };
     { const r = await smallRoutes(smallX); if (r) return r; }
