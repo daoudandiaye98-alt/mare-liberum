@@ -184,6 +184,7 @@
     "proof:checkpay": "node tools/checkpay-proof.mjs",
     "proof:swarm": "node tools/swarm-proof.mjs",
     "proof:preflight": "node tools/preflight-proof.mjs",
+    "proof:agenten": "node tools/agenten-proof.mjs",
     "proof:cents": "node tools/cents-proof.mjs",
     "proof:ownsettle": "node tools/ownsettle-proof.mjs",
     "proof:panel": "node tools/panel-proof.mjs",
