@@ -19,7 +19,7 @@ Visitors ask about prices, delivery, opening hours or how something works. The f
 * Every number, every address and every quote of an answer is looked for on your pages before the visitor sees it. What does not stand there is not said.
 * No cookies, nothing stored in the browser, no fonts and no pictures from elsewhere.
 * It answers in the language of the question; the window speaks eleven languages, by the language of the page.
-* Under the message field of your contact form a button offers to look at once whether the answer is there already, and on the page of your search visitors who found nothing can ask. Both can be switched off on the page "Questions, answers and settings".
+* Under the message field of your contact form a button offers to look at once whether the answer is there already: it lays the text into the window, and the visitor sends it there himself. It does not appear at orders, prescriptions, applications and appointments. On the page of your search visitors who found nothing can ask. Both can be switched off on the page "Questions, answers and settings".
 * The window offers up to four questions your website surely answers. A question that was only pressed on is paid when the visitor says it helped, never because he opened the place.
 * A link opens the desk at once: from your automatic mail reply, from WhatsApp, Instagram or Facebook, or from a QR code on paper. Ready texts come with it.
 * The shortcode [mare_desk] puts a box with these questions into the middle of a page; with WooCommerce one click shows it under every product.

@@ -22,6 +22,7 @@ const CHART = {
         [{ en: '/check', de: '/de/ki-sichtbarkeit' }, { en: 'AI visibility check', de: 'KI-Sichtbarkeit prüfen' }, { en: 'how agents see your site, with the fixes', de: 'wie Agenten Ihre Website sehen, mit den Korrekturen' }],
         [{ en: '/customers', de: '/de/kunden' }, { en: 'Ten customers read your page', de: 'Zehn Kunden lesen Ihre Seite' }, { en: 'simulated: what a visitor looks for and does not find', de: 'simuliert: was Besucher suchen und nicht finden' }],
         [{ en: '/frontdesk', de: '/de/tresen' }, { en: 'A front desk for your site', de: 'Ein Tresen für Ihre Website' }, { en: 'visitors ask, your own pages answer', de: 'Besucher fragen, Ihre Seiten antworten' }],
+        [{ en: '/alt', de: '/de/alternativtexte' }, { en: 'Words for your pictures', de: 'Worte für Ihre Bilder' }, { en: 'alt texts for a whole website or shop, a cent each', de: 'Alternativtexte für eine ganze Website oder einen Shop, je 1 Cent' }],
         ['/routes', { en: 'Doors', de: 'Türen' }, { en: 'search links that answer a program', de: 'Suchlinks, die einem Programm antworten' }],
       ] },
     { id: 'find', m: 700, c: 'c-2', zone: { en: 'Twilight zone', de: 'Dämmerzone' }, verb: { en: 'Find', de: 'Finden' },
@@ -60,6 +61,7 @@ const CHART = {
     places: [
       [{ en: '/customers', de: '/de/kunden' }, { en: 'Ten customers read your page', de: 'Zehn Kunden lesen Ihre Seite' }],
       [{ en: '/frontdesk', de: '/de/tresen' }, { en: 'A front desk for your site', de: 'Ein Tresen für Ihre Website' }],
+      [{ en: '/alt', de: '/de/alternativtexte' }, { en: 'Words for your pictures', de: 'Worte für Ihre Bilder' }],
       [{ en: '/business', de: '/de/unternehmen' }, { en: 'For companies', de: 'Für Unternehmen' }],
       ['/harbour', { en: 'Harbours', de: 'Häfen' }],
       ['/yard', { en: 'Shipyard: build an agent', de: 'Werft: einen Agenten bauen' }],

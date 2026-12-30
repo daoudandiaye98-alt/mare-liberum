@@ -9,6 +9,8 @@ class El {
   get textContent() { return this.text !== null ? this.text : this.kids.map((k) => k.textContent).join(''); } set textContent(v) { this.kids = []; this.text = String(v); }
   get childNodes() { return this.kids; } get firstChild() { return this.kids[0] || null; }
   get form() { let e = this.parent; while (e && e.tagName !== 'FORM') e = e.parent; return e || null; }
+  get parentElement() { return this.parent && this.parent.tagName[0] !== '#' ? this.parent : null; } get placeholder() { return this.attrs.placeholder || ''; } set placeholder(v) { this.attrs.placeholder = String(v); }
+  get labels() { const by = this.id ? [...this.doc.documentElement.walk()].filter((e) => e.tagName === 'LABEL' && e.attrs.for === this.id) : [], own = this.closest('label'); return own ? [...by, own] : by; }
   appendChild(k) { if (this.text !== null) { const t = new El('#text', this.doc); t.text = this.text; t.parent = this; this.text = null; if (t.text) this.kids.push(t); } k.remove?.(); this.kids.push(k); k.parent = this; return k; }
   insertAdjacentElement(where, k) { if (where !== 'afterend') throw new Error(`insertAdjacentElement ${where}`); const l = this.parent.kids; l.splice(l.indexOf(this) + 1, 0, k); k.parent = this.parent; return k; }
   remove() { if (!this.parent) return; const l = this.parent.kids, i = l.indexOf(this); if (i >= 0) l.splice(i, 1); this.parent = null; }
@@ -24,7 +26,7 @@ class El {
   click() { if (this.disabled) return; this.fire('click'); if (this.tagName === 'BUTTON' && this.attrs.type !== 'button' && this.type !== 'button') this.form?.requestSubmit(); }
   requestSubmit() { for (const e of this.walk()) if (e.required && !String(e.value).trim()) return; this.fire('submit'); }
   * walk(deep = false) { for (const k of this.kids) { yield k; yield* k.walk(deep); if (deep && k.shadowRoot) yield* k.shadowRoot.walk(deep); } }
-  matches(one) { const m = /^([a-z]+)?((?:\.[\w-]+|\[[^\]]+\])*)$/i.exec(one); if (!m) throw new Error(`a selector the small page does not know: ${one}`); if (m[1] && this.tagName !== m[1].toUpperCase()) return false; return [...(m[2] || '').matchAll(/\.([\w-]+)|\[([\w-]+)(?:(\*?=)"?([^\]"]*)"?)?\]/g)].every(([, c, k, op, v]) => (c ? this.className.split(/\s+/).includes(c) : !op ? this.hasAttribute(k) || (k === 'type' && this.type) : op === '=' ? (this.getAttribute(k) ?? this[k]) === v : String(this.getAttribute(k) ?? '').includes(v))); }
+  matches(one) { const m = /^([a-z][a-z0-9]*)?((?:\.[\w-]+|\[[^\]]+\])*)$/i.exec(one); if (!m) throw new Error(`a selector the small page does not know: ${one}`); if (m[1] && this.tagName !== m[1].toUpperCase()) return false; return [...(m[2] || '').matchAll(/\.([\w-]+)|\[([\w-]+)(?:(\*?=)"?([^\]"]*)"?)?\]/g)].every(([, c, k, op, v]) => (c ? this.className.split(/\s+/).includes(c) : !op ? this.hasAttribute(k) || (k === 'type' && this.type) : op === '=' ? (this.getAttribute(k) ?? this[k]) === v : String(this.getAttribute(k) ?? '').includes(v))); }
   querySelectorAll(s) { const out = []; for (const e of this.walk()) if (s.split(',').some((one) => { const l = one.trim().split(/\s+/); if (!e.matches(l.at(-1))) return false; let p = e.parent; for (let i = l.length - 2; i >= 0; i--) { while (p && !p.matches?.(l[i])) p = p.parent; if (!p) return false; p = p.parent; } return true; })) out.push(e); return out; }
   querySelector(s) { return this.querySelectorAll(s)[0] || null; }
   closest(s) { let e = this; while (e && !(e.tagName[0] !== '#' && e.matches(s))) e = e.parent; return e || null; }

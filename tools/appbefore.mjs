@@ -40,7 +40,9 @@ export const connectBefore = (t) => String(t).replace('one address each. The pub
 export const flatTop = (t) => { let s = String(t).replace(/(<html data-zone="\d" data-door="[^"]*") class="(?:story|lay-u)"/, '$1').replace(/<ol class="beats" aria-hidden="true">[\s\S]*?<\/ol>/, ''); const at = s.indexOf('<div class="top">'), end = at < 0 ? -1 : s.indexOf('</div></div></div>', at); return end < 0 ? s : s.slice(0, end) + s.slice(end + 18); };
 export const menuBefore = (t) => frameBefore(t).replace(/<li><a href="\/repos">(?:<span class="snd">[^<]*<\/span>)?Open source by task<\/a><\/li>/g, '').replace(/<li><a href="\/sonar">(?:<span class="snd">[^<]*<\/span>)?The sonar<\/a><\/li>/g, '').replace(/<li><a href="\/ways">(?:<span class="snd">[^<]*<\/span>)?Ways<\/a><\/li>/g, '')
   // (since 30 December 2026) the ten simulated customers stand in the menu and in the foot, in both languages
-  .replace(/<li><a href="(?:\/customers|\/de\/kunden)"(?: aria-current="page")?>(?:<span class="snd">[^<]*<\/span>)?(?:Ten customers read your page|Zehn Kunden lesen Ihre Seite)<\/a><\/li>/g, '');
+  .replace(/<li><a href="(?:\/customers|\/de\/kunden)"(?: aria-current="page")?>(?:<span class="snd">[^<]*<\/span>)?(?:Ten customers read your page|Zehn Kunden lesen Ihre Seite)<\/a><\/li>/g, '')
+  // and so do the front desk of a website and the texts for its pictures
+  .replace(/<li><a href="(?:\/frontdesk|\/de\/tresen|\/alt|\/de\/alternativtexte)"(?: aria-current="page")?>(?:<span class="snd">[^<]*<\/span>)?(?:A front desk for your site|Ein Tresen für Ihre Website|Words for your pictures|Worte für Ihre Bilder)<\/a><\/li>/g, '');
 
 // (since 3.250) the sea is asked in the same turn as the agent's own search and no longer before it (node/beside.mjs). Proofs that hold a text to an
 // older tree read it through this: these sentences, word for word, and nothing else (that they stand there: tools/beside-proof.mjs)
