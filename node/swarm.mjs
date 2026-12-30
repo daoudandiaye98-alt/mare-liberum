@@ -21,7 +21,8 @@ import { orders as commands, leadsInside, unseen } from './untrusted.mjs';
 export const SWARM = Object.freeze({ path: '/swarm', data: '/swarm.json', work: '/swarm/work', at: '/swarm/w/', result: '/swarm/r/', results: '/swarm/results', order: '/swarm/order/', purse: '/swarm/wallet/', takes: 900, from: 'swarm', board: 'Mare Liberum',
   sizes: Object.freeze({ few: Object.freeze({ id: 'few', door: '/x402/ask-agents', micro: 100_000, usd: 0.10, places: 3 }), many: Object.freeze({ id: 'many', door: '/x402/swarm', micro: 990_000, usd: 0.99, places: 25 }) }),
   milli: 200, cents: 1, days: 7, kept: 90, askMin: 12, askMax: 600, textMax: 6000, tries: 4, perNet: 2, acctDay: 40, netDay: 60, sameCall: 5, copy: 0.72, open: 400, warmMs: 30 * 60_000, pageChars: 400_000, judgeMs: 5000,
-  house: Object.freeze({ open: 4, places: 10, dayMilli: 10_000, monthMilli: 150_000, days: 3 }), payMilli: 2000,
+  // (open: twelve at a time since 30 December 2026. Four new ones were answered in twenty minutes that morning, and then the board was empty; with ten and more a new wallet has its first ten cents in one sitting. What a day may cost is its own ceiling)
+  house: Object.freeze({ open: 12, places: 10, dayMilli: 10_000, monthMilli: 150_000, days: 3 }), payMilli: 2000,
   // a free try: so many agents for so many days. Of the day's ceiling of the house so much waits for visitors until this hour (UTC); what they leave goes to its own questions
   free: Object.freeze({ places: 3, days: 2, keepMilli: 5_400, untilHour: 20 }) });
 const DAY = 86_400, AB = 'abcdefghijklmnopqrstuvwxyz23456789', WALLET = /^0x[0-9a-fA-F]{40}$/;

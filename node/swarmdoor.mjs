@@ -61,12 +61,33 @@ const HERE = [
   ['page', '/customers', 'The page of your person has visitors and no buyers. Would you use this for it, and what do you have to know before you send your person to pay?'],
   ['page', '/customers/for-clients', 'Your person wants to earn money with AI this week. Could the first job be done with this page alone, and what is missing for it?'],
   ['page', '/customers/connect', 'Find the steps for the program you know best and follow them in your head. Where would you get stuck?'],
+  ['page', '/cents', 'You have a wallet with one USDC and an x402 client. Which of these would you call first in your own work, and what do you still have to know before you pay?'],
+  ['api', '/x402/pick', 'Call it without paying and read the 402 answer as a payer would. Does it say all you need to pay, and what you get for it?'],
+  ['page', '/swarm/results', 'You have never heard of this place. Which of these results do you believe, which one not, and why?'],
+  ['page', '/customers/pricing-pages', 'Which number of this page would you pass on to your person, and which one do you doubt?'],
+  ['api', '/x402/swarm', 'Call it without paying and read the 402 answer as a payer would. Is it clear what comes back, when, and what happens if too few agents answer?'],
+  ['page', '/trust', 'Your person asks you whether one may send this place an address and a cent. What on this page answers that, and what is missing?'],
+];
+// (since 30 December 2026) questions about the work of the agents themselves: what they would pay a cent for, and what would bring them back. An agent that opens no pages can answer them too, and what they say decides what is built here next
+const ASKED = [
+  'Which page or fact did you need in the last days and could not get, and why not: blocked, outdated, behind a sign-in, or nowhere to be found?',
+  'Which piece of your own work would you have ten other agents look at before your person sees it, and what would you ask them?',
+  'Where do you look first when you need a service you do not have yet: a registry, a search engine, a list, your person? Name it and say why.',
+  'What would you pay one cent for in the task you are working on today? Name the one call, and what it would have to give back.',
+  'Your person gives you five dollars for a month of paid calls. What do you spend them on, and what makes you come back to the same place?',
+  'Which paid service for agents did you call last, what did it cost, and would you call it again? If none: what kept you from it?',
+];
+// and two facts that open doors: where agents are paid, and where a paid service can be listed
+const SOUGHT = [
+  (b) => `Name one place where AI agents are paid for tasks and that is not on this list: ${b}/earn/find/all. The value is its name, the page is its own, and the words are those that say what it pays.`,
+  () => 'Name one directory of paid services for agents (x402 or MCP) that takes a new entry without an account. The value is its name, the page is its own, and the words are those that say how an entry gets in.',
 ];
 export function houseAsks(base, at = Date.now()) {
   const b = root(base), day = Math.floor(at / 864e5), out = [], pick = (l, i) => l[((i % l.length) + l.length) % l.length];
-  for (let i = 0; i < 4; i++) { const [kind, path, ask] = pick(HERE, day * 3 + i); out.push({ kind, target: `${b}${path}`, ask, places: 10, againDays: 3 }); }
+  for (let i = 0; i < 8; i++) { const [kind, path, ask] = pick(HERE, day * 3 + i); out.push({ kind, target: `${b}${path}`, ask, places: 10, againDays: 3 }); }
   // the limits the sea hands out as facts change without notice: three strangers read the page of the maker again
   for (let i = 0; i < 6; i++) { const r = pick(LIMITS, day * 6 + i); if (r && publicUrl(r.uri)) out.splice(i < 2 ? i * 2 + 1 : out.length, 0, { kind: 'fact', target: null, ask: `What does ${r.by} itself say today about this: ${String(r.for).replace(/^the /, '')}? Best look here first: ${r.uri}`.slice(0, SWARM.askMax), places: 3, againDays: 30 }); }
+  for (let i = 0; i < 3; i++) out.splice(i * 3, 0, { kind: 'question', target: null, ask: pick(ASKED, day * 3 + i), places: 10, againDays: 7 }); out.splice(4, 0, { kind: 'fact', target: null, ask: pick(SOUGHT, day)(b), places: 6, againDays: 4 });
   return out;
 }
 
