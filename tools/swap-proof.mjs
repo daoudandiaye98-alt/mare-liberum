@@ -143,7 +143,7 @@ await finish('swap-proof.mjs', [
   ['a cent is promised that the wallet does not hold', 'node/swarm.mjs', '(await hasLeft()) >= o.milli && (', '('],
   ['the part of visitors goes to orders somebody worked for', 'node/swarm.mjs', '(await dayLeft(visitors())) >= o.milli));', '(await dayLeft()) >= o.milli));'],
   ['a cent is written and taken from nowhere', 'node/swarm.mjs', 'if (wallet && o.swap && !(await cent(o))) {', 'if (false) {'],
-  ['a question of the house without a cent takes the pot', 'node/swarm.mjs', '!o.swap || (!o.house && (await hasLeft())', '!o.swap || ((await hasLeft())'],
+  ['a question of the house without a cent takes the pot', 'node/swarm.mjs', '!o.swap ? !enough(o) : !o.house && (await hasLeft())', '!o.swap ? !enough(o) : (await hasLeft())'],
   ['the pot goes below zero', 'node/swarm.mjs', 'if (h + n < 0) return false;', ''],
   ['a try from the pot that failed is put into the day', 'node/swarm.mjs', "await (from === 'pot' ? pot(freeN) : aside(-freeN));", 'await aside(-freeN);'],
   ['the pot is not asked for a try', 'node/swarm.mjs', '+ Math.floor((await held()) / freeN);', ';'],
