@@ -324,6 +324,7 @@ This repository is itself an install source. The official MCP Registry connects 
 | Any client that reads the official MCP Registry, web search | the server `dev.mareliberum/search` | `/mcp/search` | `server-search.json` |
 | Any client that reads the official MCP Registry, the sonar | the server `dev.mareliberum/sonar` | `/mcp/sonar` | `server-sonar.json` |
 | Any client that reads the official MCP Registry, answers for voice assistants and local models | the server `dev.mareliberum/answer` | `/mcp/answer` | `server-answer.json` |
+| Any client that reads the official MCP Registry, a hard question worked out with the proof of every sentence | the server `dev.mareliberum/research` | `/mcp/research` | `server-research.json` |
 | Any client that reads the official MCP Registry, simulated customers for whoever builds pages | the server `dev.mareliberum/customers` | `/mcp/customers` | `server-customers.json` |
 | Any client that reads the official MCP Registry, a front desk for whoever builds websites | the server `dev.mareliberum/frontdesk` | `/mcp/frontdesk` | `server-frontdesk.json` |
 | Any client that reads the official MCP Registry, words for pictures | the server `dev.mareliberum/alt` | `/mcp/alt` | `server-alt.json` |

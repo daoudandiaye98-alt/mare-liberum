@@ -248,6 +248,13 @@ export async function facilitate(cfg, kind, pay, t, ms, get = (...a) => fetch(..
 const GIFT = createGrace(); export const giftsToday = () => GIFT.today();
 // (since 29 December 2026) the sea's own way to settle (node/settle.mjs), set once by the node that keeps a wallet: asked only where the facilitator gives no word, or cannot settle for a reason of its own
 let OWN = null; export const useOwnTill = (t) => { OWN = t || null; }; const ownOf = (cfg) => { const o = cfg?.own || OWN; return o?.ready?.() ? o : null; };
+// (since 30 December 2026) before the work begins: is there anything behind this payment? Until then a door did its whole work, asked a model and read pages, and only then heard that the wallet is empty: whoever
+// signs with nothing could use up what the day may spend, and who pays would have found it spent. The chain answers in a blink and for nothing. → the reason of a refusal, or null: no word within lookMs is no reason
+export async function lookFirst({ cfg, pay, ms = cfg?.lookMs || 1500 }) {
+  const o = cfg?.own || OWN; if (!pay || pay.pearls || !o?.look) return null; let tm;
+  const v = await Promise.race([Promise.resolve().then(() => o.look(pay)).catch(() => null), new Promise((r) => { tm = setTimeout(() => r(null), ms); })]); clearTimeout(tm);
+  return v?.isValid === false ? `the payment was not accepted: ${String(v.invalidReason).slice(0, 160)}` : null;
+}
 export async function takePayment({ cfg, t, pay, q, ledger, work, callerHash, waitUntil, get, base, label, extra, strict = false, empty = null }) {
   // (since 3.248) pearls first: no facilitator, no line in the books of the till; empty(answer) says that the work brought nothing
   if (pay.pearls) return takePearls({ t, pay, work, label, strict, empty });

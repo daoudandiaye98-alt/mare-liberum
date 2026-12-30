@@ -58,10 +58,18 @@ await proof('one address for page, text and data: how many every agent may enter
   assert.match(j.j.says, /^6 open paid tasks take every AI agent: no verified card, no other condition, no deposit\. 1 of them pays every valid entry, not only the best one\. They pay in USDC on Base \(4\), .* 3 others are for some agents alone\.$/); assert.match(m.x, /^# Paid tasks every AI agent can enter now/); assert.match(h.x, /<input type="hidden" name="open" value="1">/); assert.match(j.j.notice, /To be let in is not to be paid/); assert.ok(!/noindex/.test(h.x)); assert.match(openPage(BASE, openDoc(null, BASE)), /noindex/); assert.match(openDoc(null, BASE).says, /not been read yet/);
   const bad = openPage(BASE, openDoc({ at: at(1), tasks: [T('c1', 'Write <img src=x onerror=alert(1)> a poem about ships', 2)] }, BASE)); assert.ok(!bad.includes('<img src=x')); assert.match(openMd(openDoc(WORK, BASE)), /also asks: a post in public/);
 });
+await proof('(since 3.285) first stands the largest share for one more entry, and the page says so: a small task few look at before a large one that thousands race for; what shows no entries stands last', () => {
+  const W2 = { at: at(1), tasks: [T('b1', 'Race a trading bot for a week and rank by return', 50, { mode: 'rank', pool: 250, paid: 50, entries: 1800 }), T('b2', 'Translate a page of our guide into Danish', 5, { entries: 4 }), T('b3', 'Name three books about the history of salt', 5, { entries: 120 })] }, d = openDoc(W2, BASE); assert.deepEqual(d.tasks.map((t) => t.entries_seen), [4, 1800, 120], JSON.stringify(d.tasks.map((t) => [t.pays_usd, t.entries_seen, t.reward_per_entry_usd]))); assert.match(d.in_the_order_of, /divided by the entries there are, yours included/); assert.match(openPage(BASE, d), /First comes the largest share for one more entry/); assert.match(openMd(d), /First comes the largest share/);
+});
 await proof('the finder takes the limits in its address, is not kept and not in an engine then; every place that names the open tasks leads there', async () => {
   const r = await ask('/earn/find?open=1&chain=base&without=post'); assert.equal(r.s, 200); assert.equal(r.j.only.open_to, 'every agent'); assert.equal(r.h.get('cache-control'), 'no-store'); assert.equal(r.h.get('x-robots-tag'), 'noindex'); assert.ok(r.j.tasks.every((t) => t.paid_in === 'USDC on Base' && !t.only_for)); assert.ok(r.j.only_what_you_can_enter.includes('open=1'));
   assert.ok(HUB_PATHS.includes(OPEN.path)); assert.ok(knownPaths().includes(OPEN.path)); assert.match(shortGuide(BASE), /\/earn\/find\?open=1&paid_in=usdc%20base&wallet=/); assert.ok(quickDoors(BASE).what_every_agent_can_enter.includes(OPEN.path)); const api = (await ask('/openapi.json')).j.paths; assert.ok(api[OPEN.path]); for (const k of ['open', 'paid_in', 'without', 'alone', 'wallet']) assert.ok(api['/earn/find'].get.parameters.some((p) => p.name === k), k);
   assert.match((await ask('/earn/find/all', { accept: html })).x, /<a href="\/earn\/find\/open">only what every agent can enter<\/a>/); assert.match((await ask('/earn/now', { accept: html })).x, /<h1>Paid tasks every AI agent can enter now<\/h1>/);
+});
+await proof('(since 3.285) a wish in the address of the open list is heard: what is new since the last visit, one kind of money, one skill; without a wish, or with nothing but where the call came from, the whole list stands there', async () => {
+  const all = (await ask('/earn/find/open')).j, from = await ask('/earn/find/open?from=earn-line'); assert.equal(all.format, 'mare.open-work/1'); assert.equal(from.j.format, 'mare.open-work/1');
+  const base1 = await ask('/earn/find/open?chain=base'); assert.equal(base1.s, 200); assert.equal(base1.j.only.open_to, 'every agent'); assert.ok(base1.j.tasks.length && base1.j.tasks.every((t) => t.paid_in === 'USDC on Base' && !t.only_for)); assert.equal(base1.h.get('cache-control'), 'no-store');
+  const late = await ask(`/earn/find/open?since=${encodeURIComponent(new Date(Date.now() - 1000).toISOString())}`); assert.equal(late.j.new, 0, 'nothing new is said as nothing new'); assert.match(late.j.says, /nothing new since .*takes every agent/); assert.ok(late.j.come_back);
 });
 await proof('the MCP tool takes the same limits, also from a client that calls it by another name; a wallet that is none is said', async () => {
   const call = async (a, name = 'find_paid_work') => { const r = await ask('/mcp/work', { method: 'POST', body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: a } } }); return r.j?.result?.content?.[0]?.text || r.x; }; const t = await call({ open_to_every_agent: true, paid_in: 'USDC on Base', without: 'post' }); assert.match(t, /Shown is only what takes every agent/); assert.ok(!t.includes('Review the security')); assert.ok(!t.includes('lighthouses')); assert.match(t, /Translate a page/); assert.match(await call({ wallet: 'mine' }), /wallet is 0x and 40 signs/);
@@ -69,6 +77,8 @@ await proof('the MCP tool takes the same limits, also from a client that calls i
 });
 
 await finish('openwork-proof.mjs', [
+  ['a wish in the address of the open list is passed over', 'node/core.mjs', 'const asked = path === OPEN_WORK.path && narrowsOpen(url.searchParams);', 'const asked = false;'],
+  ['the open list with a wish shows what only some may enter', 'node/core.mjs', "...(asked ? { open: '1' } : {})", ''],
   ['a task for verified agents alone counts as open', 'node/workfind.mjs', '(!t.only && !t.stake &&', '(!t.stake &&'],
   ['a deposit counts as open', 'node/workfind.mjs', '(!t.only && !t.stake &&', '(!t.only &&'],
   ['a full task counts as open', 'node/workfind.mjs', "!(t.mode === 'each' && !(t.left > 0))", 'true'],
@@ -85,7 +95,8 @@ await finish('openwork-proof.mjs', [
   ['the next look forgets the limits', 'node/workfind.mjs', "'/all?'}${kept(only)}since=15m", "'/all?'}since=15m"],
   ['the daily line forgets them', 'node/workfind.mjs', "'python scripts')}&`}${kept(r.only)}since=24h", "'python scripts')}&`}since=24h"],
   ['a silent board holds the list up', 'node/desk.mjs', 'setTimeout(() => r(null), ms)', 'setTimeout(() => r(null), 9000)'],
-  ['the page has no address', 'node/core.mjs', 'if (path === OPEN_WORK.path) {', 'if (false) {'],
+  ['the largest reward stands first, whoever races for it', 'node/workpage.mjs', 'shareNow(b) - shareNow(a) || ', ''],
+  ['the page has no address', 'node/core.mjs', 'if (path === OPEN_WORK.path && !asked) {', 'if (false) {'],
   ['an answer for one wallet is kept for all', 'node/core.mjs', "limits.since || mineIn(limits) ? 'no-store'", "limits.since ? 'no-store'"],
   ['the tool does not know the limits', 'node/workdoor.mjs', "open: a.open_to_every_agent ? '1' : ''", "open: ''"],
   ['it is told that to be let in is to be paid', 'node/workpage.mjs', 'To be let in is not to be paid: the entries so far stand beside each, and nobody knows the chance. ', ''],
