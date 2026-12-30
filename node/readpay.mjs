@@ -168,7 +168,7 @@ export function createFunnel({ kv, now = () => Date.now() }) {
   const said = (c) => ({ asked_by: two(c).by, asked_at: two(c).at });
   const day = () => new Date(now()).toISOString().slice(0, 10);
   let cur = null, curDay = null;
-  const load = async (d) => { if (curDay === d && cur) return cur; const v = await kv.get(`funnel:${d}`); cur = v && typeof v === 'object' ? { asked: { ...(v.asked || {}) }, paid: { ...(v.paid || {}) }, micro: Number(v.micro) || 0, tests: { ...(v.tests || {}) }, tmicro: Number(v.tmicro) || 0, refused: deep(v.refused), ...two(v) } : { asked: {}, paid: {}, micro: 0, tests: {}, tmicro: 0, refused: {}, by: {}, at: {} }; curDay = d; return cur; };
+  const load = async (d) => { if (curDay === d && cur) return cur; const v = await kv.get(`funnel:${d}`); cur = v && typeof v === 'object' ? { asked: { ...(v.asked || {}) }, paid: { ...(v.paid || {}) }, micro: Number(v.micro) || 0, tests: { ...(v.tests || {}) }, refused: deep(v.refused), tmicro: Number(v.tmicro) || 0, ...two(v) } : { asked: {}, paid: {}, micro: 0, tests: {}, tmicro: 0, refused: {}, by: {}, at: {} }; curDay = d; return cur; };
   const one = (o, door, k) => { (o[door] ||= {})[k] = (o[door][k] || 0) + 1; };
   const bump = async (kind, door, micro = 0, of = null) => { const d = day(), c = await load(d); c[kind][door] = (c[kind][door] || 0) + 1; if (of) { one(c.by, door, ASKED.kinds.includes(of.kind) ? of.kind : 'other'); one(c.at, door, ASKED.at.includes(of.at) ? of.at : 'paid_door'); } if (micro > 0) c[kind === 'tests' ? 'tmicro' : 'micro'] += micro; await kv.set(`funnel:${d}`, c, 40 * DAY); };
   // (since 30 December 2026) payments that were sent and not taken, by door and reason (node/turned.mjs)
@@ -176,20 +176,20 @@ export function createFunnel({ kv, now = () => Date.now() }) {
   const money = (d, c) => {
     const paid = { ...(c?.paid || {}) }, tests = { ...(c?.tests || {}) }, m = FUNNEL_TESTS[d]; let micro = Number(c?.micro) || 0, tmicro = Number(c?.tmicro) || 0;
     if (m && micro >= m.micro && Object.entries(m.doors).every(([k, n]) => (paid[k] || 0) >= n)) { for (const [k, n] of Object.entries(m.doors)) { if (!(paid[k] -= n)) delete paid[k]; tests[k] = (tests[k] || 0) + n; } micro -= m.micro; tmicro += m.micro; }
-    return { paid, paid_usd: usd6(micro), tests, tests_usd: usd6(tmicro), tests_rule: 'payments of whoever runs the sea, made to try the doors: in no sum of paid and in no sale' };
+    return { paid, paid_usd: usd6(micro), tests, tests_usd: usd6(tmicro), tests_rule: 'payments of whoever runs the sea, made to try the doors: in no sum of paid and in no sale', ...turned(c) };
   };
   return {
     asked: (door, of = {}) => bump('asked', String(door), 0, of || {}).catch(() => {}),
     paid: (door, micro, own = false) => bump(own ? 'tests' : 'paid', String(door), Math.max(0, Number(micro) || 0)).catch(() => {}),
     async refused(door, why) { try { const d = day(), c = await load(d); one(c.refused, String(door).slice(0, 40), Object.hasOwn(TURNED, why) ? why : 'other'); await kv.set(`funnel:${d}`, c, 40 * DAY); } catch { /* a count, never a reason to fail */ } },
-    async today() { const d = day(); const c = await load(d).catch(() => null); return { day: d, asked: { ...(c?.asked || {}) }, ...said(c), asked_rule: ASKED.rule, ...money(d, c), ...turned(c), what: 'per UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered' }; },
+    async today() { const d = day(); const c = await load(d).catch(() => null); return { day: d, asked: { ...(c?.asked || {}) }, ...said(c), asked_rule: ASKED.rule, ...money(d, c), what: 'per UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered' }; },
     // (since 3.211) one day by its name, as kept (40 days): null when the word is no UTC day or the day is still to come; kept says
     // whether the sea holds a count of that day, so a day it has forgotten is not read as a day without a question
     async of(d) {
       const t = /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? Date.parse(`${d}T00:00:00.000Z`) : NaN;
       if (!Number.isFinite(t) || new Date(t).toISOString().slice(0, 10) !== d || d > day()) return null;
       const c = await kv.get(`funnel:${d}`), there = !!c && typeof c === 'object';
-      return { day: d, kept: there, asked: { ...(c?.asked || {}) }, ...said(c), ...money(d, c), ...turned(c), what: 'one past UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered; kept for 40 days' };
+      return { day: d, kept: there, asked: { ...(c?.asked || {}) }, ...said(c), ...money(d, c), what: 'one past UTC day: asked = 402 answers of the paid doors to calls without a payment (index probes included), paid = sales delivered; kept for 40 days' };
     },
   };
 }
