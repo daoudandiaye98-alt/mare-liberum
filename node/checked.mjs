@@ -12,7 +12,7 @@ import { INQUIRY } from './inquiry.mjs';
 import { languageOf } from './mind.mjs';
 import { KIND_WORDS } from './sourcekind.mjs';
 
-export const CHECKED = Object.freeze({ path: '/research/checked', de: '/de/recherche', mcp: '/mcp/research', format: 'mare.checked/1', name: 'checked-research', title: 'Mare Checked Research', q: INQUIRY.q, perNet: 3, perDay: 40, dayMicro: 300_000, wideDay: 24, atOnce: 2, line: 6, keepS: 86_400, kept: 300, waitMs: 25_000, mcpMs: 45_000, mostMs: 90_000, batch: 5 });
+export const CHECKED = Object.freeze({ path: '/research/checked', de: '/de/recherche', mcp: '/mcp/research', format: 'mare.checked/1', name: 'checked-research', title: 'Mare Checked Research', q: INQUIRY.q, perNet: 3, perDay: 60, dayMicro: 800_000, wideDay: 24, atOnce: 2, line: 6, keepS: 86_400, kept: 300, waitMs: 25_000, mcpMs: 45_000, mostMs: 90_000, batch: 5 });
 export const CHECKED_LINE = 'Checked research for questions no single page answers: taken apart, looked up step by step, every sentence with the words of its source, sums reckoned by a program, what is missing said openly.';
 // what came out when it was tried on questions whose answers are known (tools/inquiry-exam.mjs); left empty until it was measured
 export const MEASURED = Object.freeze({ on: null, rows: Object.freeze([]) });
