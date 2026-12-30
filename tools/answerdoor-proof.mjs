@@ -333,7 +333,7 @@ await finish('answerdoor-proof.mjs', [
   ['who cannot read says the share is used up', 'node/core.mjs', 'M?.spent(net) ? { rest: true } : { asleep: true }', '{ rest: true }'],
   ['whoever has used the share hears that nobody can read', 'node/mind.mjs', '(nets.get(net) || 0) >= L.perNet);', 'false);'],
   ['a sentence about the texts is read out', 'node/mind.mjs', '|(?<!\\p{L})ge(?:ht|hen) (?:\\p{L}+ ){0,2}aus .{1,80} hervor(?!\\p{L})', ''],
-  ['a race of last May is the next one', 'node/mind.mjs', 'COMING.test(task) ? over(value, answer, today) : startOver', 'false ? over(value, answer, today) : startOver'],
+  ['a race of last May is the next one', 'node/mind.mjs', 'COMING.test(task) ? over(value, answer, today) : !gone', 'false ? over(value, answer, today) : !gone'],
   ['Silvester is no day of the weather', 'node/aheadsky.mjs', 'if (x) return { rest: rest(x), when: { rule: f.rule, en: f.en, de: f.de } };', ''],
   ['a day of the calendar is none either', 'node/aheadsky.mjs', 'if (rule) return { rest: rest(x), when: { rule } };', ''],
   ['Easter Island is a feast', 'node/aheadsky.mjs', '(?!\\\\s+(?:island|', '(?!\\\\s+(?:xisland|'],

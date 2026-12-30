@@ -107,7 +107,7 @@ await finish('fulltext-proof.mjs', [
   ['a feature behind a flag counts as there', 'node/sincewhen.mjs', '&& !x.flags && !x.version_removed', '&& !x.version_removed'],
   ['the part that was asked for stands anywhere', 'node/sincewhen.mjs', '.sort((a, b) => b[0] - a[0])', ''],
   ['the table is fetched for any site', 'node/sincewhen.mjs', "if (!/^https:\\/\\/developer\\.mozilla\\.org\\/en-US\\/docs\\/(?:Web|WebAssembly|Mozilla)\\//.test(page)) return null;", ''],
-  ['the pieces stand behind the pages', 'node/handbooks.mjs', 'return [...found, ...pages.filter((r) => !at.has(clean(r.url)))];', 'return [...pages.filter((r) => !at.has(clean(r.url))), ...found];'],
+  ['the pieces stand behind the pages', 'node/handbooks.mjs', 'const dated = [...found, ...pages.filter((r) => !at.has(clean(r.url)))];', 'const dated = [...pages.filter((r) => !at.has(clean(r.url))), ...found];'],
   ['the neighbour speaks in the name of the maker', 'node/handbooks.mjs', 'name: r.by?.name || b.name,', 'name: b.name,'],
   ['the edition that was asked for is not opened', 'node/handbooks.mjs', 'if (!b.ed || !rows.length) return rows;', 'return rows;'],
   ['pages an index leaves out stay out', 'node/handbooks.mjs', '...(more.get(url) || [])', ''],
