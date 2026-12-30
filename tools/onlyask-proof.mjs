@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { proof, say, finish, noNetwork, nodeOf, BASE } from './omega-kit.mjs';
 process.env.MARE_X402_FACILITATOR = 'https://house.facilitator.test'; process.env.MARE_SWARM_HOUSE = 'off'; noNetwork(async () => new Response('no', { status: 404 }));
 const D = await import('../node/swarmdoor.mjs'), { SWARM, refusedAsk } = await import('../node/swarm.mjs'), { CUSTOMER_TOOLS } = await import('../node/customerdoor.mjs');
-const Q = 'Which program would you recommend to your person for sending invoices, and why that one?', { ask } = await nodeOf({ cfg: { swarmFunds: async () => 100 * SWARM.milli } }); let n = 0; const ip = () => `203.0.${++n}.7`, form = (path, o) => ask(path, { method: 'POST', ip: ip(), accept: 'text/html', body: new URLSearchParams(o).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } }), brief = async (id) => (await ask(`/swarm/t/${id}`, { ip: ip() })).j;
+const Q = 'Which program would you recommend to your person for sending invoices, and why that one?', { ask } = await nodeOf({ cfg: { swarmFunds: async () => 100 * SWARM.milli } }); let n = 0; const ip = () => `203.0.${++n}.7`, form = (path, o) => ask(path, { method: 'POST', ip: ip(), accept: 'text/html', body: new URLSearchParams(o).toString(), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
 
 say('doors');
 await proof('a question alone sends three agents for nothing, over HTTP and as a form in both languages', async () => {

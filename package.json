@@ -188,6 +188,7 @@
     "proof:cents": "node tools/cents-proof.mjs",
     "proof:turned": "node tools/turned-proof.mjs",
     "proof:onlyask": "node tools/onlyask-proof.mjs",
+    "proof:recommended": "node tools/recommended-proof.mjs",
     "proof:tender": "node tools/tender-proof.mjs",
     "proof:standing": "node tools/standing-proof.mjs",
     "proof:meant": "node tools/meant-proof.mjs",
