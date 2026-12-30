@@ -34,9 +34,9 @@ drizzle | Drizzle ORM | https://orm.drizzle.team/llms.txt | drizzle, drizzle-orm
 upstash | Upstash | https://upstash.com/docs/llms.txt | upstash, qstash
 cloudflare | Cloudflare | https://developers.cloudflare.com/llms.txt | cloudflare, wrangler, durable objects, cloudflared, turnstile
 docker | Docker | https://docs.docker.com/llms.txt | docker, dockerfile, docker compose, buildx
-github | GitHub | https://docs.github.com/llms.txt | github, github actions, github_token, ghcr, dependabot
+github | GitHub | https://docs.github.com/api/pagelist/en/free-pro-team@latest | github, github actions, github_token, ghcr, dependabot, github copilot, github pages, github app, github apps, codeql, codespaces
 gitlab | GitLab | https://docs.gitlab.com/llms.txt | gitlab
-openai | OpenAI API | https://developers.openai.com/api/docs/llms.txt | openai, chatgpt, gpt-5, gpt-4o, responses api, codex
+openai | OpenAI API | https://developers.openai.com/api/docs/llms.txt | openai, chatgpt, gpt-5, gpt-4o, responses api, codex, text-embedding-3, text-embedding-3-large, text-embedding-3-small, gpt-image, realtime api, chat completions
 claude | Claude (Anthropic) API | https://platform.claude.com/llms.txt | anthropic, claude, messages api
 claude-code | Claude Code | https://code.claude.com/docs/llms.txt | claude code
 gemini | Gemini API | https://ai.google.dev/gemini-api/docs/llms.txt | gemini, google ai studio | api, model, models, google, token, tokens, limit, limits, flash, pro, sdk
@@ -64,8 +64,8 @@ sentry | Sentry | https://docs.sentry.io/llms.txt | sentry
 datadog | Datadog | https://docs.datadoghq.com/llms.txt | datadog
 posthog | PostHog | https://posthog.com/llms.txt | posthog
 notion | Notion API | https://developers.notion.com/llms.txt | notion | api, database, page, pages, block, blocks, integration, webhook, rate limit, property
-slack | Slack API | https://docs.slack.dev/llms.txt | slack | api, bot, app, webhook, channel, message, messages, block kit, bolt, token, scope, scopes, rate limit
-discord | Discord API | https://docs.discord.com/llms.txt | discord | api, bot, gateway, webhook, message, messages, guild, intent, intents, slash, interaction, rate limit, embed
+slack | Slack API | https://docs.slack.dev/llms.txt | slack | api, bot, app, webhook, channel, message, messages, block kit, bolt, token, scope, scopes, rate limit, limit, limits, file, upload, size, workflow, emoji, thread, url, characters
+discord | Discord API | https://docs.discord.com/llms.txt | discord
 shopify | Shopify | https://shopify.dev/llms.txt | shopify, liquid, hydrogen
 n8n | n8n | https://docs.n8n.io/llms.txt | n8n
 expo | Expo | https://docs.expo.dev/llms.txt | expo, expo router, eas build
@@ -186,7 +186,7 @@ dbt | dbt | https://docs.getdbt.com/llms.txt | dbt, dbt cloud, dbt core
 airbyte | Airbyte | https://docs.airbyte.com/llms.txt | airbyte
 ghost | Ghost | https://docs.ghost.org/llms.txt | ghost cms, ghost.org, ghost blog
 ffmpeg | FFmpeg | https://ffmpeg.org/documentation.html | ffmpeg, ffprobe, libx264, libx265, libsvtav1
-telegram | Telegram Bot API | https://core.telegram.org/llms.txt | telegram, telegram bot | bot, bots, api, message, messages, webhook, mini app, mini apps, channel, inline, mtproto, file, stars
+telegram | Telegram Bot API | https://core.telegram.org/bots/api.md | telegram, telegram bot, bot api | bot, bots, api, message, messages, webhook, mini app, mini apps, channel, inline, mtproto, file, files, stars, limit, limits, caption, button, keyboard, length, characters
 relay | Relay | https://docs.relay.link/llms.txt | relay.link, relay api, relay bridge, relay protocol, relay | bridge, bridging, cross-chain, crosschain, swap, quote, solver, deposit, usdc, tempo, origin chain, destination chain
 dexscreener | DEX Screener | https://docs.dexscreener.com/llms.txt | dexscreener, dex screener
 coingecko | CoinGecko API | https://docs.coingecko.com/llms.txt | coingecko, geckoterminal, gecko terminal
@@ -392,6 +392,22 @@ zustand | Zustand | https://zustand.docs.pmnd.rs/llms.txt | zustand
 // what a line cannot say. rows: a maker without an index, whose few long pages are named here with what stands in them. with: whose whole texts are searched too, because this maker's own pages let no program in
 // (solana.com answers 429) or publish no whole text
 export const EXTRA = {
+  // (since 3.283) Google Cloud has no index for agents, but every page as Markdown (node/twin.mjs): the pages that hold its numbers stand here
+  curl: { rows: [['curl command line: every option', 'https://curl.se/docs/manpage.html', 'options, header, headers, request header, user agent, json, post, data, upload, basic auth, username, password, bearer token, follow, silent, verbose, save, output file, -L, --location, --max-redirs, redirects, --max-time, --connect-timeout, timeout, --retry, -k, --insecure, -H, -d, --data-binary, -F, -X, -o, -O, --compressed, exit codes, proxy, cookies, http2, http3'], ['curl: the exit codes of libcurl', 'https://curl.se/libcurl/c/libcurl-errors.html', 'exit code, error code, CURLE_COULDNT_RESOLVE_HOST, 6, 7, 28, 35, 52, 56, 60, SSL, timeout'], ['curl: the questions asked most', 'https://curl.se/docs/faq.html', 'faq, binary, ssl, certificate, windows'], ['curl: the change log', 'https://curl.se/changes.html', 'version, release, changes, new option']] },
+  golang: { rows: [['Go: a guide to the garbage collector', 'https://go.dev/doc/gc-guide', 'garbage collector, GC, GOGC, GOMEMLIMIT, memory limit, heap, latency, concurrent mark sweep, green tea'], ['The Go language specification', 'https://go.dev/ref/spec', 'types, generics, type parameters, for range, slices, maps, channels, select, defer, constants, integer overflow, zero value, method sets'], ['Go modules reference', 'https://go.dev/ref/mod', 'go.mod, go.sum, module, replace, exclude, retract, version, semantic import versioning, GOPROXY, GOPRIVATE, GOSUMDB, vendor, workspaces, go.work, toolchain'], ['Go: the questions asked most', 'https://go.dev/doc/faq', 'faq, nil error, interface, stack, heap, exceptions, GOMAXPROCS'], ['Effective Go', 'https://go.dev/doc/effective_go', 'names, interfaces, embedding, concurrency, errors, panic, recover'], ['Go: installation', 'https://go.dev/doc/install', 'install, PATH, linux, mac, windows'], ['Go: release history and policy', 'https://go.dev/doc/devel/release', 'release, versions, support, security, minor release'], ['The go command', 'https://pkg.go.dev/cmd/go', 'go build, go test, go get, go install, flags, -race, -ldflags, build tags, cache, GOFLAGS, environment'], ['Go: data race detector', 'https://go.dev/doc/articles/race_detector', 'race, -race, detector'], ['Go: memory model', 'https://go.dev/ref/mem', 'memory model, happens before, atomic, synchronization']] },
+  'gcp-bigquery': { rows: [['BigQuery: quotas and limits', 'https://docs.cloud.google.com/bigquery/quotas', 'quota, limit, maximum, columns, tables, rows, size, query, partitions, concurrent, load jobs, streaming inserts, export, copy, datasets, 10,000, bytes, resolved query length'], ['BigQuery: error messages', 'https://docs.cloud.google.com/bigquery/docs/error-messages', 'error, accessDenied, quotaExceeded, rateLimitExceeded, resourcesExceeded, notFound, invalid, status, 400, 403'], ['BigQuery: data types', 'https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/data-types', 'type, STRING, NUMERIC, BIGNUMERIC, INT64, FLOAT64, TIMESTAMP, DATETIME, JSON, ARRAY, STRUCT, range, precision'], ['BigQuery: storage write API', 'https://docs.cloud.google.com/bigquery/docs/write-api', 'write, stream, append, exactly once'], ['BigQuery: partitioned tables', 'https://docs.cloud.google.com/bigquery/docs/partitioned-tables', 'partition, partitioned, expiration, pruning'], ['BigQuery: clustered tables', 'https://docs.cloud.google.com/bigquery/docs/clustered-tables', 'cluster, clustering'], ['BigQuery: slots and reservations', 'https://docs.cloud.google.com/bigquery/docs/slots', 'slot, reservation, edition, autoscaling']] },
+  'gcp-run': { rows: [['Cloud Run: quotas and limits', 'https://docs.cloud.google.com/run/quotas', 'quota, limit, maximum, instances, memory, cpu, request size, response size, timeout, services, revisions, environment variables'], ['Cloud Run: request timeout', 'https://docs.cloud.google.com/run/docs/configuring/request-timeout', 'timeout, 300 seconds, 60 minutes, maximum'], ['Cloud Run: memory limits', 'https://docs.cloud.google.com/run/docs/configuring/services/memory-limits', 'memory, 512 MiB, 32 GiB'], ['Cloud Run: concurrency', 'https://docs.cloud.google.com/run/docs/about-concurrency', 'concurrency, requests per instance, 80, 1000'], ['Cloud Run: container contract', 'https://docs.cloud.google.com/run/docs/container-contract', 'port, PORT, 8080, startup, shutdown, SIGTERM, 10 seconds, file system, metadata'], ['Cloud Run: troubleshooting', 'https://docs.cloud.google.com/run/docs/troubleshooting', 'error, 403, 404, 429, 500, 503, 504, container failed to start']] },
+  'gcp-functions': { rows: [['Cloud Run functions: quotas and limits', 'https://docs.cloud.google.com/functions/quotas', 'quota, limit, maximum, timeout, memory, deployment size, source, request size, response size, functions']] },
+  'gcp-pubsub': { rows: [['Pub/Sub: quotas and limits', 'https://docs.cloud.google.com/pubsub/quotas', 'quota, limit, maximum, message size, attributes, topics, subscriptions, ack deadline, throughput, publish'], ['Pub/Sub: subscriptions', 'https://docs.cloud.google.com/pubsub/docs/subscription-properties', 'acknowledgment deadline, retention, expiration, dead letter, retry, ordering, exactly once']] },
+  'gcp-storage': { rows: [['Cloud Storage: quotas and limits', 'https://docs.cloud.google.com/storage/quotas', 'quota, limit, maximum, object size, 5 TiB, bucket name, bandwidth, updates per second, metadata'], ['Cloud Storage: signed URLs', 'https://docs.cloud.google.com/storage/docs/access-control/signed-urls', 'signed url, expiration, 7 days, 604800'], ['Cloud Storage: storage classes', 'https://docs.cloud.google.com/storage/docs/storage-classes', 'class, standard, nearline, coldline, archive, minimum storage duration']] },
+  'gcp-firestore': { rows: [['Firestore: quotas and limits', 'https://docs.cloud.google.com/firestore/quotas', 'quota, limit, maximum, document size, 1 MiB, writes, index, subcollections, collection id, transaction, batch, 500']] },
+  'gcp-gke': { rows: [['GKE: quotas and limits', 'https://docs.cloud.google.com/kubernetes-engine/quotas', 'quota, limit, maximum, nodes, pods, clusters, autopilot, 256 pods per node'], ['GKE: release schedule', 'https://docs.cloud.google.com/kubernetes-engine/docs/release-schedule', 'version, release channel, end of support, schedule']] },
+  'gcp-compute': { rows: [['Compute Engine: allocation quotas', 'https://docs.cloud.google.com/compute/resource-usage', 'quota, limit, cpus, disks, gpus, ip addresses, instances'], ['Compute Engine: machine families', 'https://docs.cloud.google.com/compute/docs/machine-resource', 'machine type, vCPU, memory, e2, n4, c4, a3']] },
+  'gcp-vertex': { rows: [['Vertex AI: quotas and limits for generative AI', 'https://docs.cloud.google.com/vertex-ai/generative-ai/docs/quotas', 'quota, limit, tokens per minute, requests per minute, region, model, gemini']] },
+  'gcp-sql': { rows: [['Cloud SQL: quotas and limits', 'https://docs.cloud.google.com/sql/docs/quotas', 'quota, limit, maximum, connections, storage, instances, databases, memory']] },
+  'gcp-spanner': { rows: [['Spanner: quotas and limits', 'https://docs.cloud.google.com/spanner/quotas', 'quota, limit, maximum, mutations, commit, tables, columns, indexes, nodes, 80,000']] },
+  'gcp-iam': { rows: [['Google Cloud IAM: quotas and limits', 'https://docs.cloud.google.com/iam/quotas', 'quota, limit, service accounts, keys, roles, bindings, principals, policy']] },
+  'gcp-other': { rows: [['Secret Manager: quotas and limits', 'https://docs.cloud.google.com/secret-manager/quotas', 'secret manager, secret, version, payload, 64 KiB, access requests'], ['Cloud Tasks: quotas and limits', 'https://docs.cloud.google.com/tasks/docs/quotas', 'cloud tasks, task, queue, size, 30 days, dispatch, rate'], ['Cloud Scheduler: quotas and limits', 'https://docs.cloud.google.com/scheduler/quotas', 'cloud scheduler, jobs, cron'], ['Cloud Logging: quotas and limits', 'https://docs.cloud.google.com/logging/quotas', 'cloud logging, log entry, size, retention, labels'], ['Artifact Registry: quotas and limits', 'https://docs.cloud.google.com/artifact-registry/quotas', 'artifact registry, image, size, requests'], ['Cloud Build: quotas and limits', 'https://docs.cloud.google.com/build/quotas', 'cloud build, build timeout, concurrent builds, steps, 24 hours'], ['Bigtable: quotas and limits', 'https://docs.cloud.google.com/bigtable/quotas', 'bigtable, row, cell, column family, size, nodes'], ['Cloud Load Balancing: quotas and limits', 'https://docs.cloud.google.com/load-balancing/docs/quotas', 'load balancing, backend, url map, certificate, timeout, header size']] },
   ffmpeg: { rows: [
     ['FFmpeg codecs', 'https://ffmpeg.org/ffmpeg-codecs.html', 'encoder and decoder options: libx264, libx265, libsvtav1, nvenc, h264, hevc, av1, vp9, aac, opus, mp3, preset, crf, tune, profile, bitrate, gop, keyframe, idr, forced-idr, pixel format'],
     ['ffmpeg command line', 'https://ffmpeg.org/ffmpeg.html', 'main options of the tool: -i, -ss, -t, -to, -map, -c copy, -vf, -af, -filter_complex, -force_key_frames, -r, -s, -pix_fmt, stream copy, stream selection, concat, hwaccel'],
@@ -403,6 +419,16 @@ export const EXTRA = {
     ['FFmpeg utilities', 'https://ffmpeg.org/ffmpeg-utils.html', 'time duration syntax, video size, color, expression evaluation, channel layout'],
   ] },
   solana: { with: ['helius', 'jupiter'] },
+  telegram: { more: [
+    ['Bots FAQ: broadcasting, limits, how fast a bot may send', 'https://core.telegram.org/bots/faq', 'limits, 30 messages per second, one message per second in a chat, 20 messages per minute in a group, broadcast, flood, privacy mode, file size'],
+    ['Formatting options', 'https://core.telegram.org/bots/api/formatting', 'MarkdownV2, HTML, parse_mode, escape, message entities'],
+    ['Rich messages', 'https://core.telegram.org/bots/api/rich-messages', 'rich message, 32768 characters, blocks'],
+    ['Bot API changelog', 'https://core.telegram.org/bots/api-changelog', 'version, new, added, changed'],
+    ['Telegram Mini Apps', 'https://core.telegram.org/bots/webapps', 'mini app, web app, initData, theme, validate'],
+    ['Payments with Telegram Stars', 'https://core.telegram.org/bots/payments-stars', 'stars, payment, digital goods, invoice, refund'],
+    ['All types', 'https://core.telegram.org/bots/api/types', 'type, object, field'],
+    ['Telegram API (MTProto): method pages', 'https://core.telegram.org/methods', 'mtproto, method, user account'],
+  ] },
   // the index names only the newest edition of the protocol, where sessions and the handshake are gone; most servers that run today speak one of the two before it
   mcp: { more: [
     ['Transports: Streamable HTTP, sessions (edition 2025-11-25)', 'https://modelcontextprotocol.io/specification/2025-11-25/basic/transports', 'session management, Mcp-Session-Id header, session terminated, invalid or expired session ID, HTTP 404 Not Found, 400 Bad Request, initialize, resumability, SSE stream, POST, GET, DELETE, MCP-Protocol-Version'],
@@ -614,6 +640,23 @@ aws-billing | AWS Billing | https://docs.aws.amazon.com/awsaccountbilling/latest
 aws-marketplace | AWS Marketplace | https://docs.aws.amazon.com/marketplace/latest/userguide/llms.txt | aws marketplace
 `, LATER = `
 nestjs | NestJS | https://docs.nestjs.com/llms.txt | nestjs, nest.js
+android | Android | https://developer.android.com/develop/llms.txt | android, jetpack compose, android studio, androidmanifest
+playbilling | Google Play Billing | https://developer.android.com/google/play/billing/llms.txt | play billing, google play billing
+curl | curl | https://curl.se/docs/ | curl, libcurl
+golang | Go | https://go.dev/doc/ | golang, go modules, go module, go.mod, goroutine, goroutines, gomaxprocs, gogc, gomemlimit, go 1.27, go 1.26, go 1.25, in go, of go, go language, go compiler, go command
+gcp-bigquery | Google BigQuery | https://docs.cloud.google.com/bigquery/docs/ | bigquery, big query
+gcp-run | Google Cloud Run | https://docs.cloud.google.com/run/docs/ | cloud run
+gcp-functions | Google Cloud Run functions | https://docs.cloud.google.com/functions/docs/ | cloud functions, cloud run functions
+gcp-pubsub | Google Cloud Pub/Sub | https://docs.cloud.google.com/pubsub/docs/ | pub/sub, pubsub, cloud pub/sub
+gcp-storage | Google Cloud Storage | https://docs.cloud.google.com/storage/docs/ | google cloud storage, gcs, gcs bucket, cloud storage
+gcp-firestore | Firestore in Google Cloud | https://docs.cloud.google.com/firestore/docs/ | cloud firestore
+gcp-gke | Google Kubernetes Engine | https://docs.cloud.google.com/kubernetes-engine/docs/ | gke, google kubernetes engine
+gcp-compute | Google Compute Engine | https://docs.cloud.google.com/compute/docs/ | compute engine, gce
+gcp-vertex | Vertex AI | https://docs.cloud.google.com/vertex-ai/docs/ | vertex ai
+gcp-sql | Google Cloud SQL | https://docs.cloud.google.com/sql/docs/ | cloud sql
+gcp-spanner | Google Spanner | https://docs.cloud.google.com/spanner/docs/ | cloud spanner, google spanner
+gcp-iam | Google Cloud IAM | https://docs.cloud.google.com/iam/docs/ | google cloud iam, gcp iam, gcp service account
+gcp-other | Google Cloud | https://docs.cloud.google.com/docs/ | google cloud secret manager, gcp secret manager, cloud tasks, cloud scheduler, cloud logging, artifact registry, cloud build, bigtable, cloud load balancing
 laravel | Laravel | https://laravel.com/llms.txt | laravel
 tauri | Tauri | https://v2.tauri.app/llms.txt | tauri
 neo4j | Neo4j | https://neo4j.com/docs/llms.txt | neo4j, cypher query, cypher queries
