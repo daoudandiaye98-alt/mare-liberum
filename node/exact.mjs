@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto';
 import { asLand, countryFigure, countriesIn, STATUS } from './facts.mjs';
 import { EOL_ALIASES } from './everyday.mjs';
 import { readCve, sayCve, packagesOf, ghsaOf, OSV } from './cve.mjs';
-import { bookName } from './pkgname.mjs';
+import { keepersOf, inBoth } from './pkgname.mjs';
 
 export const EXACT = Object.freeze({ hedgeMs: 350, afterMs: 700, deadlineMs: 2200, lateMs: 12_000, lateMost: 8, bytes: 3_000_000, kept: 5000, text: 1200, freeMs: 600_000, perHostMs: 1000, tide: 12, tideDays: 14 });
 const MIN = 60_000, HOUR = 3_600_000, DAY = 86_400_000, enc = encodeURIComponent;
@@ -108,9 +108,10 @@ function packAsk(goal, words) {
   return packOf(e.id, n, lic, dated);
 }
 // (since 3.260) "fastapi latest version release date": no registry is said, and only one of them has a package people know by this name (config/known/names.json). A name both have stays a question
+const ofOne = (n) => { const [id] = keepersOf(n), by = inBoth(); return by.has(n.toLowerCase()) ? null : id; };
 function bareAsk(goal, words) {
   if (ECO.some((e) => e.say.test(goal)) || !W('versions?|releases?|release-date').test(goal) || !W('latest|newest|current|recent|aktuelle\\p{L}*|neueste\\p{L}*|letzte\\p{L}*|date|day|datum').test(goal)) return null; const dated = DATED.test(goal), left = rest(dated ? words.filter((w) => !DATEWORDS.test(w)) : words, ALL(`${PACK}|${NEWWORDS}`)); if (left.length !== 1) return null;
-  const n = left[0].toLowerCase(), id = bookName(n); return id && id !== 'both' ? packOf(id, n, false, dated) : null;
+  const n = left[0].toLowerCase(), id = ofOne(n); return id ? packOf(id, n, false, dated) : null;
 }
 // (since 3.256) "and when was it published": the version from its registry, and the day of that very version from deps.dev, asked for once the version is known.
 // Where the day does not come in time the version stands without it
@@ -254,6 +255,8 @@ const N = '(.{2,90}?)', BOOK = '(?:the |das |der |die )?(?:book|novel|play|poem|
   { id: 'event.winner', p: 'P1346', as: 'item', year: true, ask: [`^(?:who|which (?:team|country|nation|player|driver|club)) (?:won|has won|did win) ${N}$`, `^(?:who(?:'s| is| was) )?(?:the )?(?:winners?|champions?) of ${N}$`, `^${N} winner$`, `^(?:wer|welche[rs]? (?:team|land|mannschaft|verein)) (?:gewann|siegte bei) ${N}$`, `^(?:wer|welche[rs]? (?:team|land|mannschaft|verein)) hat ${N} gewonnen$`, `^(?:sieger|gewinner|weltmeister) (?:von|der|des|bei der|beim) ${N}$`], what: 'winner of' },
   { id: 'org.ceo', p: 'P169', as: 'item', now: true, ask: [`^who(?:'s| is) (?:the )?(?:current )?(?:ceo|chief executive(?: officer)?) of ${N}$`, `^(?:current )?ceo of ${N}$`, `^${N} ceo$`, `^wer ist (?:der |die )?(?:aktuelle |derzeitige )?(?:ceo|vorstandsvorsitzende[rn]?|chef(?:in)?) (?:von|bei|der|des) ${N}$`, `^wer (?:leitet|führt) ${N}$`], what: 'chief executive of' },
 ].map((t) => ({ ...t, ask: t.ask.map((s) => new RegExp(s, 'iu')) }));
+// a day before 15 October 1582 is told by the calendar of its time. Wikidata hands such a day out converted to ours: Leonardo da Vinci, born on 15 April 1452, was read out as born on the 24th (until 30 December 2026)
+export const ofItsTime = (iso) => { if (!/^\d{4}-\d\d-\d\d$/.test(iso) || iso >= '1582-10-15') return iso; const [y, m, d] = iso.split('-').map(Number), a = Math.floor((14 - m) / 12), Y = y + 4800 - a, M = m + 12 * a - 3, c = d + Math.floor((153 * M + 2) / 5) + 365 * Y + Math.floor(Y / 4) - Math.floor(Y / 100) + Math.floor(Y / 400) - 32045 + 32082, e = Math.floor((4 * c + 3) / 1461), f = c - Math.floor((1461 * e) / 4), g = Math.floor((5 * f + 2) / 153); return `${String(e - 4800 + Math.floor(g / 10)).padStart(4, '0')}-${String(g + 3 - 12 * Math.floor(g / 10)).padStart(2, '0')}-${String(f - Math.floor((153 * g + 2) / 5) + 1).padStart(2, '0')}`; };
 const SAFE = /^[\p{L}\p{N}\p{M} .,'’:&()!/-]{2,90}$/u, DAYROW = (t) => `?i p:${t} ?t. ?t psv:${t} ?w. ?w wikibase:timeValue ?v;wikibase:timePrecision ?p. ?t a wikibase:BestRank`;
 // (the service first and the rest in the order it is written: left to itself the planner began with every date Wikidata holds and never came back)
 function thingAsk(goal) {
@@ -272,9 +275,9 @@ function thingAsk(goal) {
     const same = rows.filter((r) => bare(r.l) === bare(name)), pool = same.length && Math.max(...same.map((r) => r.s)) * 5 >= Math.max(...rows.map((r) => r.s)) ? same : rows, top = pool.reduce((a, r) => (r.s > a.s ? r : a)), mine = rows.filter((r) => r.id === top.id), rivals = new Set(pool.filter((r) => r.id !== top.id && r.s * 3 >= top.s && r.v !== top.v).map((r) => r.id)); if (rivals.size > 1) return null;
     if (!top.v) return null; // (since 29 December 2026) whoever is written about most is meant, and has no day of death: until 3.278 a namesake lent him his ("when did Paul McCartney die": 1976)
     const short = t.as === 'day' ? [`SELECT ?v{wd:${top.id} wdt:${t.p} ?v}`, '.results.bindings[0].v.value'] : t.as === 'count' ? [`SELECT ?v{wd:${top.id} p:${t.p} ?t. ?t ps:${t.p} ?v;a wikibase:BestRank. OPTIONAL{?t pq:P585 ?w}}ORDER BY DESC(?w)`, '.results.bindings[0].v.value'] : t.as === 'metre' ? [`SELECT ?v{wd:${top.id} p:${t.p}[a wikibase:BestRank;psn:${t.p}/wikibase:quantityAmount ?v]}`, '.results.bindings[0].v.value'] : [`SELECT ?v{wd:${top.id} wdt:${t.p}/rdfs:label ?v FILTER(LANG(?v)IN("${lang}","mul"))}`, '.results.bindings[].v.value'];
-    const cut = (r) => (t.as !== 'day' ? r.v : r.p >= 11 ? r.v.slice(0, 10) : r.p === 10 ? r.v.slice(0, 7) : /^-?\d+/.exec(r.v)[0]), many = [...new Set(mine.map(cut))]; if (t.year && many.length !== 1) return null; // a race with a jersey for every class names several: then nobody is claimed
+    const cut = (r) => (t.as !== 'day' ? r.v : r.p >= 11 ? ofItsTime(r.v.slice(0, 10)) : r.p === 10 ? r.v.slice(0, 7) : /^-?\d+/.exec(r.v)[0]), many = [...new Set(mine.map(cut))]; if (t.year && many.length !== 1) return null; // a race with a jersey for every class names several: then nobody is claimed
     const v = t.as === 'metre' || t.as === 'count' ? Number(many[0]) : t.as === 'day' ? many[0] : many.length > 8 ? `${many.slice(0, 7).join(', ')} and ${many.length - 7} more` : many.join(', '); // (since 3.260) all of them, or how many are left out: "founders of OpenAI" named four of eleven and said nothing
-    return { value: t.km ? Math.round(v / 100) / 10 : v, kind: t.as === 'day' && !/^\d{4}-\d\d-\d\d$/.test(v) ? 'text' : undefined, url: sparql(short[0]), pick: short[1], raw: t.as === 'item' ? many.join(', ') : mine[0].v, as_of: t.as === 'count' && mine[0].w ? mine[0].w.slice(0, 4) : null, page: `https://www.wikidata.org/wiki/${top.id}`, of: top.l || name, more: [census && 'the source gives the year, not whether it was a count or an estimate', rivals.size && `another of this name: https://www.wikidata.org/wiki/${[...rivals][0]}`].filter(Boolean).join('; ') || null };
+    return { value: t.km ? Math.round(v / 100) / 10 : v, kind: t.as === 'day' && !/^\d{4}-\d\d-\d\d$/.test(v) ? 'text' : undefined, url: sparql(short[0]), pick: short[1], raw: t.as === 'item' ? many.join(', ') : mine[0].v, as_of: t.as === 'count' && mine[0].w ? mine[0].w.slice(0, 4) : null, page: `https://www.wikidata.org/wiki/${top.id}`, of: top.l || name, more: [t.as === 'day' && mine[0].p >= 11 && many[0] !== mine[0].v.slice(0, 10) && 'by the calendar of its time; the source hands the day out converted to the one of today', census && 'the source gives the year, not whether it was a count or an estimate', rivals.size && `another of this name: https://www.wikidata.org/wiki/${[...rivals][0]}`].filter(Boolean).join('; ') || null };
   };
   return { id: t.id, key: `wd:${t.id}:${lang}:${bare(name)}${census ? ':census' : ''}`, kind: t.as === 'day' ? 'day' : t.as === 'metre' || t.as === 'count' ? 'number' : 'text', ttl: DAY, free: true, name: 'Wikidata', door: 'wikidata', unit: t.as === 'metre' ? (t.km ? 'km' : 'm') : t.as === 'count' ? 'people' : null, what: `${t.what} ${name}`, ways: both.map((l) => ({ url: q(l), pick: '.results.bindings[0].v.value', row, by: 'Wikidata' })) };
 }

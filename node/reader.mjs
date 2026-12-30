@@ -117,8 +117,15 @@ export function cleanHtml(html, { main = true } = {}) {
 // (shapeHtml); html: the main part as clean markup beside the Markdown. The page's own words about itself are read from
 // the whole page.
 // (since 3.273) a page that is sent in pieces is put together first, as its own script would (node/streamed.mjs)
+// (since 30 December 2026) the day a page says it was written or last changed, for the sea's own reading (node/mind.mjs): "the price has gone up to £1.25 from today" stood on a page of three years ago
+const DAYMETA = /^(?:article:modified_time|og:updated_time|last-modified|datemodified|dcterms\.modified|article:published_time|datepublished|date|dc\.date(?:\.issued)?|dcterms\.(?:created|date)|parsely-pub-date|publish-?date|pubdate|sailthru\.date)$/;
+export function pageDay(html, now = Date.now()) {
+  const days = [], put = (v) => { const t = Date.parse(String(v ?? '').trim()); if (t > 788_918_400_000 && t < now + 2 * 86_400_000) days.push(t); }, head = String(html || '').slice(0, 600_000);
+  for (const [t] of head.matchAll(/<meta\b[^>]{0,500}>/gi)) { const k = /\b(?:name|property|itemprop)\s*=\s*["']?([\w:.-]{3,40})/i.exec(t)?.[1]?.toLowerCase(); if (k && DAYMETA.test(k)) put(/\bcontent\s*=\s*["']([^"']{6,40})["']/i.exec(t)?.[1]); }
+  for (const m of head.matchAll(/"date(?:Modified|Published)"\s*:\s*"([^"]{8,40})"/g)) put(m[1]); return days.length ? new Date(Math.max(...days)).toISOString().slice(0, 10) : undefined;
+}
 export function digest(raw, base, { full = false, shape = null } = {}) {
-  const html = pieced(raw), meta = readPage(html);
+  const html = pieced(raw), meta = readPage(html), day = pageDay(html); if (day) meta.day = day;
   let src = html, shaped = null;
   if (shape && (shape.target?.length || shape.remove?.length)) { const s = shapeHtml(html, shape); src = s.html; shaped = { matched: s.matched, bad: s.bad, none: s.none || undefined }; }
   const more = shape ? { shaped: shaped || undefined, html: shape.html ? cleanHtml(src, { main: !full }) : undefined } : {};
@@ -173,7 +180,7 @@ async function readRaw(raw, { robots, full = false, shape = null, browser: may =
     }
     // the links the page leads on to, as full addresses (the Markdown writes those on the page's own site as paths)
     const links = (found || []).filter((l) => l.text && l.text.length >= 2).slice(0, 60);
-    return { url: u.href, final: at, host, status: r.status, htmlBytes: body.length, title: meta.title, description: meta.description, lang: meta.lang, words, browser, jsOnly: shell, noindex: meta.noindex || undefined, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, whole: md.length > 60_000 ? md : undefined, partial: cut || undefined, links, full: full || undefined,
+    return { url: u.href, final: at, host, status: r.status, htmlBytes: body.length, title: meta.title, description: meta.description, lang: meta.lang, day: meta.day, words, browser, jsOnly: shell, noindex: meta.noindex || undefined, markdown: md.slice(0, 60_000), truncated: md.length > 60_000 || undefined, whole: md.length > 60_000 ? md : undefined, partial: cut || undefined, links, full: full || undefined,
       ...(shape ? { shaped: shaped || undefined, html: shape.html ? clean : undefined, rawHtml: shape.raw ? r.body : undefined, type: shape.raw || shape.html ? (type || undefined) : undefined } : {}) };
   }
   if (/^text\/|json|markdown|xml/.test(type)) return { url: u.href, final, host, status: r.status, type, markdown: r.body.slice(0, 60_000), truncated: r.body.length > 60_000 || undefined, whole: r.body.length > 60_000 ? r.body : undefined, ...(shape?.raw ? { rawHtml: r.body } : {}) };

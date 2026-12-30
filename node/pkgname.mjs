@@ -13,6 +13,9 @@ let NAMES = null;
 const names = () => { if (!NAMES) { const by = new Map(); try { const l = JSON.parse(readFileSync(new URL('../config/known/names.json', import.meta.url), 'utf8')); for (const id of ['npm', 'pypi']) for (const n of l[id] || []) by.set(n.toLowerCase(), by.has(n.toLowerCase()) ? 'both' : id); } catch { /* without the list nobody is guessed */ } NAMES = by; } return NAMES; };
 // 'npm', 'pypi', 'both' or null
 export const bookName = (n) => names().get(String(n || '').toLowerCase()) || null;
+// the names npm and PyPI both keep: without a word on the registry they stay a question
+export const keepersOf = (n) => { const id = bookName(n); return id === 'both' ? ['npm', 'pypi'] : id ? [id] : []; };
+let BOTH = null; export const inBoth = () => (BOTH ||= new Set([...names()].filter(([, id]) => id === 'both').map(([n]) => n)));
 
 // names people write in two words or shortened, and the package they mean
 export const MEANT = Object.freeze({ 'react native': 'react-native', 'tailwind css': 'tailwindcss', tailwind: 'tailwindcss', 'react router': 'react-router', 'vue router': 'vue-router', 'react query': '@tanstack/react-query', 'tanstack query': '@tanstack/react-query', 'styled components': 'styled-components', 'material ui': '@mui/material', mui: '@mui/material', 'socket io': 'socket.io', 'socket.io': 'socket.io', 'chart js': 'chart.js', nestjs: '@nestjs/core', 'nest js': '@nestjs/core', 'nest.js': '@nestjs/core', gatsby: 'gatsby', remix: '@remix-run/react', 'solid js': 'solid-js', 'solid.js': 'solid-js', solidjs: 'solid-js', 'alpine js': 'alpinejs', 'alpine.js': 'alpinejs', babel: '@babel/core', 'apollo client': '@apollo/client', 'claude code': '@anthropic-ai/claude-code', 'gemini cli': '@google/gemini-cli', 'codex cli': '@openai/codex', 'openai codex': '@openai/codex', 'vercel cli': 'vercel', 'next auth': 'next-auth', 'framer motion': 'framer-motion', 'ant design': 'antd' });

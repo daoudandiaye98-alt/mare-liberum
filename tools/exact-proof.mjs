@@ -13,7 +13,7 @@ import { mkdtempSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { proof, say, noNetwork, clock, nodeOf, finish } from './omega-kit.mjs';
-const { ask, askOfStep, canon, jq, pickOf, valueFrom, createExact, againLine, grepLine, moneysIn, amountIn, EXACT } = await import('../node/exact.mjs'), { resultFrom } = await import('../node/sonarresult.mjs'), { problems } = await import('../node/omega.mjs'), { memoryKv } = await import('../node/flow.mjs');
+const { ask, askOfStep, canon, jq, pickOf, valueFrom, createExact, againLine, grepLine, moneysIn, amountIn, EXACT, ofItsTime } = await import('../node/exact.mjs'), { resultFrom } = await import('../node/sonarresult.mjs'), { problems } = await import('../node/omega.mjs'), { memoryKv } = await import('../node/flow.mjs');
 const J = (v, status = 200, type = 'application/json') => new Response(typeof v === 'string' ? v : JSON.stringify(v), { status, headers: { 'content-type': type } }), sleep = (ms) => new Promise((r) => { setTimeout(r, ms); }), NOW = Date.parse('2026-12-22T12:00:00Z');
 
 // ------------------------------------------------------------------ the staged replies (made by hand after the shape of the real ones of 22 December 2026)
@@ -82,6 +82,12 @@ await proof('paths, first, select, test, join and // read here as jq reads them,
   const d = { a: { 'b-c': [1, 2, { x: null, y: 'z' }] }, l: [{ k: '1', v: 'one' }, { k: '2', v: 'two' }], s: ['v1.0-rc', 'v0.9'], n: null, t: ['a', 'b'], f: false }, L = ['.a["b-c"][2].y', '.a["b-c"][-1].y', 'first(.l[] | select(.k == "2") | .v)', '.n // .l[0].v', '.f // .l[1].v', 'first(.s[] | select(test("^v?[0-9]+([.][0-9]+)*$")))', '.t|join(" OR ")', '.l[].v', '.zz.y', '.a["b-c"][0]'];
   assert.deepEqual(L.map((e) => jq(e, d)), [['z'], ['z'], ['two'], ['one'], ['two'], ['v0.9'], ['a OR b'], ['one', 'two'], [null], [1]]); for (const bad of ['.a |', 'env', '.a; .b', 'input', '$__loc__', '.a[']) assert.throws(() => jq(bad, d), bad);
   if (REAL) for (const e of L) { const r = spawnSync('jq', ['-c', e], { input: JSON.stringify(d), encoding: 'utf8' }); assert.deepEqual(r.stdout.trim().split('\n').map((x) => JSON.parse(x)), jq(e, d), e); }
+});
+
+// (since 30 December 2026) Wikidata hands out a day before 15 October 1582 converted to the calendar of today
+await proof('a day before the calendar of Gregory is told by the calendar of its time, as every book has it, and the answer says so; a later one is left alone', () => {
+  assert.deepEqual(['1452-04-24', '1066-10-20', '1483-11-19', '1582-10-15', '1749-08-28', '1452'].map(ofItsTime), ['1452-04-15', '1066-10-14', '1483-11-10', '1582-10-15', '1749-08-28', '1452']);
+  const born = (name, day) => ask(`when was ${name} born`).ways[0].row({ results: { bindings: [{ i: { value: 'http://www.wikidata.org/entity/Q762' }, s: { value: '300' }, l: { value: name }, v: { value: `${day}T00:00:00Z` }, p: { value: '11' } }] } }), a = born('Leonardo da Vinci', '1452-04-24'), b = born('Gustav Kirchhoff', '1824-03-12'); assert.equal(a.value, '1452-04-15'); assert.match(a.more, /calendar of its time/); assert.equal(b.value, '1824-03-12'); assert.equal(b.more, null);
 });
 
 say('the value');
@@ -182,7 +188,7 @@ await proof('(3.250) how far two places are apart in a straight line: from both 
   for (const q of ['driving distance between Berlin and Paris', 'distance between Berlin and Paris by car', 'how far is the moon from earth', 'how long does it take from Berlin to Paris', 'distance from my home to Berlin', 'distance between two points', 'edit distance between strings and lists', 'distance between Trinidad and Tobago and Barbados', 'How far did he run']) assert.notEqual(ask(q)?.id, 'place.distance', q);
 });
 await finish('exact-proof.mjs', [
-  ['a name both registries have is guessed', 'node/pkgname.mjs', "by.has(n.toLowerCase()) ? 'both' : id", 'id'],
+  ['a name both registries have is guessed', 'node/exact.mjs', 'by.has(n.toLowerCase()) ? null : id', 'id'],
   ['a road is measured through the air', 'node/exact.mjs', 'if (ROAD.test(g)) return null; const m = FAR', 'const m = FAR'],
   ['the first of several winners', 'node/exact.mjs', 'if (t.year && many.length !== 1) return null;', ''],
   ['what comes late is lost', 'node/exact.mjs', 'if (!onLate || !open || !onLate.may()) return end(null);', 'return end(null);'],
@@ -191,6 +197,7 @@ await finish('exact-proof.mjs', [
   ['a nickname is a name', 'node/exact.mjs', 'bare(o.l) === bare(k === 1 ? a : b) && ', ''],
   ['any place of the name', 'node/exact.mjs', "pool.reduce((x, y) => (y.s > x.s ? y : x))", 'pool.at(-1)'],
   ['a word that is not understood does not matter', 'node/exact.mjs', "const n = left.length === 1 ? e.name(left[0]) : null; if (!n) return null;", 'const n = left.length ? e.name(left[0]) : null; if (!n) return null;'],
+  ['an old day is told by our calendar', 'node/exact.mjs', 'r.p >= 11 ? ofItsTime(r.v.slice(0, 10)) :', 'r.p >= 11 ? r.v.slice(0, 10) :'],
   ['a mirror is called verified', 'node/exact.mjs', "stage = w.own && !w.mirror ? 'verified' : 'answered'", "stage = 'verified'"],
   ['the others are not stopped', 'node/exact.mjs', 'clearTimeout(last); ac.abort(); ok(', 'clearTimeout(last); ok('],
   ['a line break of the source ends the remark', 'node/exact.mjs', "replace(/[\\p{Cc}\\p{Zl}\\p{Zp}]+/gu, ' ').replace(/\\s+/g, ' ').trim(); return s.length > n", 'trim(); return s.length > n'],
