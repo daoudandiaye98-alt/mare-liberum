@@ -46,6 +46,7 @@ const { STAND, LEGAL_PATHS, LEGAL_PAIRS, GATE, GATE_WORDS, BUTTON_DE, BUTTON_EN 
 const { CTA, ctaTarget } = await mod('node/attention.mjs');
 const { OFFER } = await mod('node/seo.mjs');
 const { KASSE_LINKS } = await mod('node/kasselinks.mjs');
+const { CREDITS } = await mod('node/nextcall.mjs'), KASSE = JSON.parse(readFileSync(join(ROOT, 'config/kasse.json'), 'utf8'));
 const { offersJson, siteReport, siteOwnerCheck, entryListing } = await mod('node/offers.mjs');
 const { DECLARE, CONFIRM, DECL, DECL_ID, OPERATOR_PATH, mailConfig, declareAnswer } = await mod('node/declare.mjs');
 const { KEPT } = await mod('node/durable.mjs');
@@ -264,7 +265,9 @@ await proof(`every payment link in the code is either a sale (${SALE_LINKS.size}
   for (const u of donations) assert.ok(!SALE_LINKS.has(u));
 });
 await proof('(since 3.248) the sales for everyone are exactly (4.0) the seat, (3.134) the small credit by card and (3.231) the pull contract, which is only renewed; their order pages lead straight to the payment link; AGB, terms and both price lists name the seat', async () => {
-  assert.deepEqual(OPEN_SALES, ['seat', 'micro', 'pull']);
+  // (since 30 December 2026) the two larger credits join them as soon as config/kasse.json holds their payment links; the terms and the price lists name them either way
+  const byCard = CREDITS.filter((x) => KASSE[x.slot]?.url && KASSE[x.slot]?.link_id); assert.deepEqual([...OPEN_SALES].sort(), ['seat', 'micro', 'pull', ...byCard.map((x) => x.cta)].sort());
+  for (const p of ['/de/agb', '/terms', '/de/preise', '/pricing']) { const t = textOf((await node.call(p, { accept: 'text/html', ...BROWSER })).text), h = (await node.call(p, { accept: 'text/html', ...BROWSER })).text; for (const x of CREDITS) { assert.ok(t.includes(x.sku), `${p} names ${x.sku}`); assert.match(t, new RegExp(`${String(x.calls / 1000).replace('.', '[.,]')}[.,]?${x.calls % 1000 ? '' : '000'}`), `${p} names its Takte`); assert.match(t, new RegExp(`(?<![\\d.,])${x.usd % 1 ? x.usd.toFixed(2).replace('.', '[.,]') : x.usd} USDC?`), `${p} names its price`); assert.equal(h.includes(`/c/${x.cta}`), byCard.includes(x), `${p}: the card is named exactly when there is a link (${x.cta})`); } }
   for (const p of ['/de/agb', '/terms', '/de/preise', '/pricing']) { const r = await node.call(p, { accept: 'text/html', ...BROWSER }); assert.equal(r.status, 200, p); assert.match(r.text, /\/c\/seat/, `${p} names the order door of the seat`); assert.match(r.text, /24 USD|USD 24/, `${p} names its price`); assert.match(r.text, /0[.,]99 USD/, `${p} names the small credit`); if (p !== '/pricing') { assert.match(r.text, /(?<!0[.,])99 USD/); assert.match(r.text, /Abholvertrag|[Pp]ull contract/, `${p} names the pull contract`); } }
   for (const id of OPEN_SALES) { assert.match(CTA[id].price, /USD/, id); const go = await node.call(`/c/${id}?from=pricing`, { accept: 'text/html', ...BROWSER }); assert.equal(go.status, 302, id); assert.equal(go.headers.get('location'), ctaTarget(id), id); }
 });

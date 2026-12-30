@@ -47,7 +47,7 @@ import { SEAT, CREDIT } from './pricing.mjs';
 // (since 3.248) a key with 10,000 calls or more in its seat carries a fleet of up to 100 agents: 600 calls a minute, not 30
 export const SESSION = Object.freeze({ prefix: 'mls_', probe: 40, topup: 20, probeDays: 7, days: 30, perMinute: 30, perMinutePaid: 120, fleetPaths: 10_000, perMinuteFleet: 600, perNetDay: 10, probeDay: 20_000, last: 10 });
 export const SESSION_RE = /^mls_[A-Za-z0-9_-]{32}$/;
-export const SESSION_DOORS = Object.freeze(['deal', 'check', 'read', 'route', 'pack', 'answer', 'claims', 'seller', 'preflight']);
+export const SESSION_DOORS = Object.freeze(['deal', 'check', 'read', 'route', 'pack', 'answer', 'claims', 'seller', 'preflight', 'package', 'domain', 'up', 'supplier', 'page', 'search', 'research', 'law', 'rfc', 'error', 'tool', 'site', 'shop', 'work']); // (the last since 29 December 2026: node/cents.mjs, node/wide.mjs)
 export const SESSION_EXPOSE = 'x-sea-session-left,x-sea-session';
 const DAY = 86_400, ID_RE = /^[0-9a-f]{24}$/;
 export const sessionHash = (key) => createHash('sha256').update(String(key)).digest('hex');
@@ -106,6 +106,7 @@ const seatDoc = (seat, t) => (seat ? { id: seat.id, state: seatStateOf(seat, t),
 
 // a key somebody has paid for: a purchase that was settled, a call paid over x402 with the key sent along, a credit that was paid
 export const trusted = (rec) => !!rec && (!!rec.paidAt || (rec.seats || []).some((x) => x.sale && !/^adv:/.test(x.sale)) || (rec.credits || []).some((c) => c.status === 'paid'));
+const tasted = (rec) => !trusted(rec) && (rec.seats || []).some((x) => /^adv:/.test(x.sale || ''));
 export const courtesyOf = (paths) => Math.max(20, Math.floor(paths * 0.02));
 export function createSessions({ kv, now = () => Date.now(), secret = randomBytes(32) }) {
   const chains = new Map(), dayKeys = new Map();
@@ -222,7 +223,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
         if (c?.seat || taken?.seat) {
           // (since 4.0) a path of the seat comes back, and the overage it counted with it
           const over = !!(c?.over || taken?.over);
-          if (rec.seat) { rec.seat.used = Math.max(0, rec.seat.used - (c?.n || taken?.n || 1)); if (over) rec.seat.over = Math.max(0, (rec.seat.over || 0) - 1); }
+          // (since 29 December 2026) calls bought many at once that come back after the credit was renewed are put on the new one: what it has used is not theirs
+          const n = c?.n || taken?.n || 1; if (rec.seat) { if (n > 1 && rec.seat.used < n) rec.seat.paths += n - rec.seat.used; rec.seat.used = Math.max(0, rec.seat.used - n); if (over) rec.seat.over = Math.max(0, (rec.seat.over || 0) - 1); }
           rec.calls = Math.max(0, rec.calls - 1);
           await kv.set(R(id), rec, ttlOf(rec));
           if (over) { await count(`seat:over:${c?.day || taken.day || dayOf(now())}`, -1, 400 * DAY); await count('seat:over:all', -1, 4000 * DAY); }
@@ -415,6 +417,8 @@ export function createSessions({ kv, now = () => Date.now(), secret = randomByte
     },
     // (since 4.1) the purchases on credit, newest first (for /treasury and /day): what is open, what is due when, what was paid
     async known(h) { const rec = await kv.get(R(idOf(h))); return rec?.h === h && trusted(rec); },
+    // (since 30 December 2026) how many calls are left that somebody bought: the hundred a payment link hands out before it is paid are a taste and no purchase
+    async bought(h) { const rec = await kv.get(R(idOf(h))); return rec?.h === h && !tasted(rec) && ['active', 'overage'].includes(seatStateOf(rec.seat, now())) ? Math.max(0, rec.seat.paths - rec.seat.used) : 0; },
     async credits() { return (await kv.get('credit:list')) || []; },
     // (since 4.0) the overage of all seats, for the treasury: paths past a seat's 5,000, today and in all, and what they are worth
     async overage() { const day = dayOf(now()), today = Number(await kv.get(`seat:over:${day}`)) || 0, all = Number(await kv.get('seat:over:all')) || 0; return { day, today_paths: today, paths: all, usd: Math.round(all * SEAT.overCents) / 100, today_usd: Math.round(today * SEAT.overCents) / 100 }; },

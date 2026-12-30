@@ -9,6 +9,7 @@ import { coinPrice, countryFigure, onePlace, onePage } from './facts.mjs';
 import { readOf } from './peek.mjs';
 import { TOPICS, DOORS, PLACES, CUISINES, WIKI_LANGS, VOYAGE_LANGS, LANG_COUNTRY, LANG_TLDS, SEA_READER, SEA_EXACT } from './doors.mjs';
 import { timePlaceOf, ibanIn, eolOf, repoNameOf, vatIn, geocodeOf } from './everyday.mjs';
+import { meantPackage } from './pkgname.mjs';
 import { BANGS } from './bangs-data.mjs';
 import { langInfo } from './lexicon.mjs';
 import { workOf, leadsWithMake } from './brief.mjs';
@@ -361,10 +362,12 @@ export function exactOf(t) {
   const eol = eolOf(low, said);
   // the dependencies of a package are in its latest version on its registry
   const dep = name ? null : DEPS_OF.exec(text), depName = dep ? dep[1].replace(/[.,;:!?]+$/, '') : '';
-  const pkg = name || depName;
-  if (pkg && !NOT_PKG.has(pkg.toLowerCase()) && !eol?.product) {
-    if ((PYTHONISH.test(low) || PY_KNOWN.has(pkg.toLowerCase())) && PYPI_NAME.test(pkg)) out.push({ id: 'exact-pypi', value: pkg, score: 16 });
-    else if (NPM_NAME.test(pkg.toLowerCase())) out.push({ id: 'exact-npm', value: pkg.toLowerCase(), score: 16 });
+  // (since 29 December 2026) and only where the question can mean nothing but a package (node/pkgname.mjs): npm holds one under nearly every word
+  const at0 = m || dep, end = at0 ? at0.index + at0[0].length : 0, start = at0 ? at0.index + at0[0].lastIndexOf(at0[1]) : 0, last = at0 && m && !PKG_VERSION.test(text) && !PKG_VERSION3.test(text), meant = at0 && (name || depName) && !NOT_PKG.has((name || depName).toLowerCase()) && !eol?.product
+    ? meantPackage(text, name && name !== said ? name : at0[1], last ? { from: start, to: start + at0[1].length } : { from: Math.min(start, end), to: end }) : null;
+  if (meant) {
+    if ((meant.registry === 'pypi' || PY_KNOWN.has(meant.name.toLowerCase())) && PYPI_NAME.test(meant.name)) out.push({ id: 'exact-pypi', value: meant.name, score: 16 });
+    else if (NPM_NAME.test(meant.name.toLowerCase())) out.push({ id: 'exact-npm', value: meant.name.toLowerCase(), score: 16 });
   }
   const gu = (t?.urls || []).map((u) => /^https?:\/\/(?:www\.)?github\.com\/([A-Za-z0-9-]{1,39})\/([A-Za-z0-9._-]{1,100})/.exec(u)).find(Boolean);
   const g = gu || (GH_WORDS.test(low) ? GH_REPO.exec(text.replace(/https?:\/\/\S+/g, ' ')) : null);

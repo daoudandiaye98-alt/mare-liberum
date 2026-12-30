@@ -113,7 +113,7 @@ const CONTROLS = [
   ['the limit of the check dropped', 'node/everyday.mjs', "'well formed: the check digits and the length are right. This does not show that the account exists, or whose it is.'", "'valid account'"],
   ['the time read anywhere in a task', 'node/everyday.mjs', "  /^(?:what(?:'s| is)\\s+)?(?:the\\s+)?(?:current", "  /(?:what(?:'s| is)\\s+)?(?:the\\s+)?(?:current"],
   ['the weather read as work', 'node/route.mjs', ' || WEATHER_ASK.test(t.low);', ';'],
-  ['a runtime read as an npm package', 'node/route.mjs', ' && !eol?.product) {', ') {'],
+  ['a runtime read as an npm package', 'node/route.mjs', "meant = at0 && (name || depName) && !NOT_PKG.has((name || depName).toLowerCase()) && !eol?.product\n    ? meantPackage(text, name && name !== said ? name : at0[1], last ? { from: start, to: start + at0[1].length } : { from: Math.min(start, end), to: end }) : null;", 'meant = at0 && (name || depName) ? { name: name || depName, registry: null } : null;'],
   ['currencies by name not read', 'node/route.mjs', 'for (const c of curNamed) if (!curs.includes(c)) curs.push(c);', ''],
   ['the time counted as a working session', 'node/core.mjs', "const WORK_PATH = /^\\/(ask|decide|", "const WORK_PATH = /^\\/(time|iban|ask|decide|"],
 ];

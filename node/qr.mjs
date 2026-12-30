@@ -1,6 +1,7 @@
 // Mare Liberum · a QR code of its own (since 3.113): the domain proof's address as a QR code, as an SVG, no package. Byte mode,
 // error correction M, versions 1 to 10 (up to 213 bytes), the mask with the lowest penalty of ISO/IEC 18004. tools/shop-proof.mjs
 // and tools/qr-proof.mjs check the matrix; tools/qr-proof.mjs reads it back with OpenCV where present.
+import { deflateSync } from 'node:zlib';
 const ECC_M = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];
 const BLOCKS_M = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
 const rawModules = (v) => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
@@ -64,4 +65,14 @@ export function qrSvg(text, { scale = 4, title = '' } = {}) {
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (modules[y][x]) d += `M${x + q} ${y + q}h1v1h-1z`;
   const t = String(title || text).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${n * scale}" height="${n * scale}" shape-rendering="crispEdges" role="img" aria-label="${t}"><title>${t}</title><rect width="${n}" height="${n}" fill="#fff"/><path fill="#000" d="${d}"/></svg>`;
+}
+
+// the same as a picture with one bit for a point (since 30 December 2026): whoever writes an invoice in Word or a menu in Canva has no use for an SVG
+const TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }), crcOf = (b) => { let c = 0xffffffff; for (const x of b) c = TABLE[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const chunk = (type, data) => { const b = Buffer.concat([Buffer.from(type, 'latin1'), data]), o = Buffer.alloc(b.length + 8); o.writeUInt32BE(data.length, 0); b.copy(o, 4); o.writeUInt32BE(crcOf(b), b.length + 4); return o; };
+export function qrPng(text, { scale = 24 } = {}) {
+  const { size, modules } = qrMatrix(text), q = 4, n = size + 2 * q, w = n * scale, rows = [];
+  for (let y = 0; y < n; y++) { const row = Buffer.alloc(Math.ceil(w / 8) + 1, 0xff); row[0] = 0; for (let x = 0; x < w; x++) if (modules[y - q]?.[Math.floor(x / scale) - q]) row[1 + (x >> 3)] &= ~(0x80 >> (x & 7)); for (let k = 0; k < scale; k++) rows.push(row); }
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(w, 4); head[8] = 1;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(rows), { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
