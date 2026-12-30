@@ -39,6 +39,12 @@ await proof('the page that speaks of the question comes first; the newest editio
   const w = await b.pages_for('What is the maximum script size on Lamp Workers?'); assert.equal(w[0].url, 'https://docs.lamp.test/workers/platform/limits/', JSON.stringify(w)); assert.deepEqual(await b.pages_for('who won the race in 1998'), []);
   const m = await b.pages_for('How many requests a day does Lamp allow at most?'); assert.ok(urls(m).some((u) => /\/limits\/$/.test(u)), `no word of it stands on the page: ${JSON.stringify(m).slice(0, 300)}`);
 });
+await proof('(3.283) a maker who keeps each edition under its date: the newest stands first and an older page behind it, with its date; the edition a question names goes before all; a maker with one edition, or a few dated pages, is left as he is', async () => {
+  const U = (e, p) => ({ url: `https://tide.test/specification/${e}/${p}` }), five = (e) => ['a', 'b', 'c', 'd', 'e'].map((p) => U(e, p)); assert.equal(H.newestEdition([...five('2025-11-25'), ...five('2026-07-28'), U('2027-01-01', 'a')]), '2026-07-28', 'one page alone is no edition'); assert.equal(H.newestEdition(five('2026-07-28')), null); assert.equal(H.newestEdition([{ url: 'https://tide.test/x' }]), null);
+  const rows = [{ title: 'Transports', s: 16, ...U('2025-11-25', 'transports') }, { title: 'Streamable HTTP', s: 12, ...U('2026-07-28', 'transports/streamable-http') }, { title: 'Guide', s: 9, url: 'https://tide.test/docs/guide' }], of = (q) => H.byEdition(rows, q, '2026-07-28').map((r) => r.title);
+  assert.deepEqual(of('Which header names the session?'), ['Streamable HTTP', 'Guide', 'Transports (edition 2025-11-25, an older one)']); assert.deepEqual(of('Under Tide 2025-11-25, which header names the session?'), ['Transports', 'Guide', 'Streamable HTTP (edition 2026-07-28, a newer one)']); assert.equal(H.byEdition(rows, 'x', null), rows);
+  const mcp = JSON.parse(readFileSync(join(ROOT, 'config/handbooks.json'), 'utf8')).books.find((b) => b.id === 'mcp'), last = mcp.more.map((x) => /\/(\d{4}-\d\d-\d\d)\//.exec(x[1])?.[1]).sort().at(-1); assert.ok(mcp.more.some((x) => x[1].includes(last) && /Mcp-Session-Id/.test(x[0] + x[2]) && /gone|removed/.test(x[0] + x[2])), 'the newest edition says what became of the session');
+});
 await proof('(3.283) who asks for a limit gets the page that lists the limits read beside the best two, though its title says none of his words; the guides of AWS are found by the name of the service', async () => {
   const { limitPages, createHandbooks } = H, row = (title, url, index = false) => ({ title, url, what: '', under: '', index }), rows = [row('Tide transactions: how it works', 'https://x.test/a'), row('Constraints in Lamp Store', 'https://x.test/constraints'), row('Quotas', 'https://x.test/quotas'), row('Throttling limits of streams', 'https://x.test/streams'), row('Rate limits', 'https://x.test/changelog/limits'), row('Limits', 'https://x.test/index', true)];
   assert.deepEqual(limitPages(rows, 'What is the maximum number of items in a Lamp Store transaction?', ['transaction', 'item'], ['lamp store']).map((r) => r.url), ['https://x.test/quotas', 'https://x.test/constraints']); assert.equal(limitPages(rows, 'how long may a stream be throttled', ['stream', 'throttl'], ['lamp store'])[0].url, 'https://x.test/streams', 'the limits of what was asked about go first'); assert.deepEqual(limitPages(rows, 'how do I start a transaction in Lamp Store', ['transaction'], []), []);
@@ -75,6 +81,8 @@ await proof('the node: the door answers with the passage it read on the spot, th
 });
 
 await finish('handbooks-proof.mjs', [
+  ['an old edition stands beside the new one as if it held', 'node/handbooks.mjs', 's: r.s * 0.5, title:', 's: r.s, title:'],
+  ['the edition that is named is not heard', 'node/handbooks.mjs', "NAMES_DAY.exec(String(q || ''))?.[1] || newest", 'newest'],
   ['who asks for a limit gets no page of the limits', 'node/handbooks.mjs', 'if (!LIMITED.test(q)) return [];', 'return [];'],
   ['the page of the limits is read for every question', 'node/handbooks.mjs', 'if (!LIMITED.test(q)) return [];', ''],
   ['a word that means something else finds a maker too', 'node/handbooks.mjs', "if (doubt && !beside(b).test(", "if (false && !beside(b).test("],
