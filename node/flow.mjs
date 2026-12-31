@@ -5,7 +5,7 @@
 //   kv.get(key) -> value | null        kv.set(key, value, ttlSeconds)
 // Engines: process memory (mirrors, tests) and any shared cache or database. The durable record is the open ledger in the repository.
 
-import { FREE } from './pricing.mjs';
+import { FORMER_WALLET, FREE } from './pricing.mjs';
 import { readOf, still } from './peek.mjs';
 import { parseNeed, decide, stepsFor, slim } from './decide.mjs';
 import { roomFor } from './hosted.mjs';
@@ -685,7 +685,7 @@ export function createFlow({ kv, route, entryOf, log, seed, shop, shopAll, profi
   // (since 3.248) the money behind them (node/reserve.mjs): it hears of every account that changes, and reckons 30 % of every payment of others
   let reserveBook = null;
   const pearlBook = createPearls({ kv, now, attest, SeaError, resting: pearlsRest, onAccount: (id, e) => reserveBook?.reserveTouch(id, e) });
-  reserveBook = createReserve({ kv, now, attest, holders: () => pearlBook.pearlHolders(), ownWallets: () => [payoutWallet?.address, payoutHouse, ...String(process.env.MARE_OWN_WALLETS || '').split(',').map((x) => x.trim())], ownPayments: OWN_PAID.map((x) => x.id), log });
+  reserveBook = createReserve({ kv, now, attest, holders: () => pearlBook.pearlHolders(), ownWallets: () => [payoutWallet?.address, payoutHouse, FORMER_WALLET, ...String(process.env.MARE_OWN_WALLETS || '').split(',').map((x) => x.trim())], ownPayments: OWN_PAID.map((x) => x.id), log });
   Object.assign(api, createAudit({ kv, now, attest, reserve: reserveBook }));   // (since 3.250) the second book: /perlen/abgleich.json
   Object.assign(api, pearlBook, reserveBook, { pearlsOpen: async () => { const [o, reserve] = [await pearlBook.pearlsOpen(), await reserveBook.reserveOpen().catch(() => undefined)]; return reserve ? { ...o, reserve } : o; } });
   // a resident reads its own account with agent and secret
