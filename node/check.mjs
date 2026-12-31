@@ -55,13 +55,14 @@ export function publicDns(host, { lookup = null, now = Date.now } = {}) {
 // reader that asks for XHTML in one language, and its catalogue data to everyone else) is asked for XHTML in that language
 // raw (since change 389): the bytes as they came, for a file that is no text
 // accept (since 29 December 2026): what the caller of an interface sends; the answer then names its x402 terms too, where a paid door keeps them in a header
-export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf = false, maxPdf = max, lang = '', accept = '', raw = false } = {}) {
+// body (since 3.287): what is sent with POST, as JSON; such a call follows no redirect
+export async function grab(url, { max = 350_000, ms = 6000, ua = CHECK_UA, pdf = false, maxPdf = max, lang = '', accept = '', raw = false, body = null } = {}) {
   orStop(); const ac = new AbortController(), timer = setTimeout(() => ac.abort(), ms);
   try {
     let u = url;
     for (let hop = 0; hop < 4; hop++) {
-      const r = await fetch(u, { redirect: 'manual', signal: withStop(ac.signal), headers: { 'user-agent': ua, ...(lang ? { 'accept-language': lang } : {}), accept: accept ? accept : lang ? 'application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5' : pdf ? 'text/html,text/plain,application/json;q=0.9,application/pdf;q=0.8,*/*;q=0.5' : 'text/html,text/plain,application/json;q=0.9,*/*;q=0.5' } });
-      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
+      const r = await fetch(u, { redirect: 'manual', signal: withStop(ac.signal), ...(body === null ? {} : { method: 'POST', body }), headers: { 'user-agent': ua, ...(body === null ? {} : { 'content-type': 'application/json' }), ...(lang ? { 'accept-language': lang } : {}), accept: accept ? accept : lang ? 'application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,*/*;q=0.5' : pdf ? 'text/html,text/plain,application/json;q=0.9,application/pdf;q=0.8,*/*;q=0.5' : 'text/html,text/plain,application/json;q=0.9,*/*;q=0.5' } });
+      if (body === null && r.status >= 300 && r.status < 400 && r.headers.get('location')) {
         const next = new URL(r.headers.get('location'), u); try { await r.body?.cancel(); } catch {}
         if (next.protocol !== 'https:' && next.protocol !== 'http:') return { status: 0 };
         const h = safeHost(next.hostname); if (!h || !(await publicDns(h))) return { status: 0, blocked: true };
