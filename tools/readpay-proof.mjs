@@ -115,7 +115,7 @@ await proof('the funnel counts every 402 without a payment, per door (/funnel.js
 });
 await proof('/openapi.json names GET /x402/read with x-payment-info (0.01 USD) and its 402; /discovery/resources lists it with the bazaar extension', async () => {
   const o = await call('/openapi.json', { ip: '127.0.0.1' }), op = o.j.paths['/x402/read']?.get;
-  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }] }); assert.match(o.j.info['x-guidance'], /\/x402\/read\?url=/); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
+  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }, { mpp: { method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' } }], offers: [{ ...{ method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' }, amount: '10000' }] }, 'x402, and since 3.288 the coins on Tempo'); assert.match(o.j.info['x-guidance'], /\/x402\/read\?url=/); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
   const d = await call('/discovery/resources', { ip: '127.0.0.1' }), it = d.j.items.find((x) => x.resource === `${BASE}/x402/read`);
   assert.ok(it); assert.equal(it.accepts[0].amount, '10000'); assert.ok(it.extensions.bazaar.info.output.example.markdown); assert.equal(d.j.pagination.total, d.j.items.length);
   assert.ok(d.j.items.find((x) => x.resource === `${BASE}/route`), 'the paid route stays listed');
