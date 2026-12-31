@@ -149,6 +149,8 @@ await proof('ways: every direct way and every way of the first screen answers on
     // menu opening with them, who runs the node in the foot; a page that is used keeps its picture low and tells no scene first
     const { layoutOf } = await imp('skin.mjs'), { frameBefore } = await import(pathToFileURL(join(ROOT, 'tools/appbefore.mjs')).href);
     assert.deepEqual(['/connect', '/pricing', '/de/preise', '/status', '/developers', '/brain', '/use'].map(layoutOf), ['utility', 'utility', 'utility', 'utility', 'utility', 'experience', 'product']);
+    // (since 3.287) what people come to from a search engine
+    for (const p of ['/earn', '/earn/find/open', '/earn/on/make-fun', '/de/agenten', '/x402-apis', '/x402-apis/api.example.com', '/research/checked', '/de/recherche', '/recommended', '/de/empfohlen', '/what-year']) assert.equal(layoutOf(p), 'utility', p);
     for (const [p, lang] of [['/status', 'en'], ['/connect', 'en'], ['/brain', 'en'], ['/de/preise', 'de']]) {
       const t = (await call(p)).text, head = /<header class="hdr" id="hdr">[^]*?<\/header>/.exec(t)[0], quick = /<nav class="quick" aria-label="[^"]+">([^]*?)<\/nav>/.exec(head)[1];
       assert.deepEqual([...quick.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), WAYS[lang], `${p}: the head`);
@@ -177,6 +179,7 @@ await proof('ways: every direct way and every way of the first screen answers on
 
 // negative controls: each change must turn a proof red
 const CONTROLS = [
+  ['who comes from a search engine sees half a phone of water first', 'node/skin.mjs', '|earn(?:\\/[\\w/.-]+)?', ''],
   ['an absolute sentence back on the home page', 'site/index.html', 'Agents often repeat work.', 'Every agent starts from zero.'],
   ['a figure of the older set beside the new one', 'site/index.de.html', 'Über die Qualität eines Modells sagt das nichts.', 'Mit dem Meer 865 Tokens.'],
   ['the bench changed in the code, not in the registry', 'node/start.mjs', "sea: 1076, seaLow: 763", "sea: 1075, seaLow: 763"],
