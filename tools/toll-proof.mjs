@@ -120,7 +120,8 @@ async function nodeOf(rootDir, { cfg: extra = {}, kv: kv0 = null, ledger: led0 =
   writeFileSync(file, ''); writeFileSync(join(dir, 'build.json'), JSON.stringify({ builtAt: '2026-11-20T10:00:00.000Z', entries: 0, lakes: {} }));
   const db = createMem({ file, base: BASE }), kv = kv0 || memoryKv(), ledger = led0 || createLedger({});
   // (since 3.248) a route costs one cent; the tree this proof compares with sold it for two: both are held to the old price here
-  const PAY = { ...payConfig({ MARE_ROUTE_PRICE_CENTS: '2' }), facilitator: FAC, settleWaitMs: 200, verifyMs: 500, settleMs: 4000 };
+// (since 3.290) the sea's own wallet stands where that of another project stood; both trees are told the same one here, so only the toll can set them apart (the wallet itself: tools/payout-proof.mjs)
+  const PAY = { ...payConfig({ MARE_ROUTE_PRICE_CENTS: '2', MARE_PAY_TO: `0x${'5e'.repeat(20)}` }), facilitator: FAC, settleWaitMs: 200, verifyMs: 500, settleMs: 4000 };
   const cfg = { base: BASE, kv, ledger, pay: PAY, site: SITE, waitUntil: (p) => { waits.push(p); }, tollSweepMs: 0, ...extra };
   const call = async (path, { method = 'GET', accept = 'application/json', ua = UA, ip, headers = {}, body, head = false, c = {} } = {}) => {
     assert.ok(ip, 'every call of the proof names its network');
