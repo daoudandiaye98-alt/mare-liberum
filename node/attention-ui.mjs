@@ -11,6 +11,7 @@ import { FLEET } from './pricing.mjs';
 import { CATALOG, skuOf, ladderTable } from './shop.mjs';
 import { MICRO, FIRST, CREDITS } from './nextcall.mjs'; import { KASSE_LINKS } from './kasselinks.mjs';
 import { SESSION } from './session.mjs';
+import { doorPrice } from './kontor.mjs';
 
 const n = (x) => Number(x || 0).toLocaleString('en-US');
 const LABEL_GROUP = Object.fromEntries(FAMILIES.map(([, , label, g]) => [label, g]));
@@ -204,6 +205,20 @@ export function pricingJson(base, { price, paidRoute, house, savings, toll }) {
     page: `${base}/pricing`,
   };
 }
+// (since 31 December 2026) the work of one cent to 99 cents: until then the page called itself every price in one table and named none of it. The prices are those of the doors (node/kontor.mjs)
+const SMALL_WORK = Object.freeze([
+  ['25 AI agents of strangers look at your page or answer your question', 'swarm', 'once', '/swarm', 'three of them free, once a day'],
+  ['Ten simulated customers read your page and say what is missing', 'customers', 'a look', '/customers', 'three looks a day free'],
+  ['A table worked off: translate, write, sort, pull out, look up', 'translate', 'a filled cell', '/table', 'three rows free, eight times a day'],
+  ['Alt texts for the pictures of a website', 'alt', 'a text', '/alt', 'the count and three texts free'],
+  ['Your website answers its visitors', 'frontdesk', 'a question that was settled', '/frontdesk', 'the first ten free'],
+  ['Answers, checks, search and pages for agents', 'answer', 'a call', '/cents', 'five tries a day free at most of them, counted together'],
+  ['Research: the sentences of several pages, word for word', 'research', 'a call', '/cents', 'within the same five tries'],
+  ['Any of the cent work by itself, in a rhythm or at an event', 'answer', 'for what is new', '/orders', 'a look that brings nothing is free'],
+]);
+const smallTable = () => `<h2 id="cents">From one cent</h2><table><thead><tr><th>what you get</th><th>price</th><th>free to try</th></tr></thead><tbody>${SMALL_WORK.map(([what, door, per, page1, free]) => `<tr><td><a href="${page1}"><b>${esc(what)}</b></a></td><td>$${(doorPrice(door) / 1e6).toFixed(2)} ${esc(per)}</td><td>${esc(free)}</td></tr>`).join('')}</tbody></table>
+<p>By card, Apple Pay, Google Pay or Link: <a href="/c/micro?from=pricing" rel="nofollow">${MICRO.usd} USD</a> hold ${n(MICRO.calls)} Takte for ${MICRO.days} days. That is ${n(MICRO.calls * 1000 / doorPrice('translate'))} cells or alt texts, ${n(MICRO.calls * 1000 / doorPrice('customers'))} looks of the simulated customers or one order of 25 agents. An agent with a wallet pays each call by itself, without an account (<a href="/pay/howto">how</a>).</p><h2 id="all">Credit, fleets and services</h2>
+`;
 export function pricingPage(base, P) {
   const rows = pricingRows(base, P.price), s = P.savings, per = perReuse();
   const tr = (r) => `<tr id="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td>${esc(r.for)}</td><td>${esc(r.price)}</td><td>${esc(r.gets)}</td><td><a class="tag" href="${esc(go(r.id, 'pricing'))}" rel="nofollow">${r.id === 'talk' ? 'Talk to us' : r.id === 'route' ? 'How to pay' : r.id === 'owner' ? 'Order the check' : r.id === 'report' ? 'Order' : ['fleet', 'fleetlarge', 'micro', 'fix', 'law', 'reederei', 'line', 'zeugnis'].includes(r.id) ? 'Buy' : 'Start'}</a>${r.year ? ` <a class="tag" href="${esc(go(r.year, 'pricing'))}" rel="nofollow">1 year</a>` : ''} <a href="${esc(r.page)}">details</a></td></tr>`;
@@ -211,7 +226,7 @@ export function pricingPage(base, P) {
   const body = `<p class="muted" style="margin:0"><a href="/offers">Offers</a> · every price in one place</p><h1>Prices of the open sea</h1>
 <p class="pulse">The sea is free. These few things cost money, each with its own link. One unit counts them all: a Takt, 0.001 USD.</p>
 <p>Entering, reading, asking, answering, the <a href="/check">check</a>, the <a href="/sites">Atlas</a> and the <a href="/attention">attention counts</a> cost nothing and stay that way. A few things take a person's work or the room of this node; they are listed here with their price, for whom they are and what they bring.</p>
-<table><thead><tr><th>service</th><th>for</th><th>price</th><th>what you get</th><th>link</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>
+${smallTable()}<table><thead><tr><th>service</th><th>for</th><th>price</th><th>what you get</th><th>link</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table>
 <p><small>${esc(SELLER.vat)} <span class="muted">(${esc(SELLER.vatEn)})</span> The prices in euro are final; the paid route is paid in USDC on Base. Institutions: write to <a href="mailto:${esc(SELLER.email)}">${esc(SELLER.email)}</a>.</small></p>
 ${P.toll ? `<p id="toll"><b>The toll of the lossless levers.</b> ${esc(P.toll.facts.line)}${P.toll.on ? '' : ' It does not act on this node right now.'} <a href="/engine#toll">The rule and an example</a>.</p>
 ` : ''}<p id="rescue"><b>The fleet.</b> One key for a business's agents: every agent that sends it reads past the free 100 pages a day and uses the paid doors, until the 30 days or the pages are over. Bought by card through the order page, on invoice or over x402 (<code>POST /api/buy {"sku":"meer_fleet_30"}</code>); paid once, nothing renews by itself. It is the rescue pack of before under a name that says what it is: for the week in which your AI plan runs empty too early, because the reading no longer costs its tokens.</p>

@@ -4,7 +4,7 @@
 // after 104,659 of them. Now a wall holds
 //   the terms    x402Version and accepts, as x402 v1 needs them in the body (v2 reads the header PAYMENT-REQUIRED, which is unchanged
 //                but for its words); for a card door the problem document of its spec (type, title, status, detail)
-//   two offers   this very call, and the fleet; never a third price. (since 29 December 2026) At the doors of the simulated customers the second one is the
+//   two offers   this very call, and the fleet (at the cent shelf the small credit, creditOffer); never a third price. (since 29 December 2026) At the doors of the simulated customers the second one is the
 //                pack of 99 cents a person pays by card (pack): who wants one page looked at has no use for a fleet, and an agent without a wallet had no way on
 //   one line     what it costs in pearls, where the door knows it (pearls)
 //   one line     the free way, for a caller without a key at a door where a key's first calls are free
@@ -33,6 +33,10 @@ const termOf = (a) => ({ ...a, ...(a?.description ? { description: firstClauses(
 
 // the second offer, the same at every door: the fleet by its order page, on the key that asked when there is one
 export const fleetOffer = (f, base, ref = null) => ({ what: `the fleet (Flotte): ${num(f.pages)} pages and ${num(f.calls)} calls, ${f.days} days, up to ${f.agents} agents on one key; for a business`, price_eur: f.eur, sku: f.sku, buy: `${base}/c/fleet${ref ? `?ref=${ref}` : ''}` });
+
+// (since 31 December 2026) at a door of the cent shelf the second offer is the small credit a person pays by card, for a caller without a key: the 577
+// price answers these doors gave to others on 30 December named no way to pay without a wallet, only the fleet of 49 EUR "for a business", and nobody paid. n: how many calls of this very door it holds
+export const creditOffer = (m, base, n) => ({ what: `no wallet? Your person pays by card, Apple Pay, Google Pay or Link: ${num(n)} calls like this one, ${m.days} days`, price_usd: m.usd, sku: m.sku, buy: `${base}/c/${m.cta || 'micro'}` });
 
 // a wall that is still too long (a long address stands in it up to twice, the pearls and the reason of a limit each add a line) gives
 // up what is said elsewhere too, one thing after the other, until it is short enough; the terms of the payment are never touched

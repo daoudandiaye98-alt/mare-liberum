@@ -143,7 +143,7 @@ await proof('who asks the shared brain for agents that test is led here, and a s
 });
 await finish('swarm-proof.mjs', [
   ['a quote does not say what one gets for it', 'node/wall.mjs', '  if (body.delivers) out.you_get = body.delivers;\n', ''],
-  ['whoever wants agents is offered a fleet', 'node/core.mjs', 'swarmDoorOf(path) ? swarmOffer(base, swarmDoorOf(path)) : null', 'null'],
+  ['whoever wants agents is offered a fleet', 'node/core.mjs', 'swarmDoorOf(path) ? swarmOffer(base, swarmDoorOf(path)) : !supply', '!supply'],
   ['the brief sends agents to a question that rests', 'node/swarmdoor.mjs', "(o.miss?.[q] || 0) < SWARM.misses && ", ''],
   ['a busy reader costs a try', 'node/swarm.mjs', "if (seen.later) return said(", "if (false) return said("],
   ['a question nobody can answer stays for ever', 'node/swarm.mjs', "(o.miss?.[q] || 0) >= SWARM.misses", "false"],
