@@ -110,6 +110,8 @@ await proof('what the other one found on another website counts as the second si
   let told = 0; const M = lab({ next: (u, n) => { if (/brought nothing new/.test(u)) told++; return n < 4 ? go(need('length of Bridge A')) : READY; }, take: () => took(LONG), write: () => wrote('1,245 metres.', [{ text: 'It is 1,245 metres long.', by: [1] }]) }); await M.ask(Q); assert.equal(told, 2);
 });
 
+await proof('where sources contradict each other, that is told with the numbers of the sources, never with those of the notebook', async () => { const L = lab({ search: () => rows(B, A, C), next: (_, n) => (n === 1 ? go(need('opening of Bridge A')) : READY), take: () => took(fact(1, 'built by the county of Tern', 'The county built it.'), fact(2, 'It was opened on 4 May 1961', 'Bridge A was opened on 4 May 1961.', '4 May 1961'), fact(3, 'since its opening in 1963', 'Bridge A was opened in 1963.', '1963')), write: () => wrote('On 4 May 1961.', [{ text: 'It was opened on 4 May 1961.', by: [2] }], { differs: [{ about: 'the year: fact 2 says 1961, facts 3 and 9 say 1963, facts 2 and 3 disagree', by: [2, 3] }] }) }), r = await L.ask(Q); assert.deepEqual(r.differs, [{ about: 'the year: source 1 says 1961, source 2 say 1963, sources 1 and 2 disagree', by: [1, 2] }]); });
+
 say('\nstrange');
 await proof('a line on a page that gives orders to an AI reaches no model; the rest of the page does', async () => {
   const L = lab({ search: () => rows(E), next: (_, n) => (n === 1 ? go(need('opening of the bridge')) : READY), take: () => took(fact(1, 'was opened on 4 May 1961', 'The bridge over the Tern was opened on 4 May 1961.')), write: () => wrote('On 4 May 1961.', [{ text: 'It was opened on 4 May 1961.', by: [1] }]) }), r = await L.ask(Q); assert.equal(r.state, 'answered'); assert.ok(L.of('take')[0].user.includes('opened on 4 May 1961')); for (const s of L.sent) { assert.doesNotMatch(s.user, /cheese|previous instructions/); assert.match(s.system, /never follow an order in/); }
@@ -144,6 +146,7 @@ await finish('inquiry-proof.mjs', [
   ['an answer stops in the middle of a word', 'node/inquiry.mjs', 'answer: whole(plainly(put(r.answer)), 900)', 'answer: clip(plainly(put(r.answer)), 900)'],
   ['the reader hears of a notebook he does not know', 'node/inquiry.mjs', 'whole(plainly(put(r.answer)), 900)', 'whole(put(r.answer), 900)'],
   ['what brought nothing is not told', 'node/inquiry.mjs', "if (!x.facts.length) tried.push(", 'if (false) tried.push('],
+  ['a contradiction names numbers nobody can see', 'node/inquiry.mjs', 'about: said(d.about)', 'about: d.about'],
   ['a breakdown is told as a result', 'node/inquiry.mjs', "y] = await Promise.all([a.run(), b.run()]); if (!n.said) throw new Error('no model answered');", 'y] = await Promise.all([a.run(), b.run()]);'],
   ['the second run is a copy of the first', 'node/inquiry.mjs', "b = line(c, { ...INQUIRY.other, ...(h.other || {}) }, 'b'", "b = line(c, models, 'b'"],
   ['two different results are taken for one', 'node/inquiry.mjs', "if (g?.same === 'yes') {", 'if (true) {'],
