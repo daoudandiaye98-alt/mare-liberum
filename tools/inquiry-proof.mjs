@@ -135,7 +135,7 @@ await finish('inquiry-proof.mjs', [
   ['a sentence may say another figure than its facts', 'node/inquiry.mjs', "/[{}]/.test(text) || figures(text).some((x) => !has.has(x))", '/[{}]/.test(text)'],
   ['a sentence needs no fact', 'node/inquiry.mjs', 'if (!by.length || /[{}]/', 'if (/[{}]/'],
   ['a lost sentence is forgotten', 'node/inquiry.mjs', "w.whole !== 'yes' || w.lost.length ?", 'false ?'],
-  ['the objection is not shown', 'node/inquiry.mjs', "...(w.doubt ? { doubt: w.doubt } : {}), ...(runs", '...(runs'],
+  ['the objection is not shown', 'node/inquiry.mjs', "...(w.doubt ? { doubt: said(w.doubt) } : {}), ...(runs", '...(runs'],
   ['a result with an open objection is called answered', 'node/inquiry.mjs', "state: w.whole === 'yes' && !w.doubt && w.says.length", "state: w.whole === 'yes' && w.says.length"],
   ['the model that writes also checks', 'node/inquiry.mjs', "write: 'flash', doubt: 'qwen'", "write: 'flash', doubt: 'flash'"],
   ['the large index is asked first', 'node/inquiry.mjs', "for (const pass of ['open', 'large'])", "for (const pass of ['large', 'open'])"],
