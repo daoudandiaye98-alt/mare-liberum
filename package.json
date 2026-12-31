@@ -116,6 +116,7 @@
     "proof:speed": "node tools/speed-proof.mjs",
     "proof:disk": "node tools/disk-proof.mjs",
     "proof:buywall": "node tools/buywall-proof.mjs",
+    "proof:waytopay": "node tools/waytopay-proof.mjs",
     "proof:pathfail": "node tools/pathfail-proof.mjs",
     "proof:pathway": "node tools/pathway-proof.mjs",
     "proof:pathsign": "node tools/pathsign-proof.mjs",

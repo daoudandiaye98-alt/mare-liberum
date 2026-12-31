@@ -52,7 +52,7 @@ export async function smallRoutes(x) {
     if (!pay) {
       const sv = looking ? keyIn(x, a) : x.sessionOf(req.headers); if (sv && looking) { const r = await byKey(x, d, a, sv); return r.res; }
       if (sv && !swarming) { if (!sv.bad && lacks) return wrong('INVALID_ARGUMENT', `${lacks}. Nothing was taken.`); return x.sessionDoor(sv, d.id, (s) => required(t, { base, cors: CORS, ...(s?.short ? { error: `an answer here takes ${s.short} bought calls, and the key holds ${s.left || 'none'}` } : {}) }), async () => { try { return { answer: await centRun(d, a, x.hands()) }; } catch (e) { return { res: wrong(e?.code || 'UNAVAILABLE', `${say(e)} The calls were given back.`, Number(e?.status) || 422) }; } }, null, JSON.stringify(a).slice(0, 400), d.units); }
-      x.funnel().asked(d.id, { kind: ctx.whoKind, at: 'paid_door' }); return required(t, { base, cors: CORS });
+      x.funnel().asked(d.id, { kind: ctx.whoKind, at: 'paid_door' }); return required(t, { base, cors: CORS, needs: lacks });
     }
     if (pay.bad) return required(t, { base, error: pay.bad, cors: CORS }); if (lacks) return wrong('INVALID_ARGUMENT', `${lacks}. Nothing was charged.`);
     const sold = await x.sellOne({ d, t, pay, exact: doorExact(d), required, q: String(a.ask ?? a.q ?? a.host ?? a.target ?? a.site ?? a.url ?? '').slice(0, 200), what: a, make });

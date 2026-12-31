@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 // paths that answered 404 although the docs, other APIs or agents use them: they are served as the door they mean
 export const ALIASES = Object.freeze({
   '/api/prices': '/prices.json',
+  '/prices': '/pricing', // (since 31 December 2026) what a person types
   '/api/stats': '/stats',
   '/api/route': '/route',
   '/api/search': '/search',
