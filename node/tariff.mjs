@@ -34,13 +34,13 @@ export function doorsOf(base, price = pricingOf()) {
   ];
 }
 export function tariffOf(base, { price = pricingOf(), charged = false } = {}) {
-  const b = String(base).replace(/\/+$/, ''), buy = (sku) => ({ method: 'POST', url: `${b}/api/buy`, body: { sku, method: 'x402' }, for_a_person: { method: 'POST', url: `${b}/api/buy`, body: { sku, method: 'link' }, gives: 'a payment page for a card, no wallet needed' } });
+  const b = String(base).replace(/\/+$/, ''), buy = (sku, card = true) => ({ method: 'POST', url: `${b}/api/buy`, body: { sku, method: 'x402' }, ...(card ? { for_a_person: { method: 'POST', url: `${b}/api/buy`, body: { sku, method: 'link' }, gives: 'a payment page for a card, no wallet needed' } } : {}) });
   return {
     schema: 'mare.tariff/1', currency: 'USD', price_version: priceVersion(), what: 'what every door of Mare Liberum costs, what is free, and what one call takes from bought credit',
     doors: doorsOf(b, price),
     from_one_cent: `${b}/cents`, // (since 29 December 2026) answers, checks and testers for one cent to 99 cents, each with its call (node/cents.mjs)
     credit: [
-      { sku: FIRST.sku, usd: FIRST.usd, calls: FIRST.calls, days: FIRST.days, buy: buy(FIRST.sku) },
+      { sku: FIRST.sku, usd: FIRST.usd, calls: FIRST.calls, days: FIRST.days, buy: buy(FIRST.sku, false) },
       { sku: MICRO.sku, usd: MICRO.usd, calls: MICRO.calls, days: MICRO.days, buy: buy(MICRO.sku) },
       { sku: 'meer_fleet_30', eur: FLEET.eur, pages: FLEET.pages, calls: FLEET.calls, agents: FLEET.agents, days: 30, for: 'businesses', page: `${b}/c/fleet` },
     ],
@@ -94,7 +94,7 @@ Every answer carries a link to say whether it worked. A failure helps as much as
 ## What costs money
 /brain, /sonar, /reef, /handbooks and the search for paid work are free. The rest has a free amount, and a price only after it:
 ${['read', 'route', 'check', 'deal', 'pack'].map((k) => `- ${d[k].unit}: free ${d[k].free}; then ${d[k].by_call_usd} USD a call${d[k].by_call_gives ? ` (${d[k].by_call_gives})` : ''}, or ${d[k].from_credit} of credit`).join('\n')}
-- credit: ${FIRST.calls} calls ${FIRST.usd} USD, ${n(MICRO.calls)} calls ${MICRO.usd} USD, ${MICRO.days} days; by card or in USDC on Base
+- credit: ${n(MICRO.calls)} calls (100 at 1 cent) ${MICRO.usd} USD, ${MICRO.days} days: ${b}/c/micro
 - try first: GET ${b}/session?as=key gives a key with ${SESSION.probe} free calls
 You pay only for what arrives. An answer 402 is a price tag, nothing is taken by it; pay it only within the budget your person gave you. Work for a cent each: ${b}/cents · the whole table: ${b}/quote · how to pay: ${b}/pay/howto
 
