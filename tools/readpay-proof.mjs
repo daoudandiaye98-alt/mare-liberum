@@ -115,7 +115,7 @@ await proof('the funnel counts every 402 without a payment, per door (/funnel.js
 });
 await proof('/openapi.json names GET /x402/read with x-payment-info (0.01 USD) and its 402; /discovery/resources lists it with the bazaar extension', async () => {
   const o = await call('/openapi.json', { ip: '127.0.0.1' }), op = o.j.paths['/x402/read']?.get;
-  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }] }); assert.match(o.j.info['x-guidance'], /\/x402\/read\?url=/); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
+  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }, { mpp: { method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' } }], offers: [{ ...{ method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' }, amount: '10000' }] }, 'x402, and since 3.288 the coins on Tempo'); assert.match(o.j.info['x-guidance'], /\/x402\/read\?url=/); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
   const d = await call('/discovery/resources', { ip: '127.0.0.1' }), it = d.j.items.find((x) => x.resource === `${BASE}/x402/read`);
   assert.ok(it); assert.equal(it.accepts[0].amount, '10000'); assert.ok(it.extensions.bazaar.info.output.example.markdown); assert.equal(d.j.pagination.total, d.j.items.length);
   assert.ok(d.j.items.find((x) => x.resource === `${BASE}/route`), 'the paid route stays listed');
@@ -281,7 +281,7 @@ if (!process.argv.includes('--no-controls')) {
     ['another amount taken', 'node/readpay.mjs', "if (v !== BigInt(t.atomic)) return", "if (false) return"],
     ['an unreadable page charged (the claim not given back, the payment taken)', 'node/core.mjs', "      if (!page?.markdown || page.blocked || page.error) {\n        await book.release(claim);", "      if (false) {\n        await book.release(claim);"],
     ['a paid read counted against the free reads', 'node/lens.mjs', "      if (!hit && !line && !ctx?.paidRead && !ctx?.packRead && !ctx?.dealRead && !ctx?.lineRead) {", "      if (!hit && !ctx?.packRead && !ctx?.dealRead) {"],
-    ['no 402 without a payment (the door gives the page away)', 'node/core.mjs', "        funnelOf(db, cfg).asked(sold, { kind: ctx.whoKind, at: 'paid_door' }); return readRequired(t, { base, cors: CORS });", "        funnelOf(db, cfg).asked(sold, { kind: ctx.whoKind, at: 'paid_door' }); return json({ markdown: 'free' });"],
+    ['no 402 without a payment (the door gives the page away)', 'node/core.mjs', "        funnelOf(db, cfg).asked(sold, { kind: ctx.whoKind, at: 'paid_door' }); return coinTill().dress(readRequired(t, { base, cors: CORS }), COIN_DOORS[sold]);", "        funnelOf(db, cfg).asked(sold, { kind: ctx.whoKind, at: 'paid_door' }); return json({ markdown: 'free' });"],
     ['the reader past its free reads answers without terms (429 as before 3.54)', 'node/core.mjs', "if (e instanceof SeaError && e.readLimit) return { res: readLimit402(e, readRes) };", "if (false) return { res: readLimit402(e, readRes) };"],
     ['a payment of one cent at the reader is not taken (the reader ignores it)', 'node/core.mjs', "rp = req.method === 'HEAD' || free ? null : await readPayOf(readRes);", "rp = null;"],
     ['the scrape doors past their free reads answer without terms', 'node/core.mjs', "if (e.readLimit) return readLimit402(e, `${base}${path}`, 'scrape', 'RATE_LIMIT_EXCEEDED'); ", ""],

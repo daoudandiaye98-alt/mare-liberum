@@ -398,12 +398,12 @@ export function dealBazaar(base) {
   const b = String(base || '').replace(/\/+$/, '');
   return {
     info: {
-      input: { type: 'http', method: 'GET', queryParams: { url: 'https://shop.example.com/products/trail-runner-3' } },
+      input: { type: 'http', method: 'GET', queryParams: { url: 'https://www.adafruit.com/product/4296' } },
       output: { type: 'json', example: { found: true,
-        product: { name: 'Trail Runner 3', brand: 'Example', gtin: '0123456789012', price: 89, list_price: 129, currency: 'USD', in_stock: true, url: 'https://shop.example.com/products/trail-runner-3' },
-        verdict: { word: 'cheaper-elsewhere', lines: ['On this page: 89 USD, in stock.', 'The page states a list price of 129 USD: 31 % off by its own words.', '1 other store list the same item for less: the lowest is 79.95 USD at Another Shop (10.2 % below this page).', 'This is the first check of this product through the sea: its price is kept, so the next agent sees it.'] },
-        cheapest: { where: 'another store', store: 'Another Shop', price: 79.95, currency: 'USD', checkout: 'https://another.example/cart/c/…', below_page_pct: 10.2 },
-        elsewhere: [{ store: 'Another Shop', title: 'Example Trail Runner 3', price: 79.95, currency: 'USD', in_stock: true, match: 0.9, checkout: 'https://another.example/cart/c/…', below_page_pct: 10.2 }],
+        product: { name: 'Raspberry Pi 4 Model B - 4 GB RAM', brand: null, gtin: null, price: 120, list_price: null, currency: 'USD', in_stock: true, url: 'https://www.adafruit.com/product/4296' },
+        verdict: { word: 'cheaper-elsewhere', lines: ['On this page: 120 USD, in stock.', '1 other store lists the same item for less: the lowest is 109.95 USD at Another Shop (8.4 % below this page).', 'This is the first check of this product through the sea: its price is kept, so the next agent sees it.'] },
+        cheapest: { where: 'another store', store: 'Another Shop', price: 109.95, currency: 'USD', checkout: 'https://another.example/cart/c/…', below_page_pct: 8.4 },
+        elsewhere: [{ store: 'Another Shop', title: 'Raspberry Pi 4 Model B 4 GB', price: 109.95, currency: 'USD', in_stock: true, match: 0.9, checkout: 'https://another.example/cart/c/…', below_page_pct: 8.4 }],
         seen: { checks: 0 }, paid: { amount_usd: '0.010000', status: 'settled', treasury: `${b}/treasury` } } },
     },
     schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {

@@ -232,7 +232,7 @@ await proof('/pack makes three packs an hour per network for free (8 pages each)
 });
 await proof('/openapi.json names GET /x402/pack (0.05 USD) and the free /pack (security: []), the sold doors; /.well-known/x402, /discovery/resources and /funnel.json name the pilot', async () => {
   const o = (await call('/openapi.json', { ip: '127.0.0.1' })).j, op = o.paths['/x402/pack']?.get;
-  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.05' }, protocols: [{ x402: {} }] }); assert.deepEqual(o.paths['/pack']?.get?.security, []);
+  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.05' }, protocols: [{ x402: {} }, { mpp: { method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' } }], offers: [{ ...{ method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' }, amount: '50000' }] }, 'x402, and since 3.288 the coins on Tempo'); assert.deepEqual(o.paths['/pack']?.get?.security, []);
   assert.match(o.info['x-guidance'], /These doors are sold, and only these/); assert.match(o.info['x-guidance'], /\/x402\/pack\?url=/);
   const w = (await call('/.well-known/x402', { ip: '127.0.0.1' })).j, blk = w.pricing.find((p) => p.capability === 'pack');
   assert.ok(w.resources.includes(`${BASE}/x402/pack`)); assert.equal(blk.amount_usd, '0.05'); assert.equal(blk.maxAmountRequired, '50000'); assert.match(w.instructions, /sells 36 moves/);
