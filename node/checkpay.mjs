@@ -23,7 +23,7 @@ export function checkBazaar(base) {
   return {
     info: {
       input: { type: 'http', method: 'GET', queryParams: { site: 'example.com' } },
-      output: { type: 'json', example: { host: 'example.com', score: 64, grade: 'C', parts: { robots: 'all 18 AI agents may read', llms_txt: false, agent_card: false, sitemap: true, text_without_js: true }, fixes: ['publish /llms.txt: what the site is and where its main pages are'], page: `${b}/check/example.com`, paid: { amount_usd: '0.010000', status: 'settled', treasury: `${b}/treasury` } } },
+      output: { type: 'json', example: { host: 'example.com', score: 35, grade: 'D', parts: [{ key: 'access', max: 25, got: 25, ok: true, title: '11 of 11 assistants and AI search crawlers may read the site', fix: null, from: 'no robots.txt (everything allowed)' }, { key: 'readable', max: 20, got: 0, ok: false, title: '25 words readable without JavaScript', fix: 'render the main text on the server, so agents that do not run JavaScript can read it', from: 'home page' }], fixes: ['render the main text on the server, so agents that do not run JavaScript can read it'], page: `${b}/check/example.com`, paid: { amount_usd: '0.010000', status: 'settled', treasury: `${b}/treasury` } } },
     },
     schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {
       input: { type: 'object', required: ['type', 'method', 'queryParams'], properties: {
@@ -31,7 +31,7 @@ export function checkBazaar(base) {
         queryParams: { type: 'object', required: ['site'], additionalProperties: false, properties: { site: { type: 'string', description: 'the website to check: a domain such as example.com, or an address on it' } } } } },
       output: { type: 'object', properties: {
         type: { type: 'string', const: 'json' },
-        example: { type: 'object', required: ['host', 'score', 'paid'], properties: { host: { type: 'string' }, score: { type: 'number', description: 'out of 100' }, grade: { type: 'string' }, parts: { type: 'object' }, agents: { type: 'object' }, fixes: { type: 'array', items: { type: 'string' } }, page: { type: 'string' }, paid: { type: 'object', properties: { status: { type: 'string' }, amount_usd: { type: 'string' }, sale: { type: 'string' }, tx: { type: 'string' }, treasury: { type: 'string' } } } } } } } } },
+        example: { type: 'object', required: ['host', 'score', 'paid'], properties: { host: { type: 'string' }, score: { type: 'number', description: 'out of 100' }, grade: { type: 'string' }, parts: { type: 'array', description: 'what the score is made of: title, points got and possible, where it was read, how it is fixed' }, agents: { type: 'array', description: 'each AI agent of robots.txt: whether it may read' }, fixes: { type: 'array', items: { type: 'string' }, description: 'what to change, the most points first' }, page: { type: 'string' }, paid: { type: 'object', properties: { status: { type: 'string' }, amount_usd: { type: 'string' }, sale: { type: 'string' }, tx: { type: 'string' }, treasury: { type: 'string' } } } } } } } } },
   };
 }
 
@@ -44,7 +44,7 @@ export function checkTerms(cfg, { base, resource: at = null }) {
   const extra = { name: 'USD Coin', version: '2' };
   const outputSchema = {
     input: listed ? { type: 'http', method: 'GET', discoverable: true, queryParams: { site: { type: 'string', required: true, description: 'the website to check, e.g. example.com' } } } : { type: 'http', method: 'GET', discoverable: false },
-    output: { type: 'object', properties: { host: { type: 'string' }, score: { type: 'number' }, grade: { type: 'string' }, parts: { type: 'object' }, fixes: { type: 'array' }, paid: { type: 'object' } } },
+    output: { type: 'object', properties: { host: { type: 'string' }, score: { type: 'number' }, grade: { type: 'string' }, parts: { type: 'array' }, fixes: { type: 'array' }, paid: { type: 'object' } } },
   };
   const v1 = { scheme: 'exact', network: 'base', maxAmountRequired: atomic, resource, description, mimeType: 'application/json', outputSchema, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, asset: USDC_BASE, extra };
   const v2 = { scheme: 'exact', network: 'eip155:8453', amount: atomic, asset: USDC_BASE, payTo: cfg.payTo, maxTimeoutSeconds: cfg.window, extra };
@@ -81,3 +81,6 @@ export function checkTarget(x) {
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || /^\d+(\.\d+)+$/.test(host) || host.length > 253) return null;
   return host;
 }
+
+// what to change, the most points first: the listing promises it by this name, and until 3.286 the paid answer kept it inside its parts
+export const fixesIn = (parts) => (Array.isArray(parts) ? parts : []).filter((p) => p && !p.ok && p.fix).sort((a, b) => ((b.max || 0) - (b.got || 0)) - ((a.max || 0) - (a.got || 0))).map((p) => p.fix);

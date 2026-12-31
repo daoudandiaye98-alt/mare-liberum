@@ -139,7 +139,7 @@ await proof('a paid check: score and fixes, settled, in the till\'s books with t
   const f0 = await funnel(), t0 = await ledger.treasury(), h = host(), pay = payment(), ip = fresh();
   const r = await call(`/x402/check?site=https://${h}/some/page`, { ip, headers: pay });
   assert.equal(r.status, 200, r.text.slice(0, 300));
-  assert.equal(r.j.host, h); assert.equal(typeof r.j.score, 'number'); assert.ok(r.j.score >= 50, `score ${r.j.score}`); assert.ok(Array.isArray(r.j.parts)); assert.equal(r.j.offers, undefined); assert.equal(r.j.page, `${BASE}/check/${h}`);
+  assert.equal(r.j.host, h); assert.equal(typeof r.j.score, 'number'); assert.ok(r.j.score >= 50, `score ${r.j.score}`); assert.ok(Array.isArray(r.j.parts)); assert.ok(Array.isArray(r.j.fixes) && r.j.fixes.length > 0 && r.j.fixes.every((x) => r.j.parts.some((p) => !p.ok && p.fix === x)), 'the fixes stand under the name the listing promises'); assert.equal(r.j.offers, undefined); assert.equal(r.j.page, `${BASE}/check/${h}`);
   assert.equal(r.j.paid.status, 'settled'); assert.equal(r.j.paid.amount_usd, '0.010000'); assert.ok(r.h['payment-response']); assert.deepEqual(asked.map((x) => x.kind), ['verify', 'settle']);
   const t1 = await ledger.treasury(); assert.equal(t1.total_count, (t0.total_count || 0) + 1);
   const sale = (t1.last_5 || []).find((s) => s.q === `check: ${h}`); assert.ok(sale, JSON.stringify(t1.last_5)); assert.equal(sale.amount_usd, 0.01);

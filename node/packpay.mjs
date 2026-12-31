@@ -27,12 +27,12 @@ const whatOf = (b, listed) => `Ask a website or a PDF a question and find the pa
 export function packBazaar(base) {
   return {
     info: {
-      input: { type: 'http', method: 'GET', queryParams: { url: 'https://docs.example.com/api/', q: 'how do I authenticate requests', tokens: '4000' } },
+      input: { type: 'http', method: 'GET', queryParams: { url: 'https://docs.python.org/3/library/json.html', q: 'how to write json to a file', tokens: '1500' } },
       output: { type: 'json', example: {
-        url: 'https://docs.example.com/api/', q: 'how do I authenticate requests', tokens: { budget: 4000, used: 1830 }, pages: { found: 212, read: 31, used: 4, failed: 0 },
-        sources: [{ n: 1, url: 'https://docs.example.com/api/authentication', title: 'Authentication' }],
-        passages: [{ source: 1, url: 'https://docs.example.com/api/authentication#:~:text=Send%20your%20key%20in%20the%20Authorization%20header', heading: 'Authentication › API keys', text: 'Send your key in the Authorization header: …', tokens: 64, score: 7.31 }],
-        markdown: '# Context pack: how do I authenticate requests\n…', warden: { flagged: false, passages: [] }, paid: { status: 'settled', amount_usd: '0.050000' } } },
+        url: 'https://docs.python.org/3/library/json.html', q: 'how to write json to a file', tokens: { budget: 1500, used: 1348 }, pages: { found: 5, read: 6, used: 3, failed: 0 },
+        sources: [{ n: 1, url: 'https://docs.python.org/3/library/json.html', title: 'json — JSON encoder and decoder' }],
+        passages: [{ source: 1, url: 'https://docs.python.org/3/library/json.html#:~:text=json.dump%28obj%2C%20fp', heading: 'json — JSON encoder and decoder › Basic Usage', text: 'json.dump(obj, fp, …) Serialize obj as a JSON formatted stream to fp …', tokens: 301, score: 11.55 }],
+        markdown: '# Context pack: how to write json to a file\n…', warden: { flagged: false, passages: [] }, paid: { status: 'settled', amount_usd: '0.050000' } } },
     },
     schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', required: ['input'], properties: {
       input: { type: 'object', required: ['type', 'method', 'queryParams'], properties: {

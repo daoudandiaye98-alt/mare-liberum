@@ -187,6 +187,8 @@
     "proof:preflight": "node tools/preflight-proof.mjs",
     "proof:agenten": "node tools/agenten-proof.mjs",
     "proof:cents": "node tools/cents-proof.mjs",
+    "proof:listing": "node tools/listing-proof.mjs",
+    "as-a-buyer": "node tools/as-a-buyer.mjs",
     "proof:turned": "node tools/turned-proof.mjs",
     "proof:onlyask": "node tools/onlyask-proof.mjs",
     "proof:recommended": "node tools/recommended-proof.mjs",
