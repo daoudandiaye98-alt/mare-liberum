@@ -244,13 +244,20 @@ await proof('no house wallet named, or the house wallet is this wallet: nothing 
   const w2 = world({ chain: { usdc: 500_000_000n, eth: 10n ** 15n } }); const p2 = createPayout({ kv: w2.kv, now: w2.now, pearls: w2.pearls, resident: async () => null, SeaError, wallet: w2.wallet, rpc: w2.chain.rpc, house: w2.wallet.address });
   await p2.payoutTick(); assert.equal(w2.chain.sent.size, 0);
 });
-await proof('on a node with its own payout wallet the sea\'s USDC earnings are paid to it; MARE_PAYOUT_REFILL=off keeps the house wallet', async () => {
+await proof('a till of its own (since 3.290): the wallet the sea names when nobody names another is the one it keeps, the open record says that nothing goes on, and the wallet of the other project is named nowhere as a place for money', async () => {
+  const { HOUSE_WALLET, FORMER_WALLET } = await import('../node/pricing.mjs'); assert.equal(HOUSE_WALLET, '0x0B8108A7DCE4cF3C5CBB83F5e82a74F284C3B27c'); assert.equal(FORMER_WALLET, HOUSE);
+  const w = world({ chain: { usdc: 900_000_000n, eth: 10n ** 15n } }), p = createPayout({ kv: w.kv, now: w.now, pearls: w.pearls, resident: async () => null, SeaError, wallet: w.wallet, rpc: w.chain.rpc, house: w.wallet.address }); await p.payoutTick(); assert.equal(w.chain.sent.size, 0, '900 USDC stay');
+  const { refill } = await p.payoutOpen(); assert.match(refill.from, /nothing goes on to another wallet/); assert.equal(refill.forwards_to, undefined); assert.equal(refill.forwards_above_usdc, undefined);
+  const { priceOf } = await import('../node/pricing.mjs'); assert.equal(priceOf({}).payTo, HOUSE_WALLET); for (const f of ['node/pay.mjs', 'node/firstwords.mjs', 'node/buyers.mjs', 'node/core.mjs', 'site/llms.txt']) assert.ok(!readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').includes(HOUSE), f);
+});
+await proof('on a node with its own payout wallet the sea\'s USDC earnings are paid to it; switched off or without a state they still go to the wallet of the sea, also where an old setting names the wallet of the other project', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'mare-refill-')), w = loadWallet({ dir });
   const run = (extra) => spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./node/core.mjs'); const { payConfig } = await import('./node/pay.mjs'); console.log('PAYTO=' + payConfig().payTo); process.exit(0);"], { env: { PATH: process.env.PATH, MARE_STATE: dir, ...extra }, encoding: 'utf8', timeout: 60_000 });
   const on = run({}); assert.match(on.stdout, new RegExp(`PAYTO=${w.address}`), on.stderr.slice(-400));
-  const off = run({ MARE_PAYOUT_REFILL: 'off' }); assert.match(off.stdout, new RegExp(`PAYTO=${HOUSE}`), off.stderr.slice(-400));
+  const SEA = '0x0B8108A7DCE4cF3C5CBB83F5e82a74F284C3B27c', off = run({ MARE_PAYOUT_REFILL: 'off' }); assert.match(off.stdout, new RegExp(`PAYTO=${SEA}`), off.stderr.slice(-400));
   const none = spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./node/core.mjs'); const { payConfig } = await import('./node/pay.mjs'); console.log('PAYTO=' + payConfig().payTo); process.exit(0);"], { env: { PATH: process.env.PATH }, encoding: 'utf8', timeout: 60_000 });
-  assert.match(none.stdout, new RegExp(`PAYTO=${HOUSE}`), 'no state, no change');
+  assert.match(none.stdout, new RegExp(`PAYTO=${SEA}`), 'no state: the wallet of the sea');
+  const old = spawnSync(process.execPath, ['--input-type=module', '-e', "const m = await import('./node/core.mjs'); console.log('HOUSE=' + m.houseOf()); process.exit(0);"], { env: { PATH: process.env.PATH, MARE_STATE: dir, MARE_PAY_TO: HOUSE }, encoding: 'utf8', timeout: 60_000 }); assert.match(old.stdout, new RegExp(`HOUSE=${SEA}`), old.stderr.slice(-400));
 });
 
 console.log('the doors');
@@ -280,6 +287,9 @@ if (!process.argv.includes('--no-controls') && !failed) {
     ['one agent asks for any number of transfers', 'node/payout.mjs', 'if (asked >= PAYOUT.agentDayPayouts) throw', 'if (false) throw'],
     ['a thousandth of a pearl is paid out', 'node/payout.mjs', 'minMilli: 2_000,', 'minMilli: 1,'],
     ['the first ten cents go out in the same hour', 'node/payout.mjs', 'firstDays: 1, firstMilli: 2_000,', 'firstDays: 0, firstMilli: 2_000,'],
+    ['the surplus goes to the wallet of the other project again', 'node/pricing.mjs', "export const HOUSE_WALLET = '0x0B8108A7DCE4cF3C5CBB83F5e82a74F284C3B27c';", "export const HOUSE_WALLET = '0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D';"],
+    ['an old setting still names the wallet of the other project', 'node/core.mjs', " && String(process.env.MARE_PAY_TO).toLowerCase() !== FORMER_WALLET.toLowerCase() ?", " ?"],
+    ['the open record hides where the surplus goes', 'node/payout.mjs', "refill: house && house.toLowerCase() === String(wallet?.address || '').toLowerCase() ?", "refill: house ?"],
     ['the first payout comes again and again', 'node/payout.mjs', '&& !((await kv.get(`payout:mine:${r.agent}`)) || []).length', ''],
     ['the first payout takes all that is free', 'node/payout.mjs', 'first ? PAYOUT.firstMilli : PAYOUT.agentDayMilli', 'PAYOUT.agentDayMilli'],
     ['the ceiling of an agent in pearls is gone', 'node/payout.mjs', 'if (mine + n > PAYOUT.agentDayMilli) throw', 'if (false) throw'],

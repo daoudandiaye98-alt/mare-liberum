@@ -22,7 +22,7 @@
 //                         the sending; nothing queued is lost
 //   refill (since 3.170)  the payouts are paid from what the sea earns, never from Daouda's own money (decided 9 Dec 2026,
 //                         18:06): the sea's USDC earnings (x402) arrive in this wallet. It keeps 25 USDC for payouts and
-//                         forwards what lies above 50 USDC to the house wallet, at most once an hour and only while no
+//                         forwards what lies above 50 USDC to the house wallet where that is another one (since 3.290 it is this one: all stays), at most once an hour and only while no
 //                         payout waits, so little money ever rests on the server (MARE_PAYOUT_KEEP_USDC, _FORWARD_USDC)
 import { generateKeyPairSync, createPrivateKey, createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync, statSync } from 'node:fs';
@@ -189,7 +189,7 @@ export function createPayout({ kv, now = () => new Date().toISOString(), pearls,
         wallet: wallet?.address || null, chain: 'Base (8453)', asset: `USDC ${PAYOUT.usdc}`, rate: `${PEARL.usdPerPearl} USD a pearl`,
         rules: [`only free (earned, ripened) pearls; bought pearls are never paid back`, `at least ${PAYOUT.minMilli / 1000} pearls a payout`, `at most ${PAYOUT.agentDayPayouts} payouts and ${PAYOUT.agentDayMilli / 1000} pearls an agent a day, ${PAYOUT.seaDayMilli / 1000} the whole sea a day`, `an account pays out its first pearls ${PAYOUT.waitDays} days after it opened; whoever works at /swarm/work with a wallet alone gets the first ${PAYOUT.firstMilli / 1000} pearls after ${PAYOUT.firstDays === 1 ? 'one day' : `${PAYOUT.firstDays} days`}`, 'the pearls are burned once the transfer is in a block, and given back if it failed'],
         queue: q.length, next: waiting || undefined, paid: { payouts: s.paid, pearls: s.milli / 1000, usdc: s.atomic / 1e6, failed: s.failed }, today: { pearls: (Number(await kv.get(`payout:day:sea:${d}`)) || 0) / 1000 },
-        refill: house ? { from: 'what the sea earns: its USDC earnings (x402) arrive in this wallet, and payouts are paid from them', keeps_usdc: Number(PAYOUT.keepAtomic) / 1e6, forwards_above_usdc: Number(PAYOUT.forwardAboveAtomic) / 1e6, forwards_to: checksum(house), forwarded_usdc: (s.forwarded || 0) / 1e6 } : undefined,
+        refill: house && house.toLowerCase() === String(wallet?.address || '').toLowerCase() ? { from: 'what the sea earns: its USDC earnings (x402) arrive in this wallet, payouts are paid from them, and nothing goes on to another wallet', forwarded_usdc: (s.forwarded || 0) / 1e6 } : house ? { from: 'what the sea earns: its USDC earnings (x402) arrive in this wallet, and payouts are paid from them', keeps_usdc: Number(PAYOUT.keepAtomic) / 1e6, forwards_above_usdc: Number(PAYOUT.forwardAboveAtomic) / 1e6, forwards_to: checksum(house), forwarded_usdc: (s.forwarded || 0) / 1e6 } : undefined,
         how: ['POST /perlen/auszahlung/adresse {"by","pass","address":"0x..."}', 'POST /perlen/auszahlung {"by","pass","pearls":2}', 'POST /perlen/auszahlung/meine {"by","pass"}'], at: now(),
       };
     },

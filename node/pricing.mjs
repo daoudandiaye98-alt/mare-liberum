@@ -8,9 +8,11 @@
 import { MICRO } from './nextcall.mjs';
 
 export const USDC_BASE = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
-// where the money goes when the operator names no other wallet: the receiving wallet of Angel, the house agent of
-// Oroboros Design, as Angel publishes it at https://angel.oroboros-design.com/.well-known/x402 (MARE_PAY_TO changes it)
-export const HOUSE_WALLET = '0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D';
+// where the money goes when the operator names no other wallet: the sea's own (Daouda, 31 December 2026, 11:43: the sea needs a till of its own). It is the wallet the node keeps and
+// pays out from, so nothing it earns goes on to anybody else any more (node/payout.mjs forward). MARE_PAY_TO names another one, and then what lies above 50 USDC goes there
+export const HOUSE_WALLET = '0x0B8108A7DCE4cF3C5CBB83F5e82a74F284C3B27c';
+// the wallet of another project of the same owner, to which the sea sent its surplus until then: not a stranger, so a payment between the two is no sale
+export const FORMER_WALLET = '0x0CAc7D3c89be4f478E4c8f713C0D3D2D0954678D';
 // (since 3.248) one cent (two before): the same price as every other paid door; the old one asked 77 % of what a path spares
 export const DEFAULT_CENTS = 1;
 export const SEA_BASE = 'https://mareliberum.dev';

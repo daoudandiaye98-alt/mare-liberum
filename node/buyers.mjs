@@ -15,7 +15,7 @@ import { clean, kindOf, KINDS, mainKind, MIX, REST } from './sales.mjs';
 import { BOUGHT, badgeHtml, tallyBought } from './bought.mjs';
 import { SELLERS, sellerHost, tallySellers, withPages } from './seller.mjs';
 import { sinceOf } from './workfind.mjs';
-import { HOUSE_WALLET } from './pricing.mjs';
+import { FORMER_WALLET } from './pricing.mjs';
 import { ORIGINS } from './aboard.mjs';
 import { NAMED, UNSHOWN } from './checkers.mjs';
 
@@ -31,7 +31,7 @@ const USDC = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', TRANSFER = '0xddf252a
 const lc = (s) => String(s ?? '').toLowerCase(), hex = (n) => `0x${n.toString(16)}`, pad = (a) => `0x${'0'.repeat(24)}${a.slice(2)}`, dayOf = (s) => new Date(s * 1000).toISOString().slice(0, 10), midnight = (d) => Date.parse(`${d}T00:00:00Z`) / 1000, daysBefore = (d, n) => dayOf(midnight(d) - n * 86400);
 
 // payments of a seller to itself that this place knows of, because both wallets are its own: they are in no number
-const SELF = Object.freeze({ '0x0b8108a7dce4cf3c5cbb83f5e82a74f284c3b27c': [lc(HOUSE_WALLET)] });
+const SELF = Object.freeze({ '0x0b8108a7dce4cf3c5cbb83f5e82a74f284c3b27c': [lc(FORMER_WALLET)] });
 
 // the receivers on Base out of the pages of a catalogue: the prices each asks for, its hosts, and what it sells in its own words
 // (since 3.275) the name of a service before its description, once: "Exa Exa's web search API" stood in the lists until then
