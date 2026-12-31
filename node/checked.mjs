@@ -14,8 +14,18 @@ import { KIND_WORDS } from './sourcekind.mjs';
 
 export const CHECKED = Object.freeze({ path: '/research/checked', de: '/de/recherche', mcp: '/mcp/research', format: 'mare.checked/1', name: 'checked-research', title: 'Mare Checked Research', q: INQUIRY.q, perNet: 3, perDay: 60, dayMicro: 800_000, wideDay: 24, atOnce: 2, line: 6, keepS: 86_400, kept: 300, waitMs: 25_000, mcpMs: 45_000, mostMs: 90_000, batch: 5 });
 export const CHECKED_LINE = 'Checked research for questions no single page answers: taken apart, looked up step by step, every sentence with the words of its source, sums reckoned by a program, what is missing said openly.';
-// what came out when it was tried on questions whose answers are known (tools/inquiry-exam.mjs); left empty until it was measured
-export const MEASURED = Object.freeze({ on: null, rows: Object.freeze([]) });
+// what came out when it was tried on questions whose answers are known: a hundred sealed ones in the night of 31 December 2026, the engine frozen before (commit 7e17defa), the yardstick the model
+// that leads here, alone with web search (up to twelve steps); graded by hand. A new engine is measured anew before a number here changes
+export const MEASURED = Object.freeze({ on: '2026-12-31', rows: Object.freeze([
+  Object.freeze({ en: 'On 31 December 2026 it was asked 100 hard questions of two public tests (80 of FRAMES, 20 of SealQA), drawn by a fixed rule and without a look at their solutions beforehand. 86 answers were right, 8 were left open or marked as answered in part, 6 were wrong and gave no warning.',
+    de: 'Am 31. Dezember 2026 bekam sie 100 schwere Fragen aus zwei öffentlichen Prüfungen (80 aus FRAMES, 20 aus SealQA), nach fester Regel gezogen und ohne vorher auf die Lösungen zu sehen. 86 Antworten waren richtig, 8 blieben offen oder waren als nur teilweise beantwortet gekennzeichnet, 6 waren falsch, ohne dass ein Hinweis dabeistand.' }),
+  Object.freeze({ en: 'One of its models as an ordinary assistant with web search, on the same questions: 70 right, 2 without an answer or with a reservation, 28 wrong without a warning.',
+    de: 'Eines ihrer Modelle als gewöhnlicher Assistent mit Websuche, dieselben Fragen: 70 richtig, 2 ohne Antwort oder mit Vorbehalt, 28 falsch ohne Hinweis.' }),
+  Object.freeze({ en: 'Where both models came to the same result, it was right in 72 of 76 cases. So look at that line of a result first.',
+    de: 'Wo beide Modelle zum selben Ergebnis kamen, stimmte es in 72 von 76 Fällen. Auf diese Zeile eines Ergebnisses lohnt der erste Blick.' }),
+  Object.freeze({ en: 'We graded by hand against the published solutions. Products of other providers were not tested, and 100 questions are a sample, not a guarantee.',
+    de: 'Bewertet haben wir selbst, von Hand, nach den veröffentlichten Lösungen. Produkte anderer Anbieter wurden nicht geprüft, und 100 Fragen sind eine Stichprobe, keine Garantie.' }),
+]) });
 const cut = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t; }, hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } }, keyOf = (q) => createHash('sha256').update(String(q).toLowerCase().replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 24);
 export const ID = /^[A-Za-z0-9_-]{16}$/;
 
