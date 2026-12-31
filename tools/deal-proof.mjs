@@ -410,7 +410,7 @@ await proof('GET /x402/deal without a payment: 402, exactly 0.01 USDC to the til
 });
 await proof('/openapi.json names GET /x402/deal (0.01 USD) and the free /deal (security: []), the sold doors; /.well-known/x402 (36 moves) and /discovery/resources list it', async () => {
   const o = (await call('/openapi.json', { ip: '127.0.0.1' })).j, op = o.paths['/x402/deal']?.get, free = o.paths['/deal']?.get;
-  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }] }); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
+  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }, { mpp: { method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' } }], offers: [{ ...{ method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' }, amount: '10000' }] }, 'x402, and since 3.288 the coins on Tempo'); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
   assert.ok(free); assert.deepEqual(free.security, []);
   assert.match(o.info['x-guidance'], /These doors are sold, and only these/); assert.match(o.info['x-guidance'], /\/x402\/deal\?url=<product page>/); assert.ok(o.info['x-guidance'].length < 4000, `x-guidance ${o.info['x-guidance'].length} characters`);
   // at the real address too (it stands in the guidance some 25 times): under 4,000 characters, as the indexes take it
@@ -593,7 +593,7 @@ if (!process.argv.includes('--no-controls')) {
     ['one offer without its word', 'node/deal.mjs', "if (same.length === 1) said('One offer only", "if (false) said('One offer only"],
     ['a check with nothing to compare charged (the claim not given back)', 'node/core.mjs', "      if (!r || r.error || !r.found) {\n        await book.release(claim);", "      if (false) {\n        await book.release(claim);"],
     ['a paid check counted against the free checks', 'node/lens.mjs', "if (!paid && !line) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }", "if (true) { try { await allow(ctx, 'deal', DEAL.perHour, 3600); }"],
-    ['no 402 without a payment (the door gives the check away)', 'node/core.mjs', "          funnelOf(db, cfg).asked('deal', { kind: ctx.whoKind, at: 'paid_door' }); return dealRequired(t, { base, cors: CORS });", "          funnelOf(db, cfg).asked('deal', { kind: ctx.whoKind, at: 'paid_door' }); return json({ found: true });"],
+    ['no 402 without a payment (the door gives the check away)', 'node/core.mjs', "          funnelOf(db, cfg).asked('deal', { kind: ctx.whoKind, at: 'paid_door' }); return coinTill().dress(dealRequired(t, { base, cors: CORS }), COIN_DOORS.deal);", "          funnelOf(db, cfg).asked('deal', { kind: ctx.whoKind, at: 'paid_door' }); return json({ found: true });"],
     ['the free door past its limit without terms (429 as before)', 'node/core.mjs', "if (e instanceof SeaError && e.dealLimit) {", "if (false) {"],
     ['delivered without a verdict (strict off)', 'node/core.mjs', "label: 'deal', strict: true });", "label: 'deal', strict: false });"],
     ['the page of a deal check counted as a free read', 'node/lens.mjs', "&& !ctx?.packRead && !ctx?.dealRead && !ctx?.lineRead) {", "&& !ctx?.packRead) {"],

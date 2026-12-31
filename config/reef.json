@@ -2355,7 +2355,7 @@
   {
    "id": "jwt-expired",
    "area": "http",
-   "match": "jwt expired|TokenExpiredError|token (?:has|is) expired|ExpiredSignatureError",
+   "match": "jwt expired|TokenExpiredError|(?:jwt|id[_ ]token) (?:has|is) expired|ExpiredSignatureError",
    "cause": "The time in exp is over. It counts in seconds since 1970, not in milliseconds.",
    "ways": [
     "get a new one with the refresh token, or sign in again",
@@ -2364,6 +2364,32 @@
    "avoid": "Switching the check of exp off.",
    "source": "https://www.rfc-editor.org/rfc/rfc7519#section-4.1.4",
    "read": "2026-12-25"
+  },
+  {
+   "id": "token-expired",
+   "area": "http",
+   "match": "token (?:has|is) expired",
+   "cause": "The sign-in is over: this token was good for a limited time only.",
+   "ways": [
+    "a program you sign in to: sign in again with its own login command",
+    "your own code: get a new access token with the refresh token and send the request once more",
+    "on a server or in CI: a key made for machines, which no browser has to renew"
+   ],
+   "source": "https://www.rfc-editor.org/rfc/rfc6750#section-3.1",
+   "read": "2026-12-30"
+  },
+  {
+   "id": "wrangler-login",
+   "area": "http",
+   "match": "wrangler\\b.{0,160}?token.{0,60}?(?:expired|refreshed)(?: and could not be refreshed)?",
+   "cause": "The login that wrangler login left on this machine is over, and Wrangler could not renew it.",
+   "ways": [
+    "npx wrangler login",
+    "on a server or in CI, where no browser opens: set CLOUDFLARE_API_TOKEN, it goes before the stored login",
+    "it comes back? npx wrangler logout, then npx wrangler login; npx wrangler whoami shows which login counts"
+   ],
+   "source": "https://developers.cloudflare.com/workers/wrangler/commands/general/#login",
+   "read": "2026-12-30"
   },
   {
    "id": "pw-timeout",

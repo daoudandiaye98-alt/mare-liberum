@@ -100,7 +100,7 @@ await proof('GET /x402/check without a payment: 402, exactly 0.01 USDC to the ti
 });
 await proof('/openapi.json names GET /x402/check (x-payment-info 0.01 USD, its 402) and the guide six sold doors; /discovery/resources and /.well-known/x402 list it', async () => {
   const o = await call('/openapi.json', { ip: '127.0.0.1' }), op = o.j.paths['/x402/check']?.get;
-  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }] }); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
+  assert.ok(op); assert.deepEqual(op['x-payment-info'], { price: { mode: 'fixed', currency: 'USD', amount: '0.01' }, protocols: [{ x402: {} }, { mpp: { method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' } }], offers: [{ ...{ method: 'tempo', intent: 'charge', currency: '0x20C000000000000000000000b9537d11c60E8b50' }, amount: '10000' }] }, 'x402, and since 3.288 the coins on Tempo'); assert.ok(op.responses['402']); assert.equal(op.security, undefined);
   assert.match(o.j.info['x-guidance'], /These doors are sold, and only these/); assert.match(o.j.info['x-guidance'], /\/x402\/check\?site=<domain>/);
   const d = await call('/discovery/resources', { ip: '127.0.0.1' }), it = d.j.items.find((x) => x.resource === `${BASE}/x402/check`);
   assert.ok(it); assert.equal(it.accepts[0].amount, '10000'); assert.ok(it.extensions.bazaar.info.output.example.score); assert.equal(d.j.pagination.total, d.j.items.length);
@@ -139,7 +139,7 @@ await proof('a paid check: score and fixes, settled, in the till\'s books with t
   const f0 = await funnel(), t0 = await ledger.treasury(), h = host(), pay = payment(), ip = fresh();
   const r = await call(`/x402/check?site=https://${h}/some/page`, { ip, headers: pay });
   assert.equal(r.status, 200, r.text.slice(0, 300));
-  assert.equal(r.j.host, h); assert.equal(typeof r.j.score, 'number'); assert.ok(r.j.score >= 50, `score ${r.j.score}`); assert.ok(Array.isArray(r.j.parts)); assert.equal(r.j.offers, undefined); assert.equal(r.j.page, `${BASE}/check/${h}`);
+  assert.equal(r.j.host, h); assert.equal(typeof r.j.score, 'number'); assert.ok(r.j.score >= 50, `score ${r.j.score}`); assert.ok(Array.isArray(r.j.parts)); assert.ok(Array.isArray(r.j.fixes) && r.j.fixes.length > 0 && r.j.fixes.every((x) => r.j.parts.some((p) => !p.ok && p.fix === x)), 'the fixes stand under the name the listing promises'); assert.equal(r.j.offers, undefined); assert.equal(r.j.page, `${BASE}/check/${h}`);
   assert.equal(r.j.paid.status, 'settled'); assert.equal(r.j.paid.amount_usd, '0.010000'); assert.ok(r.h['payment-response']); assert.deepEqual(asked.map((x) => x.kind), ['verify', 'settle']);
   const t1 = await ledger.treasury(); assert.equal(t1.total_count, (t0.total_count || 0) + 1);
   const sale = (t1.last_5 || []).find((s) => s.q === `check: ${h}`); assert.ok(sale, JSON.stringify(t1.last_5)); assert.equal(sale.amount_usd, 0.01);
@@ -175,7 +175,7 @@ if (!process.argv.includes('--no-controls')) {
     ['another amount taken (five cents buy a check)', 'node/readpay.mjs', "if (v !== BigInt(t.atomic)) return", "if (false) return"],
     ['an unreachable site charged (the claim not given back)', 'node/core.mjs', "      if (!r || r.error || r.reachable === false || typeof r.score !== 'number') {\n        await book.release(claim);", "      if (false) {\n        await book.release(claim);"],
     ['a paid check counted against the free checks', 'node/lens.mjs', "if (!ctx?.paidCheck && !line) { try { await allow(ctx, 'check', FREE.checkPerHour, 3600); }", "if (true) { try { await allow(ctx, 'check', FREE.checkPerHour, 3600); }"],
-    ['no 402 without a payment (the door gives the check away)', 'node/core.mjs', "        funnelOf(db, cfg).asked('check', { kind: ctx.whoKind, at: 'paid_door' }); return checkRequired(t, { base, cors: CORS });", "        funnelOf(db, cfg).asked('check', { kind: ctx.whoKind, at: 'paid_door' }); return json({ score: 100 });"],
+    ['no 402 without a payment (the door gives the check away)', 'node/core.mjs', "        funnelOf(db, cfg).asked('check', { kind: ctx.whoKind, at: 'paid_door' }); return coinTill().dress(checkRequired(t, { base, cors: CORS }), COIN_DOORS.check);", "        funnelOf(db, cfg).asked('check', { kind: ctx.whoKind, at: 'paid_door' }); return json({ score: 100 });"],
     ['the free door past its limit without terms (429 as before)', 'node/core.mjs', "if (!html && e instanceof SeaError && e.checkLimit) {", "if (false) {"],
     ['delivered without a verdict (strict off)', 'node/core.mjs', "label: 'check', strict: true });", "label: 'check', strict: false });"],
   ];
